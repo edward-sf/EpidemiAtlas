@@ -1,17 +1,21 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "public/data/geo/jurisdictions.json",
+  "description": "Every state and county with its names, slugs, population, urban-rural class and position on the map. rows is positional: each row follows columns. Row order is the jurisdiction index that the metrics files and the search index share: states by FIPS, then counties by FIPS.",
   "type": "object",
   "properties": {
     "build_id": {
+      "description": "Identifies the build that wrote this file: the CDC release labels, then a short hash of the configuration, the pipeline version and the downloaded source files. Every file from one build carries the same value; files with different values must not be combined.",
       "type": "string",
       "pattern": "^.+\\+.+-[0-9a-f]{8}$"
     },
     "jurisdiction_count": {
+      "description": "Number of jurisdictions in the build: the states (with the District of Columbia) followed by the counties. Equals the number of rows.",
       "type": "integer",
       "minimum": 1
     },
     "columns": {
+      "description": "The meaning of each position in a row. nchs is the NCHS urban-rural class 1-6 and is null for states. bbox is [west, south, east, north] in degrees; for an area that crosses the antimeridian (Alaska, and Aleutians West) west is greater than east. albers is [x, y, width, height] in the 975 by 610 map frame; x is negative for Alaska's Aleutian chain, which extends to about -57.7.",
       "const": [
         "fips",
         "level",
@@ -27,6 +31,7 @@
       ]
     },
     "rows": {
+      "description": "One row per jurisdiction in jurisdiction index order.",
       "type": "array",
       "items": {
         "type": "array",

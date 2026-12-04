@@ -22,6 +22,7 @@ JURISDICTION_COLUMNS = [
     "bbox",
     "albers",
 ]
+SEARCH_COLUMNS = ["fips", "name", "namelsad", "state_abbr", "slug", "pop", "nchs"]
 METRIC_COLUMNS = [
     "aa_val",
     "aa_lo",
@@ -95,10 +96,10 @@ def catalog(cfg: Config, spine: pl.DataFrame, places: PlacesData, build_id: str)
 
 
 def search_index(cfg: Config, spine: pl.DataFrame, build_id: str) -> dict:
-    columns = ["fips", "name", "namelsad", "state_abbr", "slug", "pop", "nchs"]
     return {
         "build_id": build_id,
-        "places": [list(row) for row in spine.select(columns).iter_rows()],
+        "columns": SEARCH_COLUMNS,
+        "places": [list(row) for row in spine.select(SEARCH_COLUMNS).iter_rows()],
         "measures": [
             {
                 "id": m.id,

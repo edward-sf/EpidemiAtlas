@@ -1,12 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "public/data/geo/us-albers.topo.json",
+  "description": "The national map as TopoJSON in the Albers USA frame used by d3.geoAlbersUsa at scale 1300: nominally 975 by 610, with Alaska and Hawaii as insets. Alaska's Aleutian chain extends left of the frame, so x is negative there (to about -57.7) and a viewBox should start near -58.",
   "type": "object",
   "properties": {
     "type": {
+      "description": "Always Topology.",
       "const": "Topology"
     },
     "objects": {
+      "description": "counties and states carry the FIPS code as id. state_borders is the lines two states share, each once. nation is the outline of the whole country.",
       "type": "object",
       "properties": {
         "counties": {
@@ -161,6 +164,7 @@
       "additionalProperties": false
     },
     "bbox": {
+      "description": "[west, south, east, north] of all shapes in frame units. west is negative because of Alaska.",
       "type": "array",
       "minItems": 4,
       "maxItems": 4,
@@ -169,6 +173,7 @@
       }
     },
     "transform": {
+      "description": "TopoJSON quantisation: multiply a decoded arc position by scale and add translate.",
       "type": "object",
       "properties": {
         "scale": {
@@ -195,6 +200,7 @@
       "additionalProperties": false
     },
     "arcs": {
+      "description": "Delta-encoded shared line segments, as in the TopoJSON specification.",
       "type": "array",
       "items": {
         "type": "array",

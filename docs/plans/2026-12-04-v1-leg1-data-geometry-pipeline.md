@@ -1364,7 +1364,7 @@ No pipeline code changes. Each new assertion must be shown to bite: before relyi
 
 ### Task 18: Document the data contract in the schemas
 
-**Issue:** #19
+**Status:** Done — issue #19
 
 **Files:**
 - Modify: all seven `schemas/*.schema.json`, `pipeline/emit_public.py`
@@ -1375,7 +1375,7 @@ No pipeline code changes. Each new assertion must be shown to bite: before relyi
 
 Rules: every schema has a top-level `description`, and every property directly under its top-level `properties` has one. Three behaviours must be stated in the description of the field they affect: (1) in `metrics` rows and in processed indicators, a row with status `ok` may have one adjustment mode null, because CDC sometimes withholds one mode; (2) in `jurisdictions`, a `bbox` has west greater than east when the area crosses the antimeridian (Alaska and Aleutians West), and `albers` x can be negative for Alaska; (3) in `metrics`, the meaning of each column, of the three status codes, and that a county's within-state rank count is the number of rows with a value in that state.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 # tests/test_schemas.py
@@ -1411,10 +1411,10 @@ def test_search_index_names_its_columns(data_dir):
     assert all(len(place) == len(s["columns"]) for place in s["places"])
 ```
 
-- [ ] **Step 2: Run `uv run pytest tests/test_schemas.py tests/test_emit_public.py -q`** — expected: FAIL.
-- [ ] **Step 3: Add the descriptions and the `columns` list; regenerate `fixtures/mini`; update spec Section 5.4 B's `search-index.json` entry.**
-- [ ] **Step 4: Run `uv run pytest -q`** — expected: PASS.
-- [ ] **Step 5: Commit** — `docs: describe the data contract in the schemas`.
+- [x] **Step 2: Run `uv run pytest tests/test_schemas.py tests/test_emit_public.py -q`** — expected: FAIL.
+- [x] **Step 3: Add the descriptions and the `columns` list; regenerate `fixtures/mini`; update spec Section 5.4 B's `search-index.json` entry.**
+- [x] **Step 4: Run `uv run pytest -q`** — expected: PASS.
+- [x] **Step 5: Commit** — `docs: describe the data contract in the schemas`.
 
 ---
 

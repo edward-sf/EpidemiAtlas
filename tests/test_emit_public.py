@@ -143,3 +143,10 @@ def test_schema_rejects_catalog_without_build_id(data_dir, tmp_path):
     write_json(tmp_path / "bad.json", doc)
     with pytest.raises(jsonschema.ValidationError):
         validate(tmp_path / "bad.json", "catalog")
+
+
+def test_search_index_names_its_columns(data_dir):
+    s = load(data_dir / "search-index.json")
+    assert s["columns"] == ["fips", "name", "namelsad", "state_abbr", "slug", "pop", "nchs"]
+    assert list(s)[:3] == ["build_id", "columns", "places"]
+    assert all(len(place) == len(s["columns"]) for place in s["places"])

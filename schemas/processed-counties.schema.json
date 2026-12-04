@@ -1,17 +1,21 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "data/processed/counties/<state_fips>.json",
+  "description": "Everything needed to pre-render the Factbook pages of every county in one state. Read at site build time only; never sent to a browser as a file.",
   "type": "object",
   "properties": {
     "build_id": {
+      "description": "Identifies the build that wrote this file: the CDC release labels, then a short hash of the configuration, the pipeline version and the downloaded source files. Every file from one build carries the same value; files with different values must not be combined.",
       "type": "string",
       "pattern": "^.+\\+.+-[0-9a-f]{8}$"
     },
     "state_fips": {
+      "description": "Two-digit FIPS code of the state these counties belong to.",
       "type": "string",
       "pattern": "^[0-9]{2}$"
     },
     "locator": {
+      "description": "SVG path data for the small map on each county page: paths holds every county of the state, outside holds bordering counties of other states in the same frame (they may extend past the viewBox).",
       "type": "object",
       "properties": {
         "viewBox": {
@@ -46,6 +50,7 @@
       "additionalProperties": false
     },
     "counties": {
+      "description": "Keyed by five-digit county FIPS. indicators lists every measure in catalog order: status is ok or missing; when missing there are no numbers. backfilled is true when the figure is from an earlier survey year, given in data_year. rank is the rank within the state (1 is highest), n_ranked the number of counties ranked, pct the national percentile 0-99. neighbors are bordering counties, with cross_state true for another state's. peers are up to six counties of the same urban-rural class closest in population; basis says whether they come from the same state, the Census division or the whole country. CDC sometimes withholds one adjustment mode for a place while publishing the other (for example Nevada's age-adjusted stroke figure for 2023), so a row with status ok can have a value in one mode and null in the other.",
       "type": "object",
       "minProperties": 1,
       "propertyNames": {

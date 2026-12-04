@@ -1,41 +1,51 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "data/processed/states/<state_fips>.json",
+  "description": "Everything needed to pre-render one state's Factbook page. Read at site build time only; never sent to a browser as a file.",
   "type": "object",
   "properties": {
     "build_id": {
+      "description": "Identifies the build that wrote this file: the CDC release labels, then a short hash of the configuration, the pipeline version and the downloaded source files. Every file from one build carries the same value; files with different values must not be combined.",
       "type": "string",
       "pattern": "^.+\\+.+-[0-9a-f]{8}$"
     },
     "fips": {
+      "description": "Two-digit state FIPS code.",
       "type": "string",
       "pattern": "^[0-9]{2}$"
     },
     "name": {
+      "description": "State name.",
       "type": "string",
       "minLength": 1
     },
     "abbr": {
+      "description": "Two-letter postal abbreviation.",
       "type": "string",
       "pattern": "^[A-Z]{2}$"
     },
     "slug": {
+      "description": "URL slug of the state: /atlas/<slug>.",
       "type": "string",
       "minLength": 1
     },
     "pop": {
+      "description": "Resident population estimate.",
       "type": "integer",
       "minimum": 0
     },
     "land_area_sqmi": {
+      "description": "Land area in square miles.",
       "type": "number",
       "minimum": 0
     },
     "county_count": {
+      "description": "Number of counties and county equivalents in the state.",
       "type": "integer",
       "minimum": 1
     },
     "census_region": {
+      "description": "Census region.",
       "enum": [
         "northeast",
         "midwest",
@@ -44,11 +54,13 @@
       ]
     },
     "census_division": {
+      "description": "Census division number 1-9.",
       "type": "integer",
       "minimum": 1,
       "maximum": 9
     },
     "nchs_population": {
+      "description": "Population living in counties of each NCHS urban-rural class, keyed 1 (large central metro) to 6 (noncore).",
       "type": "object",
       "properties": {
         "1": {
@@ -87,6 +99,7 @@
       "additionalProperties": false
     },
     "locator": {
+      "description": "SVG path data for the small map on the page: focus is this state, backdrop is the whole country, both in the given viewBox.",
       "type": "object",
       "properties": {
         "viewBox": {
@@ -107,6 +120,7 @@
       "additionalProperties": false
     },
     "indicators": {
+      "description": "Every measure in catalog order. status is ok, missing or not_published; when it is not ok there are no numbers. backfilled is true when the figure is from an earlier survey year than the measure's headline year, and data_year gives that year. rank is the national rank among states with a value (1 is highest) and n_ranked is how many were ranked. vs_us is the position against the US value: similar when the confidence interval contains it. CDC sometimes withholds one adjustment mode for a place while publishing the other (for example Nevada's age-adjusted stroke figure for 2023), so a row with status ok can have a value in one mode and null in the other.",
       "type": "array",
       "minItems": 1,
       "items": {
@@ -312,6 +326,7 @@
       }
     },
     "counties": {
+      "description": "The state's counties in name order, each with its age-adjusted value for the flagship measures (null when it has none).",
       "type": "array",
       "minItems": 1,
       "items": {
