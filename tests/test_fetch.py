@@ -7,16 +7,26 @@ import httpx
 import pytest
 
 from pipeline.config import load_config
-from pipeline.errors import ConfigError
+from pipeline.errors import ConfigError, SourceFormatError
 from pipeline.fetch import download, fetch_all, socrata_csv
 
 PAGES = {"0": "a,b\n1,2\n3,4\n", "2": "a,b\n5,6\n"}
 
 
-def paged_client(fail_at: str | None = None):
+def is_count(request: httpx.Request) -> bool:
+    return request.url.params.get("$select") == "count(*)"
+
+
+def count_response(n: int) -> httpx.Response:
+    return httpx.Response(200, text=f"count\n{n}\n")
+
+
+def paged_client(fail_at: str | None = None, count: int = 3):
     offsets: list[str] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
+        if is_count(request):
+            return count_response(count)
         offset = request.url.params["$offset"]
         offsets.append(offset)
         if offset == fail_at:
@@ -37,6 +47,9 @@ def test_socrata_request_shape(tmp_path):
     seen = []
 
     def handler(request):
+        if is_count(request):
+            assert request.url.params["$where"] == "year in ('2023')"
+            return count_response(0)
         seen.append(request)
         return httpx.Response(200, text="a,b\n")
 
@@ -52,6 +65,8 @@ def test_quoted_newlines_do_not_break_page_counting(tmp_path):
     pages = {"0": 'a,b\n1,"x\ny"\n3,4\n', "2": "a,b\n5,6\n"}
 
     def handler(request):
+        if is_count(request):
+            return count_response(3)
         return httpx.Response(200, text=pages.get(request.url.params["$offset"], "a,b\n"))
 
     client = httpx.Client(transport=httpx.MockTransport(handler))
@@ -126,6 +141,8 @@ def test_fetch_all_force_refetches_and_filters_brfss(tmp_path):
     wheres = {}
 
     def handler(request):
+        if is_count(request):
+            return count_response(0)
         if "/resource/" in request.url.path:
             wheres[request.url.path] = request.url.params.get("$where")
             return httpx.Response(200, text="a,b\n")
@@ -148,6 +165,15 @@ def test_fetch_all_rejects_unpinned_source(tmp_path):
     sources = copy.deepcopy(cfg.sources)
     sources["nchs"]["url"] = ""
     broken = dataclasses.replace(cfg, sources=sources)
-    client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, text="a,b\n")))
+    client = httpx.Client(transport=httpx.MockTransport(lambda r: count_response(0)))
     with pytest.raises(ConfigError, match="nchs"):
         fetch_all(broken, tmp_path, client=client)
+
+
+def test_short_table_fails_and_leaves_no_file(tmp_path):
+    # the server says the table has 5 rows but the pages only deliver 3: a truncated download
+    client, _ = paged_client(count=5)
+    with pytest.raises(SourceFormatError) as excinfo:
+        socrata_csv(client, "https://x", "abcd-1234", tmp_path / "t.csv", page_size=2)
+    assert "abcd-1234" in str(excinfo.value) and "5" in str(excinfo.value) and "3" in str(excinfo.value)
+    assert list(tmp_path.iterdir()) == []

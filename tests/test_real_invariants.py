@@ -154,15 +154,25 @@ def test_kentucky_pennsylvania_backfill(real):
                 assert row[10] == 0, (measure_id, fips, row[10])
 
 
-def test_backfill_outside_those_states_is_rare(real):
-    # CDC also blanks single counties it considers too small to estimate (Loving County, Texas,
-    # population under 50, in the 2025 release); the backfill rule then shows the earlier value.
-    backfilled = set()
-    for doc in real.metrics.values():
+def test_only_those_two_states_are_backfilled(real):
+    for measure_id, doc in real.metrics.items():
         for fips, row in zip(real.fips, doc["rows"], strict=True):
-            if len(fips) == 5 and fips[:2] not in BACKFILLED_STATES and row[10] not in (0, None):
-                backfilled.add(fips)
-    assert len(backfilled) <= 5, sorted(backfilled)
+            if len(fips) == 5 and fips[:2] not in BACKFILLED_STATES:
+                assert row[10] in (0, None), (measure_id, fips)
+
+
+def test_counties_cdc_suppressed_are_missing_not_backfilled(real):
+    # CDC blanks a county it considers too small to estimate (in the 2025 release: Loving County,
+    # Texas, population under 50, on every measure). Those cells are missing; the earlier release's
+    # figures are not shown in their place, and they take no part in ranks.
+    missing: dict[str, int] = defaultdict(int)
+    for doc in real.metrics.values():
+        for fips, row in zip(real.fips[51:], doc["rows"][51:], strict=True):
+            if row[11] == 1:
+                missing[fips] += 1
+    assert len(missing) <= 5, sorted(missing)
+    assert all(fips[:2] not in BACKFILLED_STATES for fips in missing)
+    assert all(count == 32 for count in missing.values()), dict(missing)
 
 
 def test_slugs_unique_within_state(real):

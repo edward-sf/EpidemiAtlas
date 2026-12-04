@@ -15,7 +15,7 @@ from typing import BinaryIO
 import httpx
 
 from pipeline.config import Config
-from pipeline.errors import ConfigError
+from pipeline.errors import ConfigError, SourceFormatError
 
 MANIFEST = "manifest.json"
 
@@ -46,6 +46,10 @@ def socrata_csv(
 ) -> None:
     """Fetch a whole Socrata table as CSV, page by page, with one header line."""
     url = f"{base}/resource/{dataset_id}.csv"
+    count_params = {"$select": "count(*)", **({"$where": where} if where else {})}
+    count_response = client.get(url, params=count_params)
+    count_response.raise_for_status()
+    expected = int(count_response.text.split()[1].strip('"'))
 
     def write(handle: BinaryIO) -> None:
         offset = 0
@@ -61,9 +65,13 @@ def socrata_csv(
             body = text if offset == 0 else text.split("\n", 1)[1] if "\n" in text else ""
             handle.write(body.encode("utf-8"))
             records = _count_records(text)
-            if records < page_size:
-                return
             offset += records
+            if records < page_size:
+                break
+        if offset != expected:  # a short page in the middle would otherwise look like the end
+            raise SourceFormatError(
+                f"{dataset_id}: the server reports {expected} rows but {offset} were downloaded; try again"
+            )
 
     _write_atomically(dest, write)
 

@@ -67,9 +67,14 @@ def _parse(
         location, places_id = row["locationid"], row["measureid"]
         locations.add(location)
         measure_id = measure_by_places_id.get(places_id)
-        adj = ADJ_BY_TYPE.get(row["data_value_type"])
-        if measure_id is None or adj is None:
+        if measure_id is None:
             continue
+        adj = ADJ_BY_TYPE.get(row["data_value_type"])
+        if adj is None:  # dropping these silently would turn a relabelled column into missing data
+            raise SourceFormatError(
+                f"{filename}: unknown data_value_type {row['data_value_type']!r} for measure {places_id}; "
+                f"expected one of {sorted(ADJ_BY_TYPE)}"
+            )
         where = f"{filename}: location {location}, measure {places_id}, {row['data_value_type']}"
         key = (location, measure_id, adj)
         if key in estimates:
@@ -124,6 +129,29 @@ def _check_same_counties(spine_fips: list[str], file_locations: set[str], us_id:
         )
 
 
+def _has_value(release: Estimates, fips: str, measure_id: str) -> bool:
+    return any(release.get((fips, measure_id, adj), (None,))[0] is not None for adj in ADJ)
+
+
+def _year_of(release: Estimates, fips: str, measure_id: str) -> int:
+    return next(release[(fips, measure_id, adj)][3] for adj in ADJ if (fips, measure_id, adj) in release)
+
+
+def _choose_release(primary: Estimates, backfill: Estimates, fips: str, measure_id: str):
+    """Which release supplies both modes of one county measure: (release, backfilled), or (None, False).
+
+    Both modes always come from the same release, so they share one survey year. A county whose
+    primary rows exist but are blank was suppressed by CDC on purpose; it stays missing rather than
+    showing the earlier release's figure. Only a county with no primary rows at all is backfilled.
+    """
+    if _has_value(primary, fips, measure_id):
+        return primary, False
+    in_primary = any((fips, measure_id, adj) in primary for adj in ADJ)
+    if not in_primary and _has_value(backfill, fips, measure_id):
+        return backfill, True
+    return None, False
+
+
 def load_places(raw_dir: Path, cfg: Config, spine: pl.DataFrame) -> PlacesData:
     places = cfg.sources["places"]
     measure_by_places_id = {m.places_measure_id: m.id for m in cfg.measures}
@@ -143,16 +171,13 @@ def load_places(raw_dir: Path, cfg: Config, spine: pl.DataFrame) -> PlacesData:
     rows = []
     for fips in counties:  # the grid comes from the spine, never from the file's rows
         for measure in cfg.measures:
+            release, backfilled = _choose_release(primary, backfill, fips, measure.id)
             for adj in ADJ:
-                key = (fips, measure.id, adj)
-                value, lo, hi, year = primary.get(key, (None, None, None, 0))
-                backfilled = False
-                if value is None:
-                    value, lo, hi, year = backfill.get(key, (None, None, None, 0))
-                    backfilled = value is not None
-                if value is None:
+                value, lo, hi, year = (release or {}).get((fips, measure.id, adj), (None, None, None, 0))
+                if release is None:
                     rows.append((fips, measure.id, adj, None, None, None, None, False, "missing"))
                 else:
+                    year = year or _year_of(release, fips, measure.id)
                     rows.append((fips, measure.id, adj, value, lo, hi, year, backfilled, "ok"))
 
     return PlacesData(

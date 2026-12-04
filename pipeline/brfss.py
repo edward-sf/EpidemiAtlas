@@ -51,6 +51,33 @@ def _parse(path: Path, measure_by_question: dict[tuple[str, str], str], states: 
     return estimates
 
 
+def _check_headline_coverage(
+    cfg: Config, by_mode: dict, states: set[str], headline_year: dict[str, int]
+) -> None:
+    """Fail when a mapped measure has a headline-year figure for fewer than half the states.
+
+    One or two states missing a survey year is normal and handled by fallback. Most of them
+    missing means the question ID, the break_out label or the survey year changed upstream.
+    """
+    for measure in cfg.measures:
+        if measure.brfss is None:
+            continue
+        year = headline_year[measure.id]
+        covered = {
+            state
+            for estimates in by_mode.values()
+            for (state, measure_id, y) in estimates
+            if measure_id == measure.id and y == year
+        }
+        if 2 * len(covered) < len(states):
+            question = "/".join(measure.brfss.question_ids)
+            raise DataIntegrityError(
+                f"measure {measure.id}: only {len(covered)} of {len(states)} states have a BRFSS figure for "
+                f"{year} (question {question}, response {measure.brfss.response_id}). "
+                "Has the question ID, the break_out label or the survey year changed upstream?"
+            )
+
+
 def load_brfss(
     raw_dir: Path, cfg: Config, spine: pl.DataFrame, headline_year: dict[str, int]
 ) -> pl.DataFrame:
@@ -69,6 +96,7 @@ def load_brfss(
         "cr": _parse(Path(raw_dir) / brfss["crude"]["filename"], measure_by_question, abbreviations),
     }
     fallback = int(brfss["max_fallback_years"])
+    _check_headline_coverage(cfg, by_mode, abbreviations, headline_year)
 
     rows = []
     for fips, abbr in states.iter_rows():

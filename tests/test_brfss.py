@@ -114,3 +114,20 @@ def test_out_of_range_value_fails(mini_raw, mini_cfg, tmp_path):
     )
     with pytest.raises(DataIntegrityError, match="VA"):
         load_from(raw, mini_cfg)
+
+
+def test_relabelled_breakout_fails_instead_of_blanking_every_state(mini_raw, mini_cfg, tmp_path):
+    raw = copy_raw(mini_raw, tmp_path)
+    for name in ("brfss_crude.csv", "brfss_age_adjusted.csv"):
+        edit_lines(raw / name, lambda ln: ln.replace(",Overall,Overall,", ",All,All,"))
+    with pytest.raises(DataIntegrityError, match="states"):
+        load_from(raw, mini_cfg)
+
+
+def test_renamed_question_fails_and_names_the_measure(mini_raw, mini_cfg, tmp_path):
+    raw = copy_raw(mini_raw, tmp_path)
+    for name in ("brfss_crude.csv", "brfss_age_adjusted.csv"):
+        edit_lines(raw / name, lambda ln: ln.replace(",DIABETE4,", ",DIABETE5,"))
+    with pytest.raises(DataIntegrityError) as excinfo:
+        load_from(raw, mini_cfg)
+    assert "diabetes" in str(excinfo.value) and "DIABETE4" in str(excinfo.value)

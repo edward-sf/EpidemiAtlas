@@ -128,3 +128,53 @@ def test_missing_us_value_fails(mini_raw, mini_cfg, tmp_path):
     )
     with pytest.raises(DataIntegrityError, match="diabetes"):
         load_from(raw, mini_cfg)
+
+
+def blank_fairfax_diabetes(line: str) -> str:
+    if ",51059," in line and ",DIABETES," in line:
+        return line.replace(",13.7,,,12.2,15.2,", ",,,,,,").replace(",14.7,,,13.2,16.2,", ",,,,,,")
+    return line
+
+
+def test_value_cdc_blanked_stays_missing_even_when_the_earlier_release_has_one(mini_raw, mini_cfg, tmp_path):
+    # CDC suppresses a county by publishing its row with a blank value (Loving County, Texas, in the
+    # 2025 release: "Estimates suppressed for population less than 50"). That is a decision not to
+    # publish, so the earlier release's figure must not be shown in its place.
+    raw = copy_raw(mini_raw, tmp_path)
+    edit_lines(raw / "places_primary.csv", blank_fairfax_diabetes)
+    obs = load_from(raw, mini_cfg).county_obs
+    for adj in ("aa", "cr"):
+        c = cell(obs, "51059", "diabetes", adj)
+        assert (c["value"], c["lo"], c["hi"], c["data_year"], c["backfilled"], c["status"]) == (
+            None, None, None, None, False, "missing",
+        )  # fmt: skip
+
+
+def test_both_modes_come_from_the_same_release(mini_raw, mini_cfg, tmp_path):
+    # the age-adjusted row is gone from the primary release but the crude row is there: the county is
+    # "in" the primary release, so the age-adjusted figure is absent, not borrowed from the earlier one
+    raw = copy_raw(mini_raw, tmp_path)
+    edit_lines(raw / "places_primary.csv", lambda ln: None if is_fairfax_diabetes_aa(ln) else ln)
+    obs = load_from(raw, mini_cfg).county_obs
+    aa, cr = cell(obs, "51059", "diabetes", "aa"), cell(obs, "51059", "diabetes", "cr")
+    assert (aa["value"], aa["status"], aa["data_year"], aa["backfilled"]) == (None, "ok", 2023, False)
+    assert (cr["value"], cr["status"], cr["data_year"], cr["backfilled"]) == (14.7, "ok", 2023, False)
+
+
+def test_backfilled_modes_share_the_earlier_year(places):
+    aa, cr = (
+        cell(places.county_obs, "21067", "diabetes", "aa"),
+        cell(places.county_obs, "21067", "diabetes", "cr"),
+    )
+    assert (aa["data_year"], aa["backfilled"], cr["data_year"], cr["backfilled"]) == (2022, True, 2022, True)
+
+
+def test_unknown_value_type_fails_instead_of_dropping_rows(mini_raw, mini_cfg, tmp_path):
+    raw = copy_raw(mini_raw, tmp_path)
+    edit_lines(
+        raw / "places_backfill.csv",
+        lambda ln: ln.replace("Age-adjusted prevalence", "Age-Adjusted Prevalence"),
+    )
+    with pytest.raises(SourceFormatError) as excinfo:
+        load_from(raw, mini_cfg)
+    assert "places_backfill.csv" in str(excinfo.value) and "Age-Adjusted Prevalence" in str(excinfo.value)

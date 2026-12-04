@@ -40,7 +40,10 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked
+      # Manual runs reuse earlier downloads. The weekly run does not: its job is to notice
+      # when CDC or the Census Bureau change something, so it always downloads afresh.
       - name: Restore raw downloads
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/cache@v6
         with:
           path: data/raw

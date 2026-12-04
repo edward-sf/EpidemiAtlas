@@ -20,12 +20,32 @@ def write_json(path: Path, obj) -> None:
     path.write_bytes(text.encode("utf-8") + b"\n")
 
 
-def make_build_id(cfg: Config) -> str:
-    """Release labels plus a short hash of the configuration and the pipeline version."""
-    version = metadata.version("epidemiatlas-pipeline")
-    digest = hashlib.sha256(f"{cfg.config_hash}:{version}".encode()).hexdigest()[:8]
+def source_filenames(cfg: Config) -> list[str]:
+    """The raw files a build reads, in a fixed order."""
+    src = cfg.sources
+    return [
+        src["places"]["primary"]["filename"],
+        src["places"]["backfill"]["filename"],
+        src["brfss"]["crude"]["filename"],
+        src["brfss"]["age_adjusted"]["filename"],
+        src["boundaries"]["filename"],
+        src["popest"]["filename"],
+        src["adjacency"]["filename"],
+        src["nchs"]["filename"],
+    ]
+
+
+def make_build_id(cfg: Config, raw_dir: Path) -> str:
+    """Release labels plus a short hash of the configuration, the pipeline version and the raw files.
+
+    CDC sometimes revises a release in place under the same label, so the downloaded bytes are
+    part of the identity: different figures never share a build ID.
+    """
+    digest = hashlib.sha256(f"{cfg.config_hash}:{metadata.version('epidemiatlas-pipeline')}".encode())
+    for filename in source_filenames(cfg):
+        digest.update(hashlib.sha256((Path(raw_dir) / filename).read_bytes()).digest())
     places = cfg.sources["places"]
-    return f"{places['primary']['label']}+{places['backfill']['label']}-{digest}"
+    return f"{places['primary']['label']}+{places['backfill']['label']}-{digest.hexdigest()[:8]}"
 
 
 @functools.cache

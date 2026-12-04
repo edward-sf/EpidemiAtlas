@@ -52,9 +52,11 @@ def run_build(raw_dir: Path, out_dir: Path, cfg: Config) -> str:
             "places.us_row_derivation is empty in sources.yaml: record how the PLACES US row is derived "
             "(run `pipeline verify-sources` and see the plan's Task 2) before a real build"
         )
+    build_id = make_build_id(
+        cfg, raw_dir
+    )  # reads every raw file, so a missing one fails before anything is removed
     for owned in (PUBLIC_DATA, PROCESSED):  # nothing stale survives from an earlier build
         shutil.rmtree(out_dir / owned, ignore_errors=True)
-    build_id = make_build_id(cfg)
 
     spine = build_spine(raw_dir, cfg)
     places = load_places(raw_dir, cfg, spine)
