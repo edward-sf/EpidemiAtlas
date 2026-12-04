@@ -108,9 +108,9 @@ npm ci
 
 CI (`.github/workflows/site.yml`) runs all four on the fixture for every push and pull request.
 
-**Deploying.** `.github/workflows/deploy.yml` deploys by hand only: open the Actions tab, choose **Deploy**, then **Run workflow**. It downloads the sources (reusing a cache), runs the pipeline, builds the site, runs the build checks and deploys with Wrangler. It refuses to deploy the synthetic fixture and stops if `SITE_URL` is not set. Before the first run, create these in the repository's **Settings > Secrets and variables > Actions**:
+**Deploying.** `.github/workflows/deploy.yml` deploys by hand only: open the Actions tab, choose **Deploy**, then **Run workflow**. It downloads the sources (reusing a cache), runs the pipeline, builds the site, runs the build checks and deploys with Wrangler. It refuses to deploy the synthetic fixture and stops if `SITE_URL` is missing or malformed. It also fails when started from any branch but `main`, because a run from another branch would publish unreviewed pages to the one production site. Before the first run, create these in the repository's **Settings > Secrets and variables > Actions**:
 
-- Variable `SITE_URL`: the site's public address, such as `https://epidemiatlas.example`, with no trailing slash.
+- Variable `SITE_URL`: `https://` followed by the site's host name and nothing else, such as `https://epidemiatlas.example`: no path, no query, no trailing slash. It is written into every page's citation and into the sitemap, and the workflow rejects any other form.
 - Secret `CLOUDFLARE_API_TOKEN`: a Cloudflare API token allowed to edit Workers.
 - Secret `CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account that will host the site.
 
@@ -126,6 +126,9 @@ CI (`.github/workflows/site.yml`) runs all four on the fixture for every push an
 - Land areas print without thousands separators (`Land area 109860.4 sq mi`), unlike populations.
 - On a state page, "Figure 2" (the urban–rural bar, in the page head) comes before "Figure 1" (the locator, in the rail) in reading order, and on narrow screens on the page too.
 - On the District of Columbia's county-equivalent page the locator caption reads "District of Columbia within District of Columbia."
+- On a county where every estimate is missing (Loving County, Texas), the notes under each table still explain ranks and the benchmark strip's marks, which that table does not show. The notes could be left out when no row has a figure.
+- The real `dist/` is about 510 MB (about 160 KB per page; Texas is the largest at 284 KB). It is within Cloudflare's per-file and file-count limits, but makes each deploy upload slow. What makes pages this large has not been measured.
+- Focus rings were checked by their computed outline or stroke, not by looking at whether something around them cuts them off. One case was checked by eye: on Kent County, Rhode Island, a focused locator link to a county in another state shows its 3px focus stroke, cut only where the shape itself leaves the map frame. A full visual pass of focus rings on real pages is still to do.
 
 ---
 
