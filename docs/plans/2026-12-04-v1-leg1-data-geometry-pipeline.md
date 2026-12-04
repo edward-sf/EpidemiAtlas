@@ -526,6 +526,8 @@ def test_slug_collision_fails(...):
 
 ### Task 6: PLACES county observations, backfill and US benchmark
 
+**Status:** Done — issue #6
+
 **Files:**
 - Create: `pipeline/places.py`
 - Test: `tests/test_places.py`
@@ -544,7 +546,7 @@ def test_slug_collision_fails(...):
 
 Rules: read both CSVs as strings. Required columns: `year`, `stateabbr`, `locationid`, `measureid`, `data_value_type`, `data_value`, `low_confidence_limit`, `high_confidence_limit`; a missing one raises `SourceFormatError` naming file and column. `data_value_type` `"Age-adjusted prevalence"` → `aa`, `"Crude prevalence"` → `cr`. Rows for measures not in the catalog are ignored. The US row is the primary-file row with `locationid == places.us_location_id`; a catalog measure with no US value raises `DataIntegrityError`. `headline_year` is the one `year` among primary rows of that measure (more than one raises). Build the grid from the spine's counties (left join), never from the file's rows. Per cell: primary value present → `ok`, that row's year, `backfilled=False`; else backfill value present → `ok`, the backfill row's year, `backfilled=True`; else `missing` with nulls. The set of primary-file county `locationid`s must equal the spine's county FIPS set, else `DataIntegrityError` listing both differences. Two rows for one `(locationid, measureid, type)` in a file, a value outside `0–100`, or `not (lo <= value <= hi)` raise `DataIntegrityError` naming the FIPS and measure.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def cell(df, fips, mid, adj): return df.row(by_predicate=(pl.col("fips") == fips) & (pl.col("measure_id") == mid) & (pl.col("adj") == adj), named=True)
@@ -582,10 +584,10 @@ def test_out_of_range_value_fails():                  # set a data_value to 140.
 def test_ci_not_bracketing_value_fails():             # set low_confidence_limit above data_value → DataIntegrityError
 ```
 
-- [ ] **Step 2: Run `uv run pytest tests/test_places.py -v`** — expected: FAIL.
-- [ ] **Step 3: Implement `pipeline/places.py`.**
-- [ ] **Step 4: Run the same command** — expected: PASS.
-- [ ] **Step 5: Commit** — `git commit -am "feat: load PLACES county observations with backfill and US row"`.
+- [x] **Step 2: Run `uv run pytest tests/test_places.py -v`** — expected: FAIL.
+- [x] **Step 3: Implement `pipeline/places.py`.**
+- [x] **Step 4: Run the same command** — expected: PASS.
+- [x] **Step 5: Commit** — `git commit -am "feat: load PLACES county observations with backfill and US row"`.
 
 ---
 

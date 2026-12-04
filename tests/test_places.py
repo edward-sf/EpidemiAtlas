@@ -1,0 +1,130 @@
+import polars as pl
+import pytest
+from helpers import cell, copy_raw, edit_lines
+
+from pipeline.errors import DataIntegrityError, SourceFormatError
+from pipeline.model import OBS_COLUMNS
+from pipeline.places import load_places
+from pipeline.spine import build_spine
+
+
+@pytest.fixture(scope="module")
+def places(mini_raw, mini_cfg):
+    return load_places(mini_raw, mini_cfg, build_spine(mini_raw, mini_cfg))
+
+
+def load_from(raw, mini_cfg):
+    return load_places(raw, mini_cfg, build_spine(raw, mini_cfg))
+
+
+def test_grid_is_complete(places):
+    obs = places.county_obs
+    assert obs.columns == OBS_COLUMNS
+    assert obs.height == 8 * 32 * 2
+    assert obs.select(["fips", "measure_id", "adj"]).is_unique().all()
+    assert set(obs["adj"]) == {"aa", "cr"}
+    assert obs["fips"].str.len_chars().unique().to_list() == [5]
+
+
+def test_primary_value(places):
+    c = cell(places.county_obs, "51059", "diabetes", "aa")
+    assert (c["value"], c["lo"], c["hi"], c["data_year"], c["backfilled"], c["status"]) == (
+        13.7, 12.2, 15.2, 2023, False, "ok",
+    )  # fmt: skip
+    assert cell(places.county_obs, "51059", "diabetes", "cr")["value"] == 14.7
+
+
+def test_kentucky_backfill(places):
+    c = cell(places.county_obs, "21067", "diabetes", "aa")
+    assert (c["value"], c["lo"], c["hi"], c["data_year"], c["backfilled"], c["status"]) == (
+        9.8, 8.3, 11.3, 2022, True, "ok",
+    )  # fmt: skip
+    assert cell(places.county_obs, "21067", "high-blood-pressure", "aa")["data_year"] == 2021
+    d = cell(places.county_obs, "21067", "dental-visit", "aa")  # a 2022 measure: present in primary
+    assert (d["data_year"], d["backfilled"]) == (2022, False)
+
+
+def test_primary_wins_over_backfill(places):
+    # 51059 has a value in both releases; the primary one (13.7) is used, not the backfill (11.7)
+    c = cell(places.county_obs, "51059", "diabetes", "aa")
+    assert c["value"] == 13.7 and c["backfilled"] is False
+
+
+def test_missing_cell_has_nulls(places):
+    c = cell(places.county_obs, "09170", "stroke", "aa")
+    assert (c["value"], c["lo"], c["hi"], c["data_year"], c["backfilled"], c["status"]) == (
+        None, None, None, None, False, "missing",
+    )  # fmt: skip
+    assert places.county_obs.filter(pl.col("status") == "missing").height == 2
+
+
+def test_us_row_and_headline_year(places):
+    assert places.us[("diabetes", "aa")] == (14.0, 13.8, 14.2)
+    assert places.us[("diabetes", "cr")] == (15.0, 14.8, 15.2)
+    assert len(places.us) == 64
+    assert places.headline_year["diabetes"] == 2023
+    assert places.headline_year["mammography"] == 2022
+    assert len(places.headline_year) == 32
+
+
+def test_missing_column_names_file_and_column(mini_raw, mini_cfg, tmp_path):
+    raw = copy_raw(mini_raw, tmp_path)
+    path = raw / "places_primary.csv"
+    pl.read_csv(path, infer_schema_length=0).drop("low_confidence_limit").write_csv(path)
+    with pytest.raises(SourceFormatError) as excinfo:
+        load_from(raw, mini_cfg)
+    assert "places_primary.csv" in str(excinfo.value) and "low_confidence_limit" in str(excinfo.value)
+
+
+def test_spine_mismatch_lists_fips(mini_raw, mini_cfg, tmp_path):
+    raw = copy_raw(mini_raw, tmp_path)
+    edit_lines(raw / "places_primary.csv", lambda ln: None if ",51600," in ln else ln)
+    with pytest.raises(DataIntegrityError, match="51600"):
+        load_from(raw, mini_cfg)
+
+
+def is_fairfax_diabetes_aa(line: str) -> bool:
+    return ",51059," in line and ",DIABETES," in line and "Age-adjusted" in line
+
+
+def test_duplicate_row_fails(mini_raw, mini_cfg, tmp_path):
+    raw = copy_raw(mini_raw, tmp_path)
+    edit_lines(raw / "places_primary.csv", lambda ln: [ln, ln] if is_fairfax_diabetes_aa(ln) else ln)
+    with pytest.raises(DataIntegrityError) as excinfo:
+        load_from(raw, mini_cfg)
+    assert "51059" in str(excinfo.value) and "DIABETES" in str(excinfo.value)
+
+
+def test_out_of_range_value_fails(mini_raw, mini_cfg, tmp_path):
+    raw = copy_raw(mini_raw, tmp_path)
+    edit_lines(
+        raw / "places_primary.csv",
+        lambda ln: (
+            ln.replace(",13.7,,,12.2,15.2,", ",140.0,,,139.0,141.0,") if is_fairfax_diabetes_aa(ln) else ln
+        ),
+    )
+    with pytest.raises(DataIntegrityError) as excinfo:
+        load_from(raw, mini_cfg)
+    assert "51059" in str(excinfo.value) and "DIABETES" in str(excinfo.value)
+
+
+def test_ci_not_bracketing_value_fails(mini_raw, mini_cfg, tmp_path):
+    raw = copy_raw(mini_raw, tmp_path)
+    edit_lines(
+        raw / "places_primary.csv",
+        lambda ln: (
+            ln.replace(",13.7,,,12.2,15.2,", ",13.7,,,14.2,15.2,") if is_fairfax_diabetes_aa(ln) else ln
+        ),
+    )
+    with pytest.raises(DataIntegrityError, match="51059"):
+        load_from(raw, mini_cfg)
+
+
+def test_missing_us_value_fails(mini_raw, mini_cfg, tmp_path):
+    raw = copy_raw(mini_raw, tmp_path)
+    edit_lines(
+        raw / "places_primary.csv",
+        lambda ln: None if ",59," in ln and ",DIABETES," in ln else ln,
+    )
+    with pytest.raises(DataIntegrityError, match="diabetes"):
+        load_from(raw, mini_cfg)
