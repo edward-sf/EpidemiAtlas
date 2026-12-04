@@ -27,7 +27,7 @@
       <p id="omnibox-measures-label" class="ob-group">Indicators</p>
     </div>
   </div>
-  <p id="omnibox-error" hidden>Search is unavailable right now. <a href="/atlas">Browse the Atlas</a></p>
+  <p id="omnibox-error" role="alert" hidden>Search is unavailable right now. <a href="/atlas">Browse the Atlas</a></p>
   <p id="omnibox-status" role="status" aria-label="Search results"></p>
 </dialog>
 
@@ -119,6 +119,8 @@
   let opener: Element | null = null;
   let active = -1;
   let seq = 0;
+  let resolved = false;
+  let pendingEnter = false;
 
   const options = () => Array.from(list.querySelectorAll<HTMLAnchorElement>('[role=option]'));
 
@@ -154,10 +156,14 @@
   async function run() {
     const mine = ++seq;
     const q = input.value;
+    if (!q.trim()) pendingEnter = false;
+    if (!resolved && q.trim()) status.textContent = 'Loading search…';
     let search: Searcher;
     try {
       search = await load();
     } catch {
+      pendingEnter = false;
+      if (mine === seq) status.textContent = '';
       return;
     }
     if (mine !== seq) return;
@@ -169,17 +175,22 @@
     input.setAttribute('aria-expanded', String(!!n));
     setActive(-1);
     const p = r.places.length, m = r.measures.length;
+    if (pendingEnter) {
+      pendingEnter = false;
+      const first = options()[0];
+      if (first) location.assign(first.href);
+    }
     status.textContent = q.trim() ? `${p} ${p === 1 ? 'place' : 'places'}, ${m} ${m === 1 ? 'indicator' : 'indicators'}` : '';
   }
 
   // Fetched once, on first open; a failed fetch is retried on the next open.
   function load(): Promise<Searcher> {
-    ready ??= fetch('/data/search-index.json')
+    ready ??= fetch('/data/search-index.json', { signal: AbortSignal.timeout(10000) })
       .then((r) => {
         if (!r.ok) throw new Error(String(r.status));
         return r.json();
       })
-      .then(buildSearcher)
+      .then((ix) => ((resolved = true), buildSearcher(ix)))
       .catch((e) => {
         ready = null;
         error.hidden = false;
@@ -206,16 +217,20 @@
   });
   $('omnibox-close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
-  dialog.addEventListener('close', () => (opener as HTMLElement | null)?.focus?.());
+  dialog.addEventListener('close', () => {
+    pendingEnter = false;
+    (opener as HTMLElement | null)?.focus?.();
+  });
   input.addEventListener('input', run);
   input.addEventListener('keydown', (e) => {
     const n = options().length;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       if (n) setActive(e.key === 'ArrowDown' ? (active + 1) % n : active <= 0 ? n - 1 : active - 1);
-    } else if (e.key === 'Enter' && n) {
+    } else if (e.key === 'Enter') {
       e.preventDefault();
-      location.assign(options()[Math.max(active, 0)].href);
+      if (n) location.assign(options()[Math.max(active, 0)].href);
+      else if (input.value.trim() && !resolved) pendingEnter = true;
     }
   });
 </script>

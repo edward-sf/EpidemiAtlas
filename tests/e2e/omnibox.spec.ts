@@ -38,6 +38,22 @@ test('an indicator result goes to the Explorer', async ({ page }) => {
   await expect(page).toHaveURL('/explore?metric=obesity');
 });
 
+test('Enter typed before the index arrives follows the first result once it loads', async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  await page.route('**/data/search-index.json', async (r) => {
+    await gate;
+    await r.continue();
+  });
+  await page.goto('/explore');
+  await page.getByRole('button', { name: NAME }).click();
+  await page.getByRole('combobox', { name: NAME }).fill('fairfax');
+  await expect(page.getByRole('status', { name: 'Search results' })).toHaveText('Loading search…');
+  await page.keyboard.press('Enter');
+  release();
+  await expect(page).toHaveURL('/atlas/virginia/fairfax-county');
+});
+
 test('index unavailable', async ({ page }) => {
   await page.route('**/data/search-index.json', (r) => r.abort());
   await page.goto('/explore');

@@ -35,4 +35,8 @@ describe('search', () => {
     for (const q of ['', '   ', '(', '\\', 'Doña Ana', "O'Brien", 'St. Louis', 'x'.repeat(500)]) expect(() => s(q)).not.toThrow();
     expect(s('(').places).toEqual([]);
   });
+  it('does not throw when a place has no state row', () => {
+    const orphan: SearchIndex = { ...index, places: [...index.places, ['99001', 'Jefferson', 'Jefferson County', 'ZZ', 'jefferson-county', 1, 1]] };
+    expect(() => buildSearcher(orphan)('jefferson, va')).not.toThrow();
+  });
 });

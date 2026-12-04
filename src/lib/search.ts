@@ -39,7 +39,7 @@ export function buildSearcher(index: SearchIndex) {
     }
     hits = [];
     for (const x of places) {
-      if (inState && !(x.abbr === inState || stateNames.get(x.abbr)!.startsWith(inState))) continue;
+      if (inState && !(x.abbr === inState || stateNames.get(x.abbr)?.startsWith(inState))) continue;
       const t = x.state && q.length === 2 && x.abbr === q ? 0 : tier(q, x.name, x.lsad);
       if (t < 9) hits.push({ p: x, t });
     }
