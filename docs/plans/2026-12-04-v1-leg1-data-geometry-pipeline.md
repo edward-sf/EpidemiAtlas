@@ -1507,7 +1507,7 @@ def test_verdict_needs_both_bars():
 
 ### Task 21: Keep the previous output when a build fails
 
-**Issue:** #22
+**Status:** Done — issue #22
 
 **Files:**
 - Modify: `pipeline/build.py`
@@ -1516,7 +1516,7 @@ def test_verdict_needs_both_bars():
 **Interfaces:**
 - `run_build(raw_dir, out_dir, cfg) -> str` is unchanged for callers. Internally it writes everything under `out_dir/.pipeline-staging/`, validates every file there, then replaces `out_dir/public/data` and `out_dir/data/processed` with the staged folders and removes the staging folder. On any error the staging folder is removed and the two output folders are left exactly as they were.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_failed_build_keeps_previous_output(mini_raw, mini_cfg, tmp_path):
@@ -1548,10 +1548,10 @@ def test_leftover_staging_folder_is_cleared(mini_raw, mini_cfg, tmp_path):
     )
 ```
 
-- [ ] **Step 2: Run `uv run pytest tests/test_build.py -q`** — expected: the first test FAILS (previous output was wiped).
-- [ ] **Step 3: Implement the staging folder.**
-- [ ] **Step 4: Run `uv run pytest -q`** — expected: PASS, including the existing stale-output and fixture tests.
-- [ ] **Step 5: Commit** — `fix: keep the previous output when a build fails`.
+- [x] **Step 2: Run `uv run pytest tests/test_build.py -q`** — expected: the first test FAILS (previous output was wiped).
+- [x] **Step 3: Implement the staging folder.**
+- [x] **Step 4: Run `uv run pytest -q`** — expected: PASS, including the existing stale-output and fixture tests.
+- [x] **Step 5: Commit** — `fix: keep the previous output when a build fails`.
 
 ---
 

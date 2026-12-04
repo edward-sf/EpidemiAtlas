@@ -83,3 +83,62 @@ def test_cli_build(tmp_path):
     assert result.returncode == 0, result.stderr
     assert "fixture-a+fixture-b-" in result.stdout and "44 files" in result.stdout
     assert (tmp_path / "public/data/catalog.json").exists()
+
+
+def test_failed_build_keeps_previous_output(mini_raw, mini_cfg, tmp_path):
+    from helpers import copy_raw, edit_lines
+
+    from pipeline.errors import DataIntegrityError
+
+    out = tmp_path / "out"
+    run_build(mini_raw, out, mini_cfg)
+    before = tree(out)
+    raw = copy_raw(mini_raw, tmp_path)  # a duplicated PLACES line makes the next build fail
+    edit_lines(
+        raw / "places_primary.csv",
+        lambda ln: [ln, ln] if ",51059," in ln and ",DIABETES," in ln and "Age-adjusted" in ln else ln,
+    )
+    with pytest.raises(DataIntegrityError):
+        run_build(raw, out, mini_cfg)
+    assert tree(out) == before
+    assert not (out / ".pipeline-staging").exists()
+
+
+def test_build_that_fails_while_writing_keeps_previous_output(mini_raw, mini_cfg, tmp_path, monkeypatch):
+    # fail as late as possible: after every file is written, when they are checked against the schemas
+    import jsonschema
+    from helpers import copy_raw, edit_lines
+
+    import pipeline.build as build_module
+
+    out = tmp_path / "out"
+    run_build(mini_raw, out, mini_cfg)
+    before = tree(out)
+    raw = copy_raw(mini_raw, tmp_path)  # different inputs, so a replaced output would be visibly different
+    edit_lines(raw / "popest.csv", lambda ln: ln.replace(",25144", ",25145"))
+
+    def reject(path, schema_name):
+        raise jsonschema.ValidationError(f"{path} rejected for the test")
+
+    monkeypatch.setattr(build_module, "validate", reject)
+    with pytest.raises(jsonschema.ValidationError):
+        run_build(raw, out, mini_cfg)
+    assert tree(out) == before
+    assert not (out / ".pipeline-staging").exists()
+
+
+def test_successful_build_leaves_no_staging_folder(mini_raw, mini_cfg, tmp_path):
+    run_build(mini_raw, tmp_path, mini_cfg)
+    assert not (tmp_path / ".pipeline-staging").exists()
+    assert (tmp_path / "public/data/catalog.json").exists() and (
+        tmp_path / "data/processed/states/51.json"
+    ).exists()
+
+
+def test_leftover_staging_folder_is_cleared(mini_raw, mini_cfg, tmp_path):
+    junk = tmp_path / ".pipeline-staging" / "public" / "data" / "junk.json"
+    junk.parent.mkdir(parents=True)
+    junk.write_text("{}")
+    run_build(mini_raw, tmp_path, mini_cfg)
+    assert not (tmp_path / "public" / "data" / "junk.json").exists()
+    assert not (tmp_path / ".pipeline-staging").exists()

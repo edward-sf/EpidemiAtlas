@@ -21,6 +21,7 @@ from pipeline.stats import add_stats, breaks_and_summary
 # The only folders a build writes to, and so the only ones it empties first.
 PUBLIC_DATA = Path("public") / "data"
 PROCESSED = Path("data") / "processed"
+STAGING = ".pipeline-staging"
 
 
 def output_files(out_dir: Path) -> list[Path]:
@@ -52,12 +53,27 @@ def run_build(raw_dir: Path, out_dir: Path, cfg: Config) -> str:
             "places.us_row_derivation is empty in sources.yaml: record how the PLACES US row is derived "
             "(run `pipeline verify-sources` and see the plan's Task 2) before a real build"
         )
-    build_id = make_build_id(
-        cfg, raw_dir
-    )  # reads every raw file, so a missing one fails before anything is removed
-    for owned in (PUBLIC_DATA, PROCESSED):  # nothing stale survives from an earlier build
-        shutil.rmtree(out_dir / owned, ignore_errors=True)
+    build_id = make_build_id(cfg, raw_dir)  # reads every raw file, so a missing one fails first
 
+    # Everything is written and checked in a staging folder; the real output is replaced only at
+    # the end, so a build that fails leaves the previous output exactly as it was.
+    staging = out_dir / STAGING
+    shutil.rmtree(staging, ignore_errors=True)
+    try:
+        _build_into(staging, raw_dir, cfg, build_id)
+        for path in output_files(staging):
+            validate(path, _schema_for(path, staging))
+        for owned in (PUBLIC_DATA, PROCESSED):  # nothing stale survives from an earlier build
+            target = out_dir / owned
+            shutil.rmtree(target, ignore_errors=True)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            (staging / owned).replace(target)
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+    return build_id
+
+
+def _build_into(out_dir: Path, raw_dir: Path, cfg: Config, build_id: str) -> None:
     spine = build_spine(raw_dir, cfg)
     places = load_places(raw_dir, cfg, spine)
     states = load_brfss(raw_dir, cfg, spine, places.headline_year)
@@ -76,7 +92,3 @@ def run_build(raw_dir: Path, out_dir: Path, cfg: Config) -> str:
 
     emit_public(out_dir, cfg, spine, obs, places, stats, bounds, topo, build_id)
     emit_processed(out_dir, cfg, spine, obs, neighbors, peers, county_loc, state_loc, build_id)
-
-    for path in output_files(out_dir):
-        validate(path, _schema_for(path, out_dir))
-    return build_id
