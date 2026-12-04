@@ -97,7 +97,7 @@ const callouts = flagships.flatMap((m) => {
                 <tbody>
                   {state.counties.map((c) => (
                     <tr>
-                      <td data-v={c.namelsad}><a href={countyUrl(state.slug, c.slug)}>{c.namelsad}</a></td>
+                      <th scope="row" data-v={c.namelsad}><a href={countyUrl(state.slug, c.slug)}>{c.namelsad}</a></th>
                       <td data-v={c.pop} class="num">{int(c.pop)}</td>
                       <td data-v={c.nchs}>{NCHS_NAMES[c.nchs]}</td>
                       {flagships.map((m) => {

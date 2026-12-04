@@ -66,7 +66,7 @@ const MARK: Record<string, string> = { 'Above US': 'M1 8h8L5 1z', 'Below US': 'M
           <span class="cap" id={`${t.id}-name`}><span class="tn">Table {t.n}.</span> {t.name}</span>
           <span class="headnote">
             [Percent of adults 18 and over, <span data-adj="aa">age-adjusted</span><span data-adj="cr">crude</span>.
-            {county ? ESTIMATE_LABEL.county : ESTIMATE_LABEL.state}: {place}. {ESTIMATE_LABEL.us}: the US benchmark. Intervals are 95 percent confidence intervals.]
+            {place} figures: {county ? ESTIMATE_LABEL.county : ESTIMATE_LABEL.state}. US benchmark: {ESTIMATE_LABEL.us}. Ranges are 95 percent confidence intervals.]
           </span>
         </caption>
         <thead>
@@ -92,7 +92,7 @@ const MARK: Record<string, string> = { 'Above US': 'M1 8h8L5 1z', 'Below US': 'M
             const yt = row ? yearTag(row) : null;
             return (
               <tr>
-                <td class="measure">
+                <th scope="row" class="measure">
                   <span class="name">{m.name}</span>
                   <details>
                     <summary>About this measure</summary>
@@ -102,7 +102,7 @@ const MARK: Record<string, string> = { 'Above US': 'M1 8h8L5 1z', 'Below US': 'M
                       <span>{polarityLine(m)}</span>
                     </span>
                   </details>
-                </td>
+                </th>
                 {whole ? (
                   <td class="none" colspan={span}>{whole}</td>
                 ) : (

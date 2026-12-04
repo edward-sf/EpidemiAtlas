@@ -170,8 +170,8 @@ body:has(input[name='adj'][value='cr']:checked) [data-adj='cr'] { display: rever
 .tbl thead th[aria-sort='ascending'] button::after { border-bottom-color: currentColor; border-top-width: 0; }
 .tbl thead th[aria-sort='descending'] button::after { border-top-color: currentColor; border-bottom-width: 0; }
 .tbl tbody td { text-align: right; vertical-align: baseline; padding: var(--row-pad) 0 var(--row-pad) 18px; white-space: nowrap; }
-.tbl tbody tr + tr td { border-top: 1px solid color-mix(in srgb, var(--border-subtle) 35%, transparent); }
-.tbl tbody td:first-child { text-align: left; padding-left: 0; white-space: normal; }
+.tbl tbody tr + tr > * { border-top: 1px solid color-mix(in srgb, var(--border-subtle) 35%, transparent); }
+.tbl tbody th { font-weight: 400; text-align: left; vertical-align: baseline; padding: var(--row-pad) 0; white-space: normal; }
 .tbl td.none { text-align: left; font-style: italic; color: var(--text-muted); }
 .tbl .measure { min-width: 16rem; }
 @media (max-width: 640px) { .tbl .measure { min-width: 11rem; } }

@@ -38,7 +38,7 @@ test('crude switch changes figures without a request', async ({ page }) => {
 test('not published row', async ({ page }) => {
   await page.goto('/atlas/virginia');
   const row = page.getByRole('row', { name: /Short Sleep/ });
-  await expect(row.getByRole('cell').nth(1)).toHaveText('No state survey estimate published');
+  await expect(row.getByRole('cell').nth(0)).toHaveText('No state survey estimate published');
   await expect(row.getByRole('link', { name: /^Map/ })).toHaveAttribute('href', '/explore?metric=short-sleep&state=VA');
 });
 
