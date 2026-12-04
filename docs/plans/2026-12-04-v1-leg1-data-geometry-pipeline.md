@@ -1344,21 +1344,21 @@ def test_non_numeric_value_names_the_state():         # VA diabetes crude data_v
 
 ### Task 17: Tighten the real-data and antimeridian tests
 
-**Issue:** #18
+**Status:** Done — issue #18
 
 **Files:**
 - Modify: `tests/test_real_invariants.py`, `tests/test_albers_usa.py`
 
 No pipeline code changes. Each new assertion must be shown to bite: before relying on it, break the thing it guards in a scratch copy (or reason from a value that would fail) and confirm the test fails.
 
-- [ ] **Step 1: Strengthen `tests/test_albers_usa.py::test_antimeridian_feature_stays_whole`** — replace the "at most one part" check with `assert not g.is_empty and g.geom_type == "Polygon"`.
-- [ ] **Step 2: In `tests/test_real_invariants.py`:**
+- [x] **Step 1: Strengthen `tests/test_albers_usa.py::test_antimeridian_feature_stays_whole`** — replace the "at most one part" check with `assert not g.is_empty and g.geom_type == "Polygon"`.
+- [x] **Step 2: In `tests/test_real_invariants.py`:**
   - `test_kentucky_pennsylvania_backfill`: for each later-year measure, all 187 counties share one `yr_offset`, it is `-1` or `-2`, and exactly four measures (the ones BRFSS asks in odd years only) have `-2`.
   - `test_ranks_only_on_ok_rows`: check `cr_rank` (row index 9 against values at index 3) exactly as `aa_rank` is checked.
   - new `test_percentiles_follow_the_formula`: for every measure and both modes, recompute each county's percentile as `min(100 * (number of strictly lower values) // N, 99)` with `bisect` on the sorted values, independent of `pipeline.stats`, and compare with the file.
-  - new `test_aleutians_west_has_no_seam`: load `02016` from the real boundary file, project it with `AlbersUsa`, and assert no two of its polygons share a boundary of positive length.
-- [ ] **Step 3: Run `uv run pytest -q` and `uv run pytest -m real -q`** — expected: PASS.
-- [ ] **Step 4: Commit** — `test: tighten real-data and antimeridian checks`.
+  - new `test_aleutians_west_keeps_every_island_together` (changed during the task: the real boundary file cuts no island at ±180°, so a seam check could never fail): load `02016` from the real boundary file, confirm it has islands in both hemispheres, project it with `AlbersUsa`, and assert that no island is lost and that the projected chain is compact.
+- [x] **Step 3: Run `uv run pytest -q` and `uv run pytest -m real -q`** — expected: PASS.
+- [x] **Step 4: Commit** — `test: tighten real-data and antimeridian checks`.
 
 ---
 

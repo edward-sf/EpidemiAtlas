@@ -7,6 +7,7 @@ Run after `uv run pipeline fetch && uv run pipeline build`:
 Skipped when the repository root holds no real build.
 """
 
+import bisect
 import gzip
 import json
 from collections import defaultdict
@@ -17,7 +18,6 @@ import pytest
 
 from pipeline.config import load_config
 from pipeline.jsonio import validate
-from pipeline.stats import competition_rank
 
 pytestmark = pytest.mark.real
 
@@ -113,19 +113,27 @@ def test_county_values_are_always_present_or_missing_never_unpublished(real):
         assert statuses <= {0, 1}, measure_id
 
 
-def test_ranks_only_on_ok_rows(real):
+def expected_ranks(values: list[float]) -> list[int]:
+    """Competition ranking, 1 = highest, worked out here rather than taken from the pipeline."""
+    return [1 + sum(1 for other in values if other > value) for value in values]
+
+
+@pytest.mark.parametrize("mode,value_at,rank_at", [("aa", 0, 8), ("cr", 3, 9)])
+def test_ranks_only_on_ok_rows(real, mode, value_at, rank_at):
     for measure_id, doc in real.metrics.items():
         by_state: dict[str, list[tuple[float, int]]] = defaultdict(list)
         for fips, row in zip(real.fips[51:], doc["rows"][51:], strict=True):
-            if row[0] is None:
-                assert row[8] is None, (measure_id, fips)
+            if row[value_at] is None:
+                assert row[rank_at] is None, (measure_id, mode, fips)
             else:
-                by_state[fips[:2]].append((row[0], row[8]))
+                by_state[fips[:2]].append((row[value_at], row[rank_at]))
         for state_fips, pairs in by_state.items():
             values, ranks = [v for v, _ in pairs], [r for _, r in pairs]
-            assert ranks == competition_rank(values), (measure_id, state_fips)
-        state_pairs = [(row[0], row[8]) for row in doc["rows"][:51] if row[0] is not None]
-        assert [r for _, r in state_pairs] == competition_rank([v for v, _ in state_pairs]), measure_id
+            assert ranks == expected_ranks(values), (measure_id, mode, state_fips)
+        state_pairs = [(row[value_at], row[rank_at]) for row in doc["rows"][:51] if row[value_at] is not None]
+        assert [r for _, r in state_pairs] == expected_ranks([v for v, _ in state_pairs]), (measure_id, mode)
+        missing_rank = [row for row in doc["rows"][:51] if row[value_at] is None and row[rank_at] is not None]
+        assert not missing_rank, (measure_id, mode)
 
 
 def test_percentiles(real):
@@ -133,6 +141,22 @@ def test_percentiles(real):
         county = [row[6] for row in doc["rows"][51:] if row[0] is not None]
         assert min(county) == 0 and max(county) <= 99, measure_id
         assert all(row[6] is None and row[7] is None for row in doc["rows"][:51]), measure_id
+
+
+@pytest.mark.parametrize("mode,value_at,pct_at", [("aa", 0, 6), ("cr", 3, 7)])
+def test_percentiles_follow_the_formula(real, mode, value_at, pct_at):
+    # spec 5.3: floor(100 x (counties with a strictly lower value) / N), capped at 99
+    for measure_id, doc in real.metrics.items():
+        county_rows = [row for row in doc["rows"][51:] if row[value_at] is not None]
+        ordered = sorted(row[value_at] for row in county_rows)
+        n = len(ordered)
+        for row in county_rows:
+            expected = min(100 * bisect.bisect_left(ordered, row[value_at]) // n, 99)
+            assert row[pct_at] == expected, (measure_id, mode, row[value_at], row[pct_at], expected)
+        assert all(row[pct_at] is None for row in doc["rows"][51:] if row[value_at] is None), (
+            measure_id,
+            mode,
+        )
 
 
 def test_kentucky_pennsylvania_backfill(real):
@@ -148,10 +172,19 @@ def test_kentucky_pennsylvania_backfill(real):
         for i, fips in affected:
             row = doc["rows"][i]
             assert row[11] == 0, (measure_id, fips)
-            if measure_id in late:
-                assert row[10] < 0, (measure_id, fips, row[10])
-            else:
+            if measure_id not in late:
                 assert row[10] == 0, (measure_id, fips, row[10])
+    # Every county of the two states steps back the same distance for a given measure: one survey
+    # year for most, two for the four measures BRFSS asks in odd years only.
+    offsets = {}
+    for measure_id in late:
+        found = {real.metrics[measure_id]["rows"][i][10] for i, _fips in affected}
+        assert len(found) == 1, (measure_id, found)
+        offsets[measure_id] = found.pop()
+    assert set(offsets.values()) == {-1, -2}
+    assert sorted(m for m, offset in offsets.items() if offset == -2) == [
+        "bp-medication", "cholesterol-screening", "high-blood-pressure", "high-cholesterol",
+    ]  # fmt: skip
 
 
 def test_only_those_two_states_are_backfilled(real):
@@ -230,10 +263,24 @@ def test_every_county_has_geometry(real):
         assert all(path.startswith("M") for path in state["locator"]["paths"].values()), state["state_fips"]
 
 
-def test_alaska_crosses_the_antimeridian_in_one_piece(real):
+def test_aleutians_west_keeps_every_island_together(real):
+    # Aleutians West (02016) has islands on both sides of the antimeridian. The real file does not
+    # cut any island at +/-180, so there is no seam to look for; what can go wrong is the eastern-
+    # hemisphere islands being projected to the far side of the map and clipped away.
+    import geopandas as gpd
+
+    from pipeline.geo.albers_usa import AlbersUsa
+
     by_fips = {p["fips"]: p for p in real.places}
-    west, _south, east, _north = by_fips["02016"]["bbox"]  # Aleutians West
+    west, _south, east, _north = by_fips["02016"]["bbox"]
     assert west > 0 > east
+    boundaries = gpd.read_file(Path("data/raw") / real.cfg.sources["boundaries"]["filename"]).to_crs(4326)
+    shape = boundaries[boundaries["GEOID"] == "02016"].geometry.iloc[0]
+    assert any(p.bounds[0] > 0 for p in shape.geoms) and any(p.bounds[2] < 0 for p in shape.geoms)
+    projected = AlbersUsa().geometry(shape, "02")
+    assert len(projected.geoms) == len(shape.geoms)  # no island lost
+    _x, _y, width, height = by_fips["02016"]["albers"]
+    assert width < 200 and height < 100, (width, height)  # one compact chain, not two ends of the map
 
 
 def test_state_not_published_matches_config(real):

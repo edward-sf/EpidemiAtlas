@@ -50,7 +50,7 @@ def test_antimeridian_feature_stays_whole():
     west = shapely.box(179.0, 51.0, 180.0, 52.0)
     east = shapely.box(-180.0, 51.0, -179.0, 52.0)
     g = a.geometry(shapely.MultiPolygon([west, east]), "02")
-    assert len(getattr(g, "geoms", [g])) <= 1  # seam dissolved (or the whole shape clipped away)
+    assert not g.is_empty and g.geom_type == "Polygon"  # the two halves became one shape, and it survived
     assert wgs84_bbox(shapely.MultiPolygon([west, east])) == [179.0, 51.0, -179.0, 52.0]
 
 
