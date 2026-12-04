@@ -62,3 +62,10 @@ def test_insets_are_clipped_like_d3():
     assert not a.geometry(honolulu, "15").is_empty
     attu = shapely.box(172.5, 52.7, 173.5, 53.0)  # westernmost Aleutian island: still inside the Alaska inset
     assert not a.geometry(attu, "02").is_empty
+
+
+def test_projected_coordinates_are_rounded_for_reproducibility():
+    # sin/cos can differ in the last bit between platforms; six decimals is far finer than the
+    # map needs and makes every later step see identical inputs everywhere
+    projected = AlbersUsa().geometry(shapely.box(-77.5, 38.6, -77.17, 39.0), "51")
+    assert all(round(v, 6) == v for xy in projected.exterior.coords for v in xy)

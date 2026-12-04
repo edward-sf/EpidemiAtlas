@@ -1,0 +1,353 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "public/data/catalog.json",
+  "type": "object",
+  "properties": {
+    "build_id": {
+      "type": "string",
+      "pattern": "^.+\\+.+-[0-9a-f]{8}$"
+    },
+    "synthetic": {
+      "type": "boolean"
+    },
+    "jurisdiction_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "states": {
+          "type": "integer"
+        },
+        "counties": {
+          "type": "integer"
+        },
+        "measures": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "states",
+        "counties",
+        "measures"
+      ],
+      "additionalProperties": false
+    },
+    "sources": {
+      "type": "object",
+      "properties": {
+        "places_primary": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "dataset_id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "label",
+            "dataset_id"
+          ],
+          "additionalProperties": false
+        },
+        "places_backfill": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "dataset_id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "label",
+            "dataset_id"
+          ],
+          "additionalProperties": false
+        },
+        "brfss_crude": {
+          "type": "object",
+          "properties": {
+            "dataset_id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "dataset_id"
+          ],
+          "additionalProperties": false
+        },
+        "brfss_age_adjusted": {
+          "type": "object",
+          "properties": {
+            "dataset_id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "dataset_id"
+          ],
+          "additionalProperties": false
+        },
+        "boundaries": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "label"
+          ],
+          "additionalProperties": false
+        },
+        "popest": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "label"
+          ],
+          "additionalProperties": false
+        },
+        "nchs": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "label"
+          ],
+          "additionalProperties": false
+        },
+        "adjacency": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "label"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "places_primary",
+        "places_backfill",
+        "brfss_crude",
+        "brfss_age_adjusted",
+        "boundaries",
+        "popest",
+        "nchs",
+        "adjacency"
+      ],
+      "additionalProperties": false
+    },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "places_us_row_derivation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "places_us_row_derivation_url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "places_us_row_derivation",
+        "places_us_row_derivation_url"
+      ],
+      "additionalProperties": false
+    },
+    "domains": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "measure_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "measure_ids"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "measures": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "places_measure_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "short_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "domain": {
+            "type": "string",
+            "minLength": 1
+          },
+          "unit": {
+            "const": "%"
+          },
+          "polarity": {
+            "enum": [
+              "adverse",
+              "protective"
+            ]
+          },
+          "default_flagship": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "methodology_note": {
+            "type": "string",
+            "minLength": 1
+          },
+          "data_year": {
+            "type": "integer"
+          },
+          "state_published": {
+            "type": "boolean"
+          },
+          "state_not_published_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "us": {
+            "type": "object",
+            "properties": {
+              "aa": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  }
+                ],
+                "items": false,
+                "minItems": 3
+              },
+              "cr": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  }
+                ],
+                "items": false,
+                "minItems": 3
+              }
+            },
+            "required": [
+              "aa",
+              "cr"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "places_measure_id",
+          "name",
+          "short_name",
+          "domain",
+          "unit",
+          "polarity",
+          "default_flagship",
+          "description",
+          "methodology_note",
+          "data_year",
+          "state_published",
+          "state_not_published_reason",
+          "us"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "build_id",
+    "synthetic",
+    "jurisdiction_count",
+    "counts",
+    "sources",
+    "provenance",
+    "domains",
+    "measures"
+  ],
+  "additionalProperties": false
+}

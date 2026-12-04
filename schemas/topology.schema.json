@@ -1,0 +1,220 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "public/data/geo/us-albers.topo.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "const": "Topology"
+    },
+    "objects": {
+      "type": "object",
+      "properties": {
+        "counties": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "GeometryCollection"
+            },
+            "geometries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "arcs": {
+                    "type": "array"
+                  },
+                  "id": {
+                    "type": "string",
+                    "pattern": "^([0-9]{2}|[0-9]{5})$"
+                  }
+                },
+                "required": [
+                  "type",
+                  "arcs",
+                  "id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "type",
+            "geometries"
+          ],
+          "additionalProperties": false
+        },
+        "states": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "GeometryCollection"
+            },
+            "geometries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "arcs": {
+                    "type": "array"
+                  },
+                  "id": {
+                    "type": "string",
+                    "pattern": "^([0-9]{2}|[0-9]{5})$"
+                  }
+                },
+                "required": [
+                  "type",
+                  "arcs",
+                  "id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "type",
+            "geometries"
+          ],
+          "additionalProperties": false
+        },
+        "state_borders": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "GeometryCollection"
+            },
+            "geometries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "arcs": {
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "type",
+                  "arcs"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "type",
+            "geometries"
+          ],
+          "additionalProperties": false
+        },
+        "nation": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "GeometryCollection"
+            },
+            "geometries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "arcs": {
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "type",
+                  "arcs"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "type",
+            "geometries"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "counties",
+        "states",
+        "state_borders",
+        "nation"
+      ],
+      "additionalProperties": false
+    },
+    "bbox": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "number"
+      }
+    },
+    "transform": {
+      "type": "object",
+      "properties": {
+        "scale": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "translate": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        }
+      },
+      "required": [
+        "scale",
+        "translate"
+      ],
+      "additionalProperties": false
+    },
+    "arcs": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "type",
+    "objects",
+    "bbox",
+    "transform",
+    "arcs"
+  ],
+  "additionalProperties": false
+}

@@ -52,3 +52,13 @@ def mini_all_geo(mini_raw, mini_cfg, mini_all):
         projected=project_counties(boundaries, mini_all.spine),
         neighbors=load_neighbors(mini_raw, mini_cfg, mini_all.spine),
     )
+
+
+@pytest.fixture(scope="session")
+def mini_built(mini_raw, mini_cfg, tmp_path_factory):
+    """A full build of the synthetic inputs; returns the output folder."""
+    from pipeline.build import run_build
+
+    out_dir = tmp_path_factory.mktemp("built")
+    run_build(mini_raw, out_dir, mini_cfg)
+    return out_dir

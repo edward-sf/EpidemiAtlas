@@ -13,7 +13,6 @@ from pipeline.geo.albers_usa import AlbersUsa
 # Tuned in Task 15 so the real file stays within its size budget.
 QUANTIZATION = 1e5
 SIMPLIFY_TOLERANCE = 0.0
-NATION_EDGE_BUFFER = 0.05  # frame units; separates interior state borders from the coastline
 
 
 def project_counties(boundaries: gpd.GeoDataFrame, spine: pl.DataFrame) -> gpd.GeoDataFrame:
@@ -53,11 +52,19 @@ def dissolve_states(projected: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
 
 
 def nation_and_borders(states: gpd.GeoDataFrame):
-    """The national outline, and the state borders that are not part of it."""
-    nation = _only_polygons(shapely.unary_union(list(states.geometry)))
-    all_borders = shapely.unary_union([g.boundary for g in states.geometry])
-    interior = all_borders.difference(nation.boundary.buffer(NATION_EDGE_BUFFER))
-    return nation, _only_lines(interior)
+    """The national outline, and the borders that two states share (each once)."""
+    shapes = list(states.geometry)
+    nation = _only_polygons(shapely.unary_union(shapes))
+    tree = shapely.STRtree(shapes)
+    shared = []
+    for i, shape in enumerate(shapes):
+        for j in tree.query(shape, predicate="intersects"):
+            if j > i:  # each pair once; neighbouring states share exact vertices, so this is exact
+                piece = _only_lines(shape.boundary.intersection(shapes[j].boundary))
+                if not piece.is_empty:
+                    shared.append(piece)
+    borders = shapely.line_merge(shapely.unary_union(shared)) if shared else shapely.MultiLineString()
+    return nation, borders
 
 
 def _layer(geometries: list) -> gpd.GeoDataFrame:

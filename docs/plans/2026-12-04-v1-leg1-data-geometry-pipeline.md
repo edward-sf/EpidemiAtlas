@@ -991,6 +991,8 @@ def test_state_locators(mini_all_geo):
 
 ### Task 12: Runtime public artifacts and their schemas
 
+**Status:** Done — issue #12
+
 **Files:**
 - Create: `pipeline/jsonio.py`, `pipeline/emit_public.py`, `schemas/catalog.schema.json`, `schemas/search-index.schema.json`, `schemas/jurisdictions.schema.json`, `schemas/metrics.schema.json`, `schemas/topology.schema.json`
 - Test: `tests/test_jsonio.py`, `tests/test_emit_public.py`
@@ -1034,7 +1036,7 @@ def test_state_locators(mini_all_geo):
 
 Rules: `status` in a metrics row is the status code shared by the row's two observations. `yr_offset = data_year - headline_year`, null unless status is 0. `state_published` is false exactly when the measure has no BRFSS mapping. Schemas use draft 2020-12, set `additionalProperties: false` on every object above, fix the `columns` arrays with `const`, require metrics rows to have exactly 12 items and `status` in `[0, 1, 2]`, and require `build_id` in every file except the topology.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_write_json_is_canonical(tmp_path):
@@ -1071,10 +1073,10 @@ def test_schema_rejects_bad_metrics(mini_built, tmp_path):
     # → validate(..., "metrics") raises jsonschema.ValidationError in each case
 ```
 
-- [ ] **Step 2: Run `uv run pytest tests/test_jsonio.py tests/test_emit_public.py -v`** — expected: FAIL.
-- [ ] **Step 3: Implement `jsonio.py`, `emit_public.py`, the five schemas, and a first `pipeline/build.py` with `run_build(raw_dir, out_dir, cfg)` that calls Tasks 5–11 and `emit_public`; add the `mini_built` fixture (session-scoped).**
-- [ ] **Step 4: Run the same command** — expected: PASS.
-- [ ] **Step 5: Commit** — `git add -A && git commit -m "feat: emit runtime data artifacts with JSON Schemas"`.
+- [x] **Step 2: Run `uv run pytest tests/test_jsonio.py tests/test_emit_public.py -v`** — expected: FAIL.
+- [x] **Step 3: Implement `jsonio.py`, `emit_public.py`, the five schemas, and a first `pipeline/build.py` with `run_build(raw_dir, out_dir, cfg)` that calls Tasks 5–11 and `emit_public`; add the `mini_built` fixture (session-scoped).**
+- [x] **Step 4: Run the same command** — expected: PASS.
+- [x] **Step 5: Commit** — `git add -A && git commit -m "feat: emit runtime data artifacts with JSON Schemas"`.
 
 ---
 

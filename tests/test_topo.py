@@ -72,3 +72,10 @@ def test_bounds(geo):
     assert b["51"]["bbox"] == [-77.6, 38.6, -77.12, 39.0]
     sx, sy, sw, sh = b["51"]["albers"]
     assert sx <= x and sy <= y and sw >= w and sh >= h
+
+
+def test_state_borders_list_each_arc_once(geo):
+    spine, _boundaries, projected = geo
+    borders = build_topology(projected, spine)["objects"]["state_borders"]["geometries"][0]
+    flat = [abs(arc) if arc >= 0 else ~arc for line in borders["arcs"] for arc in line]
+    assert len(flat) == len(set(flat))

@@ -10,6 +10,8 @@ import math
 import numpy as np
 import shapely
 
+COORD_DECIMALS = 6
+
 
 def _conic_equal_area(parallels: tuple[float, float], rotate_lon: float, center: tuple[float, float]):
     p0, p1 = math.radians(parallels[0]), math.radians(parallels[1])
@@ -75,7 +77,10 @@ class AlbersUsa:
     def geometry(self, geom, state_fips: str):
         """Project a longitude/latitude shape; insets are clipped to their rectangle like d3 does."""
         part = self.part_for(state_fips)
-        projected = shapely.transform(geom, lambda coords: self._project(coords, part))
+        # rounded so that last-bit differences in sin/cos between platforms cannot change any output
+        projected = shapely.transform(
+            geom, lambda coords: np.round(self._project(coords, part), COORD_DECIMALS)
+        )
         clip = self._parts[part][4]
         if clip is not None:
             projected = shapely.clip_by_rect(projected, *clip)
