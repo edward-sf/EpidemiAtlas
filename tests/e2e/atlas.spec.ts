@@ -1,0 +1,37 @@
+import { test, expect } from '@playwright/test';
+import { expectNoA11yViolations } from './a11y';
+
+test('directory lists every state by region', async ({ page }) => {
+  expect((await page.goto('/atlas'))?.status()).toBe(200);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Jurisdiction Atlas');
+  await expect(page.getByRole('table', { name: 'Northeast' }).getByRole('link')).toHaveText(['Connecticut']);
+  await expect(page.getByRole('table', { name: 'South' }).getByRole('link')).toHaveText(['District of Columbia', 'Kentucky', 'Virginia']);
+  await expect(page.getByRole('table', { name: 'Midwest' })).toHaveCount(0);
+  await expect(page.getByRole('table', { name: 'Table 1. Northeast' })).toHaveCount(1);
+  await expect(page.getByRole('table', { name: 'Table 2. South' })).toHaveCount(1);
+  await expect(page.getByText('Age-adjusted survey estimates · BRFSS').first()).toBeVisible();
+  const va = page.getByRole('row', { name: /Virginia/ });
+  for (const t of ['8,715,698', '15.1%']) await expect(va).toContainText(t);
+  await va.getByRole('link').click();
+  await expect(page).toHaveURL('/atlas/virginia');
+});
+
+test('directory: notes, search button', async ({ page }) => {
+  await page.goto('/atlas');
+  // The fixture's flagship measures are all published, so the not-published note appears only where a cell needs it.
+  for (const tbl of await page.locator('.tbl').all()) {
+    await expect(tbl.locator('.notes')).toContainText('Source: BRFSS, state survey estimates; US Census Bureau, population.');
+    const gaps = await tbl.getByText('not published').count();
+    await expect(tbl.getByText('— Not published by the state survey.')).toHaveCount(gaps ? 1 : 0);
+  }
+  await page.getByRole('button', { name: 'Search any county or state' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`a11y ${colorScheme}: atlas directory`, async ({ browser }) => {
+    const page = await (await browser.newContext({ colorScheme })).newPage();
+    await page.goto('/atlas');
+    await expectNoA11yViolations(page);
+  });
+}

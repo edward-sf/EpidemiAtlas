@@ -1,0 +1,72 @@
+---
+import Base from '../../layouts/Base.astro';
+import { loadCatalog, loadStates } from '../../lib/data';
+import { int, pct, REGIONS } from '../../lib/format';
+import { stateUrl } from '../../lib/links';
+
+const flagships = loadCatalog().measures.filter((m) => m.default_flagship);
+const states = loadStates();
+const regions = REGIONS.map((r) => ({
+  ...r,
+  states: states.filter((s) => s.census_region === r.id).sort((a, b) => a.name.localeCompare(b.name)),
+})).filter((r) => r.states.length);
+
+// Age-adjusted value only from an ok row that holds one.
+const value = (s: (typeof states)[number], id: string) => {
+  const row = s.indicators.find((i) => i.measure_id === id);
+  return row?.status === 'ok' ? row.aa?.value ?? null : null;
+};
+---
+
+<Base title="Jurisdiction Atlas" description="Every US state by Census region, with a link to its health Factbook.">
+  <h1>Jurisdiction Atlas</h1>
+  <p class="lead">Choose a state to read its Factbook, which links on to every county.</p>
+  <p class="find"><button type="button" class="btn" data-omnibox-open>Search any county or state</button></p>
+
+  {regions.map((r, i) => {
+    const gaps = r.states.some((s) => flagships.some((m) => value(s, m.id) == null));
+    return (
+      <div class="tbl">
+        <div class="scroll" role="region" tabindex="0" aria-label={`Table ${i + 1}. ${r.name}`}>
+          <table aria-labelledby={`region-${r.id}`}>
+            <caption>
+              <span class="cap" id={`region-${r.id}`}><span class="tn">Table {i + 1}.</span> {r.name}</span>
+              <span class="headnote">[Age-adjusted survey estimates · BRFSS]</span>
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">State</th>
+                <th scope="col">Population</th>
+                <th scope="col">Counties</th>
+                {flagships.map((m) => <th scope="col">{m.short_name}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {r.states.map((s) => (
+                <tr>
+                  <th scope="row"><a href={stateUrl(s.slug)}>{s.name}</a></th>
+                  <td class="num">{int(s.pop)}</td>
+                  <td class="num">{s.county_count}</td>
+                  {flagships.map((m) => {
+                    const v = value(s, m.id);
+                    return v == null ? <td><span aria-hidden="true">—</span><span class="vh">not published</span></td> : <td class="num">{pct(v)}</td>;
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div class="notes">
+          {gaps && <p>— Not published by the state survey.</p>}
+          <p>Source: BRFSS, state survey estimates; US Census Bureau, population.</p>
+        </div>
+      </div>
+    );
+  })}
+</Base>
+
+<style>
+  .lead { font-size: 18px; }
+  .find { margin: var(--space-3) 0 var(--space-5); }
+  .btn { cursor: pointer; }
+</style>

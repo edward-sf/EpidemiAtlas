@@ -103,8 +103,8 @@ sup { line-height: 0; }
 .run .brand { font-weight: 700; font-size: 21px; color: var(--text-primary); text-decoration: none; }
 .run nav { display: flex; gap: 24px; }
 .run nav [aria-current] { color: var(--text-primary); font-weight: 700; text-decoration: none; }
-.run button {
-  margin-left: auto;
+.run button { margin-left: auto; }
+.run button, .btn {
   font: 400 16px var(--font-sans);
   color: var(--accent-primary);
   background: none;
@@ -113,7 +113,7 @@ sup { line-height: 0; }
   padding: 5px 12px;
   cursor: pointer;
 }
-.run button:hover { background: var(--accent-primary); color: var(--bg-canvas); }
+.run button:hover, .btn:hover { background: var(--accent-primary); color: var(--bg-canvas); }
 
 @media (max-width: 640px) {
   .run { column-gap: var(--space-3); }
