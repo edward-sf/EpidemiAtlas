@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "public/data/search-index.json",
+  "description": "Names and slugs of every jurisdiction and measure, for search. places is positional: each entry is an array whose items follow columns, and the entries follow the jurisdiction index used by jurisdictions.json and the metrics files.",
+  "type": "object",
+  "properties": {
+    "build_id": {
+      "description": "Identifies the build that wrote this file: the CDC release labels, then a short hash of the configuration, the pipeline's code and schemas, and the downloaded source files. Every file from one build carries the same value; files with different values must not be combined.",
+      "type": "string",
+      "pattern": "^.+\\+.+-[0-9a-f]{8}$"
+    },
+    "columns": {
+      "description": "The meaning of each position in a places entry. name is the bare name (Fairfax); namelsad is the full legal name (Fairfax County, Fairfax city) and is what distinguishes same-named places in one state. nchs is the urban-rural class 1-6, null for states.",
+      "const": [
+        "fips",
+        "name",
+        "namelsad",
+        "state_abbr",
+        "slug",
+        "pop",
+        "nchs"
+      ]
+    },
+    "places": {
+      "description": "One array per jurisdiction, in jurisdiction index order: states by FIPS, then counties by FIPS.",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 7,
+        "items": false,
+        "prefixItems": [
+          {
+            "type": "string",
+            "pattern": "^([0-9]{2}|[0-9]{5})$"
+          },
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "integer",
+            "minimum": 0
+          },
+          {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 6
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "measures": {
+      "description": "Each measure's names and the search terms that should find it.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "short_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "domain": {
+            "type": "string",
+            "minLength": 1
+          },
+          "synonyms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "short_name",
+          "domain",
+          "synonyms"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "build_id",
+    "columns",
+    "places",
+    "measures"
+  ],
+  "additionalProperties": false
+}

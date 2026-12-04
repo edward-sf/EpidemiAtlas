@@ -1,0 +1,555 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "public/data/metrics/<measure_id>.json",
+  "description": "All values for one measure. rows is positional and aligned to the jurisdiction index of jurisdictions.json: row i belongs to jurisdiction i. A reader must check that build_id and jurisdiction_count match jurisdictions.json and refuse to draw if they differ.",
+  "type": "object",
+  "properties": {
+    "build_id": {
+      "description": "Identifies the build that wrote this file: the CDC release labels, then a short hash of the configuration, the pipeline's code and schemas, and the downloaded source files. Every file from one build carries the same value; files with different values must not be combined.",
+      "type": "string",
+      "pattern": "^.+\\+.+-[0-9a-f]{8}$"
+    },
+    "jurisdiction_count": {
+      "description": "Number of jurisdictions in the build: the states (with the District of Columbia) followed by the counties. Equals the number of rows.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "measure_id": {
+      "description": "The measure's id, as in catalog.json.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "data_year": {
+      "description": "The headline survey year for this measure: the year of the primary release.",
+      "type": "integer"
+    },
+    "estimate_family": {
+      "description": "What kind of figure each level holds. Counties are modeled estimates from CDC PLACES. States are survey estimates from BRFSS, or null when no state table is published for the measure.",
+      "type": "object",
+      "properties": {
+        "county": {
+          "const": "places_modeled"
+        },
+        "state": {
+          "enum": [
+            "brfss_survey",
+            null
+          ]
+        }
+      },
+      "required": [
+        "county",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "columns": {
+      "description": "The meaning of each position in a row. aa_ is age-adjusted, cr_ is crude; val, lo and hi are the value and its 95% confidence limits. pct is the county's national percentile 0-99 (null for states). rank is 1 for the highest value: for a county it is the rank within its state, counted over the counties in that state that have a value in that mode; for a state it is the national rank. yr_offset is the row's survey year minus data_year: 0 normally, negative when the figure comes from an earlier year. status is 0 ok, 1 missing (a value was expected but CDC published none), 2 not_published (no state table exists for this measure).",
+      "const": [
+        "aa_val",
+        "aa_lo",
+        "aa_hi",
+        "cr_val",
+        "cr_lo",
+        "cr_hi",
+        "aa_pct",
+        "cr_pct",
+        "aa_rank",
+        "cr_rank",
+        "yr_offset",
+        "status"
+      ]
+    },
+    "breaks": {
+      "description": "Quantile cut points for colouring the map, by level and adjustment mode: q5 has four cuts, q10 nine. A level or mode with no values is null.",
+      "type": "object",
+      "properties": {
+        "county": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "aa": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "q5": {
+                          "type": "array",
+                          "minItems": 4,
+                          "maxItems": 4,
+                          "items": {
+                            "type": "number"
+                          }
+                        },
+                        "q10": {
+                          "type": "array",
+                          "minItems": 9,
+                          "maxItems": 9,
+                          "items": {
+                            "type": "number"
+                          }
+                        }
+                      },
+                      "required": [
+                        "q5",
+                        "q10"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "cr": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "q5": {
+                          "type": "array",
+                          "minItems": 4,
+                          "maxItems": 4,
+                          "items": {
+                            "type": "number"
+                          }
+                        },
+                        "q10": {
+                          "type": "array",
+                          "minItems": 9,
+                          "maxItems": 9,
+                          "items": {
+                            "type": "number"
+                          }
+                        }
+                      },
+                      "required": [
+                        "q5",
+                        "q10"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "aa",
+                "cr"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "aa": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "q5": {
+                          "type": "array",
+                          "minItems": 4,
+                          "maxItems": 4,
+                          "items": {
+                            "type": "number"
+                          }
+                        }
+                      },
+                      "required": [
+                        "q5"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "cr": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "q5": {
+                          "type": "array",
+                          "minItems": 4,
+                          "maxItems": 4,
+                          "items": {
+                            "type": "number"
+                          }
+                        }
+                      },
+                      "required": [
+                        "q5"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "aa",
+                "cr"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "county",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "summary": {
+      "description": "Minimum, maximum, median and count of values, by level and adjustment mode. A level or mode with no values is null.",
+      "type": "object",
+      "properties": {
+        "county": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "aa": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "min": {
+                          "type": "number"
+                        },
+                        "max": {
+                          "type": "number"
+                        },
+                        "median": {
+                          "type": "number"
+                        },
+                        "n_valid": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "required": [
+                        "min",
+                        "max",
+                        "median",
+                        "n_valid"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "cr": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "min": {
+                          "type": "number"
+                        },
+                        "max": {
+                          "type": "number"
+                        },
+                        "median": {
+                          "type": "number"
+                        },
+                        "n_valid": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "required": [
+                        "min",
+                        "max",
+                        "median",
+                        "n_valid"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "aa",
+                "cr"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "aa": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "min": {
+                          "type": "number"
+                        },
+                        "max": {
+                          "type": "number"
+                        },
+                        "median": {
+                          "type": "number"
+                        },
+                        "n_valid": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "required": [
+                        "min",
+                        "max",
+                        "median",
+                        "n_valid"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "cr": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "min": {
+                          "type": "number"
+                        },
+                        "max": {
+                          "type": "number"
+                        },
+                        "median": {
+                          "type": "number"
+                        },
+                        "n_valid": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "required": [
+                        "min",
+                        "max",
+                        "median",
+                        "n_valid"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "aa",
+                "cr"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "county",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "rows": {
+      "description": "One row per jurisdiction. When status is not 0 every other item is null. CDC sometimes withholds one adjustment mode for a place while publishing the other (for example Nevada's age-adjusted stroke figure for 2023), so a row with status ok can have a value in one mode and null in the other.",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 12,
+        "items": false,
+        "prefixItems": [
+          {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 99
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 99
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          {
+            "enum": [
+              0,
+              1,
+              2
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "build_id",
+    "jurisdiction_count",
+    "measure_id",
+    "data_year",
+    "estimate_family",
+    "columns",
+    "breaks",
+    "summary",
+    "rows"
+  ],
+  "additionalProperties": false
+}

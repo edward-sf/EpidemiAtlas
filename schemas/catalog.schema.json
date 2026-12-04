@@ -1,0 +1,362 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "public/data/catalog.json",
+  "description": "The release manifest: what this build contains, where it came from, and the definition of every measure. Load it first; the other files refer to its measure ids.",
+  "type": "object",
+  "properties": {
+    "build_id": {
+      "description": "Identifies the build that wrote this file: the CDC release labels, then a short hash of the configuration, the pipeline's code and schemas, and the downloaded source files. Every file from one build carries the same value; files with different values must not be combined.",
+      "type": "string",
+      "pattern": "^.+\\+.+-[0-9a-f]{8}$"
+    },
+    "synthetic": {
+      "description": "True when the figures are made-up test data (the committed fixture). Real builds are false.",
+      "type": "boolean"
+    },
+    "jurisdiction_count": {
+      "description": "Number of jurisdictions in the build: the states (with the District of Columbia) followed by the counties.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "counts": {
+      "description": "How many states, counties and measures the build holds.",
+      "type": "object",
+      "properties": {
+        "states": {
+          "type": "integer"
+        },
+        "counties": {
+          "type": "integer"
+        },
+        "measures": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "states",
+        "counties",
+        "measures"
+      ],
+      "additionalProperties": false
+    },
+    "sources": {
+      "description": "The release label and, for CDC tables, the dataset id of each upstream source.",
+      "type": "object",
+      "properties": {
+        "places_primary": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "dataset_id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "label",
+            "dataset_id"
+          ],
+          "additionalProperties": false
+        },
+        "places_backfill": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "dataset_id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "label",
+            "dataset_id"
+          ],
+          "additionalProperties": false
+        },
+        "brfss_crude": {
+          "type": "object",
+          "properties": {
+            "dataset_id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "dataset_id"
+          ],
+          "additionalProperties": false
+        },
+        "brfss_age_adjusted": {
+          "type": "object",
+          "properties": {
+            "dataset_id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "dataset_id"
+          ],
+          "additionalProperties": false
+        },
+        "boundaries": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "label"
+          ],
+          "additionalProperties": false
+        },
+        "popest": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "label"
+          ],
+          "additionalProperties": false
+        },
+        "nchs": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "label"
+          ],
+          "additionalProperties": false
+        },
+        "adjacency": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "label"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "places_primary",
+        "places_backfill",
+        "brfss_crude",
+        "brfss_age_adjusted",
+        "boundaries",
+        "popest",
+        "nchs",
+        "adjacency"
+      ],
+      "additionalProperties": false
+    },
+    "provenance": {
+      "description": "How the US benchmark is derived, in the words shown to readers, and the page it is based on. CDC does not document the derivation of the PLACES United States row; the note says so.",
+      "type": "object",
+      "properties": {
+        "places_us_row_derivation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "places_us_row_derivation_url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "places_us_row_derivation",
+        "places_us_row_derivation_url"
+      ],
+      "additionalProperties": false
+    },
+    "domains": {
+      "description": "The measure groups, in display order, each with its measures in catalog order.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "measure_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "measure_ids"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "measures": {
+      "description": "Every measure in catalog order, the order used by every other file. data_year is the survey year of the primary release for that measure. polarity says whether a higher value is worse (adverse) or better (protective). us holds the US benchmark as [value, lower limit, upper limit] for each adjustment mode. state_published is false when no state survey table exists for the measure; the reason is in state_not_published_reason.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "places_measure_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "short_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "domain": {
+            "type": "string",
+            "minLength": 1
+          },
+          "unit": {
+            "const": "%"
+          },
+          "polarity": {
+            "enum": [
+              "adverse",
+              "protective"
+            ]
+          },
+          "default_flagship": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "methodology_note": {
+            "type": "string",
+            "minLength": 1
+          },
+          "data_year": {
+            "type": "integer"
+          },
+          "state_published": {
+            "type": "boolean"
+          },
+          "state_not_published_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "us": {
+            "type": "object",
+            "properties": {
+              "aa": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  }
+                ],
+                "items": false,
+                "minItems": 3
+              },
+              "cr": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  }
+                ],
+                "items": false,
+                "minItems": 3
+              }
+            },
+            "required": [
+              "aa",
+              "cr"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "places_measure_id",
+          "name",
+          "short_name",
+          "domain",
+          "unit",
+          "polarity",
+          "default_flagship",
+          "description",
+          "methodology_note",
+          "data_year",
+          "state_published",
+          "state_not_published_reason",
+          "us"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "build_id",
+    "synthetic",
+    "jurisdiction_count",
+    "counts",
+    "sources",
+    "provenance",
+    "domains",
+    "measures"
+  ],
+  "additionalProperties": false
+}

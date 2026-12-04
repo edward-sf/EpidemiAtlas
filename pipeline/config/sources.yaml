@@ -1,0 +1,44 @@
+# Every upstream dataset, release label, URL and filename the pipeline uses.
+# Adopting a new release is an edit here plus a re-run; no code names a release.
+synthetic: false
+socrata_base: https://data.cdc.gov
+places:
+  primary:  {label: "2025", dataset_id: swc5-untb, filename: places_primary.csv}
+  backfill: {label: "2024", dataset_id: fu4u-a9bh, filename: places_backfill.csv}
+  us_location_id: "59"
+  # CDC publishes no statement on how this row is produced (checked 2026-12-04: PLACES
+  # methodology, FAQ and measure-definition pages, and the dataset metadata). The project
+  # owner accepted it as the US benchmark on the evidence summarised below.
+  us_row_derivation: >-
+    CDC does not document how the PLACES United States row is produced. The dataset labels its
+    source as BRFSS, its values differ from a population-weighted average of the county model
+    estimates, and its confidence intervals have the width of a direct national survey estimate.
+    EpidemiAtlas therefore treats it as a direct national BRFSS estimate.
+  us_row_derivation_url: https://www.cdc.gov/places/methodology/index.html
+brfss:
+  crude:        {dataset_id: dttw-5yxu, filename: brfss_crude.csv}
+  age_adjusted: {dataset_id: d2rk-yvas, filename: brfss_age_adjusted.csv}
+  years: [2021, 2022, 2023]
+  max_fallback_years: 2
+boundaries:
+  label: "2023"
+  url: https://www2.census.gov/geo/tiger/GENZ2023/shp/cb_2023_us_county_5m.zip
+  filename: cb_2023_us_county_5m.zip
+popest:
+  label: "Vintage 2023"
+  year: 2023
+  url: https://www2.census.gov/programs-surveys/popest/datasets/2020-2023/counties/totals/co-est2023-alldata.csv
+  filename: co-est2023-alldata.csv
+adjacency:
+  label: "2023"
+  url: https://www2.census.gov/geo/docs/reference/county_adjacency/county_adjacency2023.txt
+  filename: county_adjacency2023.txt
+nchs:
+  label: "2023"
+  url: https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Datasets/OAE/urbanrural/NCHSUR2023_3156.csv
+  filename: NCHSUR2023_3156.csv
+  # The file gives state and county FIPS as two unpadded numbers; the spine loader joins them.
+  # It lists 3,156 areas: the 3,144 current ones plus 12 retired codes, which match nothing in the spine.
+  state_fips_column: STFIPS
+  county_fips_column: CTYFIPS
+  code_column: CODE2023

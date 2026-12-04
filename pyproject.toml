@@ -1,0 +1,46 @@
+[project]
+name = "epidemiatlas-pipeline"
+version = "0.1.0"
+description = "Offline data and geometry pipeline for EpidemiAtlas"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "GPL-3.0-only"
+dependencies = [
+    "geopandas",
+    "httpx",
+    "jsonschema",
+    "numpy",
+    "pandas",
+    "polars",
+    "pyyaml",
+    "shapely",
+    "topojson",
+]
+
+[project.scripts]
+pipeline = "pipeline.cli:main"
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["pipeline"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "live: hits data.cdc.gov over the network",
+    "real: needs a full real build in the repository root",
+]
+addopts = "-m 'not live and not real'"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

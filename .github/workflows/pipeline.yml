@@ -1,0 +1,54 @@
+name: Data pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 9 * * 1" # Mondays 09:17 UTC: catch upstream CDC or Census changes early
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pipeline-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint and offline tests
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2 # no moving major tag exists past v7
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run pytest
+
+  full-build:
+    name: Real build and invariants
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2 # no moving major tag exists past v7
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      # Manual runs reuse earlier downloads. The weekly run does not: its job is to notice
+      # when CDC or the Census Bureau change something, so it always downloads afresh.
+      - name: Restore raw downloads
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/cache@v6
+        with:
+          path: data/raw
+          key: raw-${{ hashFiles('pipeline/config/sources.yaml') }}
+      - run: uv run pipeline fetch
+      - run: uv run pipeline build
+      - run: uv run pytest -m real
