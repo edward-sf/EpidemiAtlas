@@ -34,6 +34,16 @@ def _verify_sources(args: argparse.Namespace) -> int:
     return 1 if report["failed"] else 0
 
 
+def _fetch(args: argparse.Namespace) -> int:
+    from pipeline import fetch
+
+    cfg = load_config(args.sources, args.measures)
+    paths = fetch.fetch_all(cfg, args.raw, force=args.force)
+    for key, path in paths.items():
+        print(f"{key:<20} {path}  {path.stat().st_size:,} bytes")
+    return 0
+
+
 def _add_config_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--sources", type=Path, default=DEFAULT_SOURCES)
     parser.add_argument("--measures", type=Path, default=DEFAULT_MEASURES)
@@ -47,8 +57,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_config_arguments(verify_parser)
     verify_parser.set_defaults(run=_verify_sources)
+    fetch_parser = commands.add_parser("fetch", help="download every pinned source into the raw folder")
+    _add_config_arguments(fetch_parser)
+    fetch_parser.add_argument("--raw", type=Path, default=Path("data/raw"))
+    fetch_parser.add_argument("--force", action="store_true", help="download again even if a file exists")
+    fetch_parser.set_defaults(run=_fetch)
     for name, summary in [
-        ("fetch", "download every pinned source into the raw folder"),
         ("build", "build all data artifacts from the raw folder"),
     ]:
         commands.add_parser(name, help=summary).set_defaults(run=_not_implemented)

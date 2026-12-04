@@ -329,6 +329,8 @@ def test_verdict_thresholds():
 
 ### Task 3: Fetch
 
+**Status:** Done — issue #3
+
 **Files:**
 - Create: `pipeline/fetch.py`
 - Modify: `pipeline/cli.py`
@@ -347,7 +349,7 @@ def test_verdict_thresholds():
 
 Rules: Socrata pages use `$limit`, `$offset`, `$order=:id` and stop on a page with fewer than `page_size` data rows; the header line is written once. PLACES tables are fetched whole. BRFSS tables use `where = "break_out='Overall' AND year in ('2021','2022','2023')"` built from `brfss.years`. Every file is written to `dest.with_suffix(dest.suffix + ".part")` and renamed only after the last byte. An existing file is skipped unless `force`. An empty `url` or `filename` in config raises `ConfigError`.
 
-- [ ] **Step 1: Write the failing tests** (use `httpx.MockTransport`; no network)
+- [x] **Step 1: Write the failing tests** (use `httpx.MockTransport`; no network)
 
 ```python
 def test_socrata_paging_writes_one_header(tmp_path):
@@ -373,10 +375,10 @@ def test_fetch_all_rejects_unpinned_source(tmp_path):
     # cfg whose nchs.url is "" raises ConfigError mentioning "nchs"
 ```
 
-- [ ] **Step 2: Run `uv run pytest tests/test_fetch.py -v`** — expected: FAIL.
-- [ ] **Step 3: Implement `pipeline/fetch.py` and the CLI command.**
-- [ ] **Step 4: Run `uv run pytest tests/test_fetch.py -v`** — expected: PASS.
-- [ ] **Step 5: Commit** — `git commit -am "feat: add source fetch with atomic writes and manifest"`.
+- [x] **Step 2: Run `uv run pytest tests/test_fetch.py -v`** — expected: FAIL.
+- [x] **Step 3: Implement `pipeline/fetch.py` and the CLI command.**
+- [x] **Step 4: Run `uv run pytest tests/test_fetch.py -v`** — expected: PASS.
+- [x] **Step 5: Commit** — `git commit -am "feat: add source fetch with atomic writes and manifest"`.
 
 ---
 
