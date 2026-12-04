@@ -6,7 +6,10 @@ import polars as pl
 
 from pipeline.brfss import load_brfss
 from pipeline.config import Config
+from pipeline.context import compute_peers, load_neighbors
+from pipeline.emit_processed import emit_processed
 from pipeline.emit_public import emit_public
+from pipeline.geo.locators import county_locators, state_locators
 from pipeline.geo.topo import build_topology, jurisdiction_bounds, project_counties
 from pipeline.jsonio import make_build_id
 from pipeline.places import load_places
@@ -30,5 +33,11 @@ def run_build(raw_dir: Path, out_dir: Path, cfg: Config) -> str:
     bounds = jurisdiction_bounds(boundaries, projected, spine)
     topo = build_topology(projected, spine)
 
+    neighbors = load_neighbors(raw_dir, cfg, spine)
+    peers = compute_peers(spine)
+    county_loc = county_locators(projected, spine, neighbors)
+    state_loc = state_locators(projected, spine)
+
     emit_public(out_dir, cfg, spine, obs, places, stats, bounds, topo, build_id)
+    emit_processed(out_dir, cfg, spine, obs, neighbors, peers, county_loc, state_loc, build_id)
     return build_id

@@ -1082,6 +1082,8 @@ def test_schema_rejects_bad_metrics(mini_built, tmp_path):
 
 ### Task 13: Build-only Factbook artifacts and their schemas
 
+**Status:** Done — issue #13
+
 **Files:**
 - Create: `pipeline/emit_processed.py`, `schemas/processed-state.schema.json`, `schemas/processed-counties.schema.json`
 - Modify: `pipeline/build.py`
@@ -1114,7 +1116,7 @@ def test_schema_rejects_bad_metrics(mini_built, tmp_path):
 
 Rules: `indicators` has 32 entries in catalog order. For a row that is not `ok`, `data_year` is null, `backfilled` is false, and `aa` and `cr` are null. For an `ok` row where one mode has no value, that mode is null. State `counties` are sorted by `namelsad` compared case-insensitively, then FIPS; `flagship` holds the age-adjusted value (or null) of each `default_flagship` measure. County neighbors are in FIPS order; peers keep Task 9's order. State indicator objects have no `pct` key. Schemas follow Task 12's conventions.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_files_and_schemas(mini_built):
@@ -1192,10 +1194,10 @@ def test_county_file(mini_built):
     assert next(i for i in ct["indicators"] if i["measure_id"] == "stroke")["status"] == "missing"
 ```
 
-- [ ] **Step 2: Run `uv run pytest tests/test_emit_processed.py -v`** — expected: FAIL.
-- [ ] **Step 3: Implement `emit_processed.py` and the two schemas; call it from `run_build`.**
-- [ ] **Step 4: Run the same command** — expected: PASS.
-- [ ] **Step 5: Commit** — `git add -A && git commit -m "feat: emit build-only state and county Factbook data"`.
+- [x] **Step 2: Run `uv run pytest tests/test_emit_processed.py -v`** — expected: FAIL.
+- [x] **Step 3: Implement `emit_processed.py` and the two schemas; call it from `run_build`.**
+- [x] **Step 4: Run the same command** — expected: PASS.
+- [x] **Step 5: Commit** — `git add -A && git commit -m "feat: emit build-only state and county Factbook data"`.
 
 ---
 

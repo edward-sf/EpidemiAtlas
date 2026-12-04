@@ -1,0 +1,395 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "data/processed/states/<state_fips>.json",
+  "type": "object",
+  "properties": {
+    "build_id": {
+      "type": "string",
+      "pattern": "^.+\\+.+-[0-9a-f]{8}$"
+    },
+    "fips": {
+      "type": "string",
+      "pattern": "^[0-9]{2}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "abbr": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "slug": {
+      "type": "string",
+      "minLength": 1
+    },
+    "pop": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "land_area_sqmi": {
+      "type": "number",
+      "minimum": 0
+    },
+    "county_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "census_region": {
+      "enum": [
+        "northeast",
+        "midwest",
+        "south",
+        "west"
+      ]
+    },
+    "census_division": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9
+    },
+    "nchs_population": {
+      "type": "object",
+      "properties": {
+        "1": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "2": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "3": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "4": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "5": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "6": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "additionalProperties": false
+    },
+    "locator": {
+      "type": "object",
+      "properties": {
+        "viewBox": {
+          "const": "0 0 240 150"
+        },
+        "focus": {
+          "type": "string"
+        },
+        "backdrop": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "viewBox",
+        "focus",
+        "backdrop"
+      ],
+      "additionalProperties": false
+    },
+    "indicators": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "measure_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "missing",
+              "not_published"
+            ]
+          },
+          "data_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "backfilled": {
+            "type": "boolean"
+          },
+          "aa": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "lo": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "hi": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "rank": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "n_ranked": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "vs_us": {
+                    "enum": [
+                      "above",
+                      "below",
+                      "similar"
+                    ]
+                  }
+                },
+                "required": [
+                  "value",
+                  "lo",
+                  "hi",
+                  "rank",
+                  "n_ranked",
+                  "vs_us"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cr": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "lo": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "hi": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "rank": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "n_ranked": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "vs_us": {
+                    "enum": [
+                      "above",
+                      "below",
+                      "similar"
+                    ]
+                  }
+                },
+                "required": [
+                  "value",
+                  "lo",
+                  "hi",
+                  "rank",
+                  "n_ranked",
+                  "vs_us"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "measure_id",
+          "status",
+          "data_year",
+          "backfilled",
+          "aa",
+          "cr"
+        ],
+        "additionalProperties": false,
+        "if": {
+          "properties": {
+            "status": {
+              "enum": [
+                "missing",
+                "not_published"
+              ]
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "data_year": {
+              "type": "null"
+            },
+            "backfilled": {
+              "const": false
+            },
+            "aa": {
+              "type": "null"
+            },
+            "cr": {
+              "type": "null"
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "data_year": {
+              "type": "integer"
+            }
+          }
+        }
+      }
+    },
+    "counties": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "fips": {
+            "type": "string",
+            "pattern": "^[0-9]{5}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "namelsad": {
+            "type": "string",
+            "minLength": 1
+          },
+          "slug": {
+            "type": "string",
+            "minLength": 1
+          },
+          "pop": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "nchs": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6
+          },
+          "flagship": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            },
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "fips",
+          "name",
+          "namelsad",
+          "slug",
+          "pop",
+          "nchs",
+          "flagship"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "build_id",
+    "fips",
+    "name",
+    "abbr",
+    "slug",
+    "pop",
+    "land_area_sqmi",
+    "county_count",
+    "census_region",
+    "census_division",
+    "nchs_population",
+    "locator",
+    "indicators",
+    "counties"
+  ],
+  "additionalProperties": false
+}
