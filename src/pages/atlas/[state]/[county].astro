@@ -6,7 +6,7 @@ import LocatorCounty from '../../../components/atlas/LocatorCounty.astro';
 import PlaceCards from '../../../components/atlas/PlaceCards.astro';
 import Provenance from '../../../components/atlas/Provenance.astro';
 import { loadCatalog, loadCounties, loadStates } from '../../../lib/data';
-import { area, int, NCHS_NAMES } from '../../../lib/format';
+import { area, int, NCHS_NAMES, peerNote } from '../../../lib/format';
 import { countyUrl, stateUrl } from '../../../lib/links';
 import type { CountiesFile, County, StateFile } from '../../../lib/types';
 
@@ -32,11 +32,7 @@ const dc = county.fips === '11001';
 const title = dc ? 'District of Columbia (county equivalent)' : `${county.namelsad}, ${state.name}`;
 const path = countyUrl(state.slug, county.slug);
 
-const PEER_NOTE: Record<string, string | undefined> = {
-  division: `From the same Census division, because fewer than three comparable counties exist in ${state.name}.`,
-  nation: 'Large central metro counties nationwide.',
-};
-const peerNote = county.peers.length ? PEER_NOTE[county.peers[0].basis] : 'No comparable counties.';
+const peerText = county.peers.length ? peerNote(county.peers, state.name) ?? undefined : 'No comparable counties.';
 
 const contents = [
   ...catalog.domains.map((d, i) => ({ href: `#table-${d.id.replaceAll('_', '-')}`, text: `Table ${i + 1}. ${d.name}` })),
@@ -79,7 +75,7 @@ const contents = [
       <IndicatorTables level="county" fips={county.fips} stateAbbr={state.abbr} rows={county.indicators} stateRows={state.indicators} />
 
       <PlaceCards heading="Bordering counties" places={county.neighbors} note={county.neighbors.length ? undefined : 'No bordering counties.'} />
-      <PlaceCards heading="Comparable urban–rural peers" places={county.peers} note={peerNote} />
+      <PlaceCards heading="Comparable urban–rural peers" places={county.peers} note={peerText} />
 
       <Provenance kind="county" rows={county.indicators} title={title} path={path} />
     </div>

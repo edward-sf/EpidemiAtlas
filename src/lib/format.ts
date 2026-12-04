@@ -1,3 +1,5 @@
+import type { Peer } from './types';
+
 export const pct = (n: number) => `${n.toFixed(1)}%`;
 export const ci = (lo: number, hi: number) => `95% CI ${lo.toFixed(1)}–${hi.toFixed(1)}`;
 export const int = (n: number) => n.toLocaleString('en-US');
@@ -31,3 +33,11 @@ export const REGIONS = [
   { id: 'south', name: 'South' },
   { id: 'west', name: 'West' },
 ] as const;
+
+/** Note above the peer list. Basis is per peer: a county with too few in-state peers gets division peers appended. */
+export function peerNote(peers: Peer[], stateName: string): string | null {
+  if (!peers.length || peers.every((p) => p.basis === 'state')) return null;
+  if (peers.some((p) => p.basis === 'nation')) return 'Large central metro counties nationwide.';
+  const why = `the same Census division, because fewer than three comparable counties exist in ${stateName}.`;
+  return peers.every((p) => p.basis === 'division') ? `From ${why}` : `Includes counties from ${why}`;
+}

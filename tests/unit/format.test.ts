@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { area, ci, int, NCHS_NAMES, ordinal, pct, REGIONS, yearList } from '../../src/lib/format';
+import { area, ci, int, NCHS_NAMES, ordinal, pct, peerNote, REGIONS, yearList } from '../../src/lib/format';
+import type { Peer } from '../../src/lib/types';
 
 test('number formatters', () => {
   expect(pct(14)).toBe('14.0%');
@@ -20,4 +21,14 @@ test('lookup tables', () => {
   expect(NCHS_NAMES[1]).toBe('Large central metro');
   expect(NCHS_NAMES[6]).toBe('Noncore');
   expect(REGIONS.map((r) => r.id)).toEqual(['northeast', 'midwest', 'south', 'west']);
+});
+
+test('peer note follows every peer basis', () => {
+  const peer = (basis: Peer['basis']): Peer => ({ fips: '00000', namelsad: 'X County', state_abbr: 'XX', slug: 'x-county', state_slug: 'x', pop: 1, basis });
+  const div = 'From the same Census division, because fewer than three comparable counties exist in Virginia.';
+  expect(peerNote([], 'Virginia')).toBeNull();
+  expect(peerNote([peer('state'), peer('state')], 'Virginia')).toBeNull();
+  expect(peerNote([peer('state'), peer('division')], 'Virginia')).toBe('Includes counties from the same Census division, because fewer than three comparable counties exist in Virginia.');
+  expect(peerNote([peer('division')], 'Virginia')).toBe(div);
+  expect(peerNote([peer('nation'), peer('nation')], 'Virginia')).toBe('Large central metro counties nationwide.');
 });
