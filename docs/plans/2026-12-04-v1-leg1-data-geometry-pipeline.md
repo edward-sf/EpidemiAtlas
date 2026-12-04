@@ -467,6 +467,8 @@ def test_generator_is_deterministic(tmp_path):
 
 ### Task 5: Jurisdiction spine
 
+**Status:** Done — issue #5
+
 **Files:**
 - Create: `pipeline/slugs.py`, `pipeline/spine.py`
 - Test: `tests/test_slugs.py`, `tests/test_spine.py`
@@ -482,7 +484,7 @@ def test_generator_is_deterministic(tmp_path):
 
 Rules: `slugify` = NFKD → drop non-ASCII → lowercase → delete `'` and `.` → every other non-alphanumeric run becomes `-` → strip `-`. County slug = `slugify(NAMELSAD)`; state slug = `slugify(STATE_NAME)`. `pop` comes from `POPESTIMATE{popest.year}` (file is Latin-1; `SUMLEV` 40 = state, 50 = county; FIPS = zero-padded `STATE` + `COUNTY`). `census_region` maps `REGION` 1–4 to `northeast`, `midwest`, `south`, `west`. `land_area_sqmi = round(ALAND / 2_589_988.110336, 1)`; a state's is the sum of its counties' `ALAND`, converted once. `nchs` comes from the configured columns. A spine county with no population or no NCHS code, or two counties with the same slug in one state, raises `DataIntegrityError` listing the FIPS codes.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 @pytest.mark.parametrize("text,slug", [
@@ -515,10 +517,10 @@ def test_slug_collision_fails(...):
     # copy mini_raw, rename 51600's NAMELSAD to "Fairfax County" → DataIntegrityError containing "51059" and "51600"
 ```
 
-- [ ] **Step 2: Run `uv run pytest tests/test_slugs.py tests/test_spine.py -v`** — expected: FAIL.
-- [ ] **Step 3: Implement `slugs.py` and `spine.py`.**
-- [ ] **Step 4: Run the same command** — expected: PASS.
-- [ ] **Step 5: Commit** — `git commit -am "feat: build jurisdiction spine with NAMELSAD slugs"`.
+- [x] **Step 2: Run `uv run pytest tests/test_slugs.py tests/test_spine.py -v`** — expected: FAIL.
+- [x] **Step 3: Implement `slugs.py` and `spine.py`.**
+- [x] **Step 4: Run the same command** — expected: PASS.
+- [x] **Step 5: Commit** — `git commit -am "feat: build jurisdiction spine with NAMELSAD slugs"`.
 
 ---
 
