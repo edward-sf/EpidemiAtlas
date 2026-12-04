@@ -7,7 +7,7 @@ import polars as pl
 from pipeline.config import Config
 from pipeline.errors import DataIntegrityError
 from pipeline.model import OBS_COLUMNS
-from pipeline.places import OBS_SCHEMA, read_string_table, to_number
+from pipeline.places import OBS_SCHEMA, check_range, parse_number, parse_year, read_string_table
 
 REQUIRED_COLUMNS = [
     "year",
@@ -34,19 +34,17 @@ def _parse(path: Path, measure_by_question: dict[tuple[str, str], str], states: 
         state = row["locationabbr"]
         if measure_id is None or state not in states or row["break_out"] != "Overall":
             continue
-        key = (state, measure_id, int(row["year"]))
         where = f"{path.name}: {state}, {row['questionid']}/{row['responseid']}, {row['year']}"
+        key = (state, measure_id, parse_year(row["year"], where))
         if key in seen:
             raise DataIntegrityError(f"{where}: more than one row")
         seen.add(key)
-        value = to_number(row["data_value"])
+        value = parse_number(row["data_value"], where, "data_value")
         if value is None:
             continue  # CDC withholds a figure by leaving it blank
-        lo, hi = to_number(row["confidence_limit_low"]), to_number(row["confidence_limit_high"])
-        if not 0 <= value <= 100:
-            raise DataIntegrityError(f"{where}: value {value} is outside 0-100")
-        if lo is not None and hi is not None and not lo <= value <= hi:
-            raise DataIntegrityError(f"{where}: confidence interval {lo}-{hi} does not contain {value}")
+        lo = parse_number(row["confidence_limit_low"], where, "confidence_limit_low")
+        hi = parse_number(row["confidence_limit_high"], where, "confidence_limit_high")
+        check_range(value, lo, hi, where)
         estimates[key] = (value, lo, hi)
     return estimates
 

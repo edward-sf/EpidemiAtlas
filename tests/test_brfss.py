@@ -131,3 +131,25 @@ def test_renamed_question_fails_and_names_the_measure(mini_raw, mini_cfg, tmp_pa
     with pytest.raises(DataIntegrityError) as excinfo:
         load_from(raw, mini_cfg)
     assert "diabetes" in str(excinfo.value) and "DIABETE4" in str(excinfo.value)
+
+
+def test_non_numeric_value_names_the_state(mini_raw, mini_cfg, tmp_path):
+    raw = copy_raw(mini_raw, tmp_path)
+    edit_lines(
+        raw / "brfss_crude.csv",
+        lambda ln: ln.replace(",16.1,15.1,17.1,", ",*,15.1,17.1,") if is_diabetes_yes(ln, "VA") else ln,
+    )
+    with pytest.raises(DataIntegrityError) as excinfo:
+        load_from(raw, mini_cfg)
+    assert "VA" in str(excinfo.value) and "brfss_crude.csv" in str(excinfo.value)
+
+
+def test_blank_year_names_the_state(mini_raw, mini_cfg, tmp_path):
+    raw = copy_raw(mini_raw, tmp_path)
+    edit_lines(
+        raw / "brfss_crude.csv",
+        lambda ln: ln.replace("2023,VA,", ",VA,") if is_diabetes_yes(ln, "VA") else ln,
+    )
+    with pytest.raises(DataIntegrityError) as excinfo:
+        load_from(raw, mini_cfg)
+    assert "VA" in str(excinfo.value) and "year" in str(excinfo.value)

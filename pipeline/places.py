@@ -53,8 +53,29 @@ def read_string_table(path: Path, required: list[str]) -> pl.DataFrame:
     return table
 
 
-def to_number(text: str | None) -> float | None:
-    return None if text is None or text.strip() == "" else float(text)
+def parse_number(text: str | None, where: str, column: str) -> float | None:
+    """A published number, or None when the cell is blank. Anything else is an upstream fault."""
+    if text is None or text.strip() == "":
+        return None
+    try:
+        return float(text)
+    except ValueError:
+        raise DataIntegrityError(f"{where}: {column} {text!r} is not a number") from None
+
+
+def parse_year(text: str | None, where: str) -> int:
+    if text is None or not text.strip().isdigit():
+        raise DataIntegrityError(f"{where}: year {text!r} is not a year")
+    return int(text)
+
+
+def check_range(value: float, lo: float | None, hi: float | None, where: str) -> None:
+    """A percentage and its limits must lie in 0-100, and the limits must bracket the value."""
+    for label, number in (("value", value), ("lower limit", lo), ("upper limit", hi)):
+        if number is not None and not 0 <= number <= 100:
+            raise DataIntegrityError(f"{where}: {label} {number} is outside 0-100")
+    if lo is not None and hi is not None and not lo <= value <= hi:
+        raise DataIntegrityError(f"{where}: confidence interval {lo}-{hi} does not contain {value}")
 
 
 def _parse(
@@ -79,14 +100,14 @@ def _parse(
         key = (location, measure_id, adj)
         if key in estimates:
             raise DataIntegrityError(f"{where}: more than one row")
-        value = to_number(row["data_value"])
-        lo, hi = to_number(row["low_confidence_limit"]), to_number(row["high_confidence_limit"])
+        value = parse_number(row["data_value"], where, "data_value")
+        lo = parse_number(row["low_confidence_limit"], where, "low_confidence_limit")
+        hi = parse_number(row["high_confidence_limit"], where, "high_confidence_limit")
         if value is not None:
-            if not 0 <= value <= 100:
-                raise DataIntegrityError(f"{where}: value {value} is outside 0-100")
-            if lo is None or hi is None or not lo <= value <= hi:
-                raise DataIntegrityError(f"{where}: confidence interval {lo}-{hi} does not contain {value}")
-        estimates[key] = (value, lo, hi, int(row["year"]))
+            if lo is None or hi is None:
+                raise DataIntegrityError(f"{where}: value {value} has no confidence interval")
+            check_range(value, lo, hi, where)
+        estimates[key] = (value, lo, hi, parse_year(row["year"], where))
     return estimates, locations
 
 

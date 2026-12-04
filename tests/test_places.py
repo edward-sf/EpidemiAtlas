@@ -178,3 +178,39 @@ def test_unknown_value_type_fails_instead_of_dropping_rows(mini_raw, mini_cfg, t
     with pytest.raises(SourceFormatError) as excinfo:
         load_from(raw, mini_cfg)
     assert "places_backfill.csv" in str(excinfo.value) and "Age-Adjusted Prevalence" in str(excinfo.value)
+
+
+def edit_fairfax_diabetes_aa(raw, old: str, new: str) -> None:
+    edit_lines(
+        raw / "places_primary.csv", lambda ln: ln.replace(old, new) if is_fairfax_diabetes_aa(ln) else ln
+    )
+
+
+def test_non_numeric_value_names_the_county(mini_raw, mini_cfg, tmp_path):
+    raw = copy_raw(mini_raw, tmp_path)
+    edit_fairfax_diabetes_aa(raw, ",13.7,,,12.2,15.2,", ",n/a,,,12.2,15.2,")
+    with pytest.raises(DataIntegrityError) as excinfo:
+        load_from(raw, mini_cfg)
+    assert all(part in str(excinfo.value) for part in ("51059", "DIABETES", "n/a", "places_primary.csv"))
+
+
+def test_blank_year_names_the_county(mini_raw, mini_cfg, tmp_path):
+    raw = copy_raw(mini_raw, tmp_path)
+    edit_fairfax_diabetes_aa(raw, "2023,VA,", ",VA,")
+    with pytest.raises(DataIntegrityError) as excinfo:
+        load_from(raw, mini_cfg)
+    assert "51059" in str(excinfo.value) and "year" in str(excinfo.value)
+
+
+def test_confidence_limit_below_zero_fails(mini_raw, mini_cfg, tmp_path):
+    raw = copy_raw(mini_raw, tmp_path)
+    edit_fairfax_diabetes_aa(raw, ",13.7,,,12.2,15.2,", ",13.7,,,-1.0,15.2,")
+    with pytest.raises(DataIntegrityError, match="51059"):
+        load_from(raw, mini_cfg)
+
+
+def test_confidence_limit_above_hundred_fails(mini_raw, mini_cfg, tmp_path):
+    raw = copy_raw(mini_raw, tmp_path)
+    edit_fairfax_diabetes_aa(raw, ",13.7,,,12.2,15.2,", ",13.7,,,12.2,101.0,")
+    with pytest.raises(DataIntegrityError, match="51059"):
+        load_from(raw, mini_cfg)

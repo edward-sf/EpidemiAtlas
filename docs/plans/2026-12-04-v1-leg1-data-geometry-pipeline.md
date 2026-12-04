@@ -1312,7 +1312,7 @@ Each task below follows the same rules as Tasks 1–15: test first, watch it fai
 
 ### Task 16: Name the county and measure on malformed upstream numbers
 
-**Issue:** #17
+**Status:** Done — issue #17
 
 **Files:**
 - Modify: `pipeline/places.py`, `pipeline/brfss.py`
@@ -1323,7 +1323,7 @@ Each task below follows the same rules as Tasks 1–15: test first, watch it fai
 
 Rules: a blank number is `None`; anything else that is not a number raises. A year that is blank or not a whole number raises. A confidence limit below 0 or above 100 raises, like a value outside that range already does. `where` names the file, the location and the measure, as existing errors do.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 # tests/test_places.py — each copies mini_raw, edits the 51059 / DIABETES / age-adjusted line of places_primary.csv
@@ -1335,10 +1335,10 @@ def test_confidence_limit_above_hundred_fails():      # high_confidence_limit "1
 def test_non_numeric_value_names_the_state():         # VA diabetes crude data_value "16.1" -> "*" => DataIntegrityError with "VA"
 ```
 
-- [ ] **Step 2: Run `uv run pytest tests/test_places.py tests/test_brfss.py -q`** — expected: the five new tests FAIL (four with `ValueError` or no error).
-- [ ] **Step 3: Implement the two parsing functions and use them in both loaders.**
-- [ ] **Step 4: Run `uv run pytest -q`** — expected: PASS.
-- [ ] **Step 5: Commit** — `fix: name the county and measure on malformed upstream numbers`.
+- [x] **Step 2: Run `uv run pytest tests/test_places.py tests/test_brfss.py -q`** — expected: the five new tests FAIL (four with `ValueError` or no error).
+- [x] **Step 3: Implement the two parsing functions and use them in both loaders.**
+- [x] **Step 4: Run `uv run pytest -q`** — expected: PASS.
+- [x] **Step 5: Commit** — `fix: name the county and measure on malformed upstream numbers`.
 
 ---
 
@@ -1380,17 +1380,30 @@ Rules: every schema has a top-level `description`, and every property directly u
 ```python
 # tests/test_schemas.py
 SCHEMAS = sorted(Path("schemas").glob("*.schema.json"))
-def test_there_are_seven_schemas(): assert len(SCHEMAS) == 7
+
+
+def test_there_are_seven_schemas():
+    assert len(SCHEMAS) == 7
+
+
 @pytest.mark.parametrize("path", SCHEMAS, ids=lambda p: p.stem)
 def test_schema_and_its_top_level_properties_are_described(path):
     schema = json.loads(path.read_text())
     assert len(schema.get("description", "")) > 40
     undocumented = [name for name, prop in schema["properties"].items() if not prop.get("description")]
     assert undocumented == []
+
+
 def test_contract_surprises_are_written_down():
     text = lambda name: Path(f"schemas/{name}.schema.json").read_text()
     assert "antimeridian" in text("jurisdictions") and "negative" in text("jurisdictions")
-    assert "withholds" in text("metrics") and "withholds" in text("processed-counties") and "withholds" in text("processed-state")
+    assert (
+        "withholds" in text("metrics")
+        and "withholds" in text("processed-counties")
+        and "withholds" in text("processed-state")
+    )
+
+
 # tests/test_emit_public.py
 def test_search_index_names_its_columns(data_dir):
     s = load(data_dir / "search-index.json")
@@ -1427,12 +1440,16 @@ def test_jurisdictions_carry_the_full_name(data_dir):
     assert (by_fips["51059"]["name"], by_fips["51059"]["namelsad"]) == ("Fairfax", "Fairfax County")
     assert (by_fips["51600"]["name"], by_fips["51600"]["namelsad"]) == ("Fairfax", "Fairfax city")
     assert by_fips["11"]["namelsad"] == "District of Columbia"
+
+
 # tests/test_real_invariants.py
 def test_full_names_are_unique_within_a_state(real):
     seen = set()
     for p in real.places:
         if p["level"] == "county":
-            key = (p["fips"][:2], p["namelsad"]); assert key not in seen, key; seen.add(key)
+            key = (p["fips"][:2], p["namelsad"])
+            assert key not in seen, key
+            seen.add(key)
 ```
 
 - [ ] **Step 2: Run `uv run pytest tests/test_emit_public.py -q`** — expected: the new test FAILS.
@@ -1470,9 +1487,11 @@ Why 0.15: on the 2026-12-04 run the 29 verified mappings had relative difference
 def test_agreement_reports_the_relative_difference():
     a = agreement({"OH": 4.0, "TX": 4.0, "CA": 4.0}, {"OH": 6.3, "TX": 6.3, "CA": 6.4})
     assert a == {"n_states": 3, "median_abs_diff": 2.3, "median_state_value": 4.0, "relative_diff": 0.575}
+
+
 def test_verdict_needs_both_bars():
-    assert verdict(49, 49, 1.9, 0.03) == "verified"        # a common measure: 1.9 points on about 60%
-    assert verdict(49, 49, 1.9, 0.48) == "failed"          # the same gap on a 4% measure
+    assert verdict(49, 49, 1.9, 0.03) == "verified"  # a common measure: 1.9 points on about 60%
+    assert verdict(49, 49, 1.9, 0.48) == "failed"  # the same gap on a 4% measure
     assert verdict(49, 49, 0.3, 0.15) == "verified" and verdict(49, 49, 0.3, 0.151) == "failed"
     assert verdict(49, 49, 2.1, 0.01) == "failed" and verdict(0, 0, None, None) == "failed"
 ```
@@ -1501,17 +1520,32 @@ def test_verdict_needs_both_bars():
 
 ```python
 def test_failed_build_keeps_previous_output(mini_raw, mini_cfg, tmp_path):
-    out = tmp_path / "out"; run_build(mini_raw, out, mini_cfg); before = tree(out)
-    raw = copy_raw(mini_raw, tmp_path)                       # then duplicate one PLACES line so the build fails late
-    edit_lines(raw / "places_primary.csv", lambda ln: [ln, ln] if ",51059," in ln and ",DIABETES," in ln else ln)
-    with pytest.raises(DataIntegrityError): run_build(raw, out, mini_cfg)
+    out = tmp_path / "out"
+    run_build(mini_raw, out, mini_cfg)
+    before = tree(out)
+    raw = copy_raw(mini_raw, tmp_path)  # then duplicate one PLACES line so the build fails late
+    edit_lines(
+        raw / "places_primary.csv", lambda ln: [ln, ln] if ",51059," in ln and ",DIABETES," in ln else ln
+    )
+    with pytest.raises(DataIntegrityError):
+        run_build(raw, out, mini_cfg)
     assert tree(out) == before and not (out / ".pipeline-staging").exists()
+
+
 def test_successful_build_leaves_no_staging_folder(mini_raw, mini_cfg, tmp_path):
-    run_build(mini_raw, tmp_path, mini_cfg); assert not (tmp_path / ".pipeline-staging").exists()
-def test_leftover_staging_folder_is_cleared(mini_raw, mini_cfg, tmp_path):
-    junk = tmp_path / ".pipeline-staging" / "public" / "data" / "junk.json"; junk.parent.mkdir(parents=True); junk.write_text("{}")
     run_build(mini_raw, tmp_path, mini_cfg)
-    assert not (tmp_path / "public" / "data" / "junk.json").exists() and not (tmp_path / ".pipeline-staging").exists()
+    assert not (tmp_path / ".pipeline-staging").exists()
+
+
+def test_leftover_staging_folder_is_cleared(mini_raw, mini_cfg, tmp_path):
+    junk = tmp_path / ".pipeline-staging" / "public" / "data" / "junk.json"
+    junk.parent.mkdir(parents=True)
+    junk.write_text("{}")
+    run_build(mini_raw, tmp_path, mini_cfg)
+    assert (
+        not (tmp_path / "public" / "data" / "junk.json").exists()
+        and not (tmp_path / ".pipeline-staging").exists()
+    )
 ```
 
 - [ ] **Step 2: Run `uv run pytest tests/test_build.py -q`** — expected: the first test FAILS (previous output was wiped).
