@@ -930,6 +930,8 @@ def test_bounds(mini_raw, mini_cfg):
 
 ### Task 11: Locator path data
 
+**Status:** Done — issue #11
+
 **Files:**
 - Create: `pipeline/geo/locators.py`
 - Test: `tests/test_locators.py`
@@ -949,7 +951,7 @@ def test_bounds(mini_raw, mini_cfg):
 
 Rules: `county_locators` fits the state's projected bounding box into 240×160 with padding 12, simplifies each shape with `shapely.simplify(tolerance=0.3, preserve_topology=True)` after scaling, and applies the same transform to every out-of-state county that neighbors any county of the state (these may extend past the viewBox). `state_locators` fits the nation's bounding box into 240×150 with padding 2; `backdrop` is the nation's `state_borders` plus outline as one path, identical in every state's entry; `focus` is that state's shape.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_svg_path():
@@ -980,10 +982,10 @@ def test_state_locators(mini_all_geo):
     assert loc["09"]["backdrop"] == loc["51"]["backdrop"] and loc["09"]["focus"] != loc["51"]["focus"]
 ```
 
-- [ ] **Step 2: Run `uv run pytest tests/test_locators.py -v`** — expected: FAIL.
-- [ ] **Step 3: Implement `pipeline/geo/locators.py`; add the `mini_all_geo` fixture to `tests/conftest.py`.**
-- [ ] **Step 4: Run the same command** — expected: PASS.
-- [ ] **Step 5: Commit** — `git commit -am "feat: generate SVG locator path data"`.
+- [x] **Step 2: Run `uv run pytest tests/test_locators.py -v`** — expected: FAIL.
+- [x] **Step 3: Implement `pipeline/geo/locators.py`; add the `mini_all_geo` fixture to `tests/conftest.py`.**
+- [x] **Step 4: Run the same command** — expected: PASS.
+- [x] **Step 5: Commit** — `git commit -am "feat: generate SVG locator path data"`.
 
 ---
 

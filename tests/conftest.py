@@ -34,3 +34,21 @@ def mini_all(mini_raw, mini_cfg):
     states = load_brfss(mini_raw, mini_cfg, spine, places.headline_year)
     obs = add_stats(pl.concat([states, places.county_obs]), spine, places.us)
     return SimpleNamespace(spine=spine, obs=obs, us=places.us, places=places, cfg=mini_cfg)
+
+
+@pytest.fixture(scope="session")
+def mini_all_geo(mini_raw, mini_cfg, mini_all):
+    """Projected county shapes and neighbours for the synthetic inputs."""
+    from types import SimpleNamespace
+
+    from pipeline.context import load_neighbors
+    from pipeline.geo.topo import project_counties
+    from pipeline.spine import load_boundaries
+
+    boundaries = load_boundaries(mini_raw, mini_cfg)
+    return SimpleNamespace(
+        spine=mini_all.spine,
+        boundaries=boundaries,
+        projected=project_counties(boundaries, mini_all.spine),
+        neighbors=load_neighbors(mini_raw, mini_cfg, mini_all.spine),
+    )
