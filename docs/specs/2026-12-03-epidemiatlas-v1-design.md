@@ -1,7 +1,7 @@
 # EpidemiAtlas v1.0 — Unified Architecture & Product Design Specification
 
 **Date:** 2026-12-03  
-**Status:** Revised draft (review of 2026-12-04, see Section 8) — pending Partner Approval  
+**Status:** Approved by maintainer (review of 2026-12-04, see Section 8)
 **Source Brief:** `BRIEF.md`  
 **License:** GPL-3.0-only (`LICENSE`)
 
