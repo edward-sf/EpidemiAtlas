@@ -1,5 +1,10 @@
 ---
 import favicon from '../assets/favicon.svg?url';
+import Header from '../components/shell/Header.astro';
+import Footer from '../components/shell/Footer.astro';
+import { loadCatalog } from '../lib/data';
+import '../styles/tokens.css';
+import '../styles/base.css';
 
 interface Props {
   title: string;
@@ -8,7 +13,7 @@ interface Props {
 }
 
 const { title, description, density = 'read' } = Astro.props;
-const fullTitle = title.includes('EpidemiAtlas') ? title : `${title} · EpidemiAtlas`;
+const { build_id, synthetic } = loadCatalog();
 ---
 
 <!doctype html>
@@ -18,9 +23,15 @@ const fullTitle = title.includes('EpidemiAtlas') ? title : `${title} · EpidemiA
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href={favicon} />
-    <title>{fullTitle}</title>
+    <title>{title} · EpidemiAtlas</title>
   </head>
-  <body>
+  <body data-build-id={build_id}>
+    <a class="skip" href="#main">Skip to content</a>
+    <Header />
+    {synthetic && (
+      <p class="synth" role="status" aria-label="Data notice">Synthetic test data. These figures are made up and are not health statistics.</p>
+    )}
     <main id="main"><slot /></main>
+    <Footer />
   </body>
 </html>

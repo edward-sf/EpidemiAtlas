@@ -1,0 +1,37 @@
+/* Custom properties only. Light values from the direction contract ("The Statistical Abstract");
+   dark values chosen for AA against #161616 (ratios in the Task 3 report). */
+:root {
+  color-scheme: light dark;
+
+  --bg-canvas: light-dark(#ffffff, #161616);
+  --bg-surface: light-dark(#f4f4f2, #202020);
+  --text-primary: light-dark(#1a1a1a, #e8e6e1);
+  --text-muted: light-dark(#595959, #a6a6a6);
+  --border-subtle: light-dark(#8c8c8c, #6e6e6e);
+  --accent-primary: light-dark(#0e5a6b, #6cb8c8);
+  --tone-favorable: light-dark(#0868ac, #6aaee6);
+  --tone-unfavorable: light-dark(#c2410c, #f08c5c);
+  --tone-neutral: var(--text-primary);
+
+  --font-display: "STIX Two Text", serif;
+  --font-sans: "STIX Two Text", serif;
+  --font-mono: "STIX Two Text", serif;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 14px;
+  --space-4: 22px;
+  --space-5: 32px;
+  --space-6: 56px;
+  --gutter: clamp(16px, 4vw, var(--space-6));
+}
+
+[data-density='read'] {
+  --row-pad: 6px;
+  --measure: 68ch;
+}
+
+[data-density='operate'] {
+  --row-pad: 3px;
+  --measure: 90ch;
+}
