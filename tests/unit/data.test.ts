@@ -49,3 +49,11 @@ test('mixed builds are refused', async () => {
   });
   expect(() => mod.loadStates()).toThrow(/Mixed data builds.*states\/51\.json/s);
 });
+
+test('a metrics file from another build is refused', async () => {
+  const mod = await freshModule((d) => {
+    const f = join(d, 'public/data/metrics/diabetes.json');
+    writeFileSync(f, JSON.stringify({ ...JSON.parse(readFileSync(f, 'utf8')), build_id: 'other' }));
+  });
+  expect(() => mod.loadMetricHeaders()).toThrow(/Mixed data builds.*metrics\/diabetes\.json/s);
+});

@@ -18,13 +18,17 @@ function readJson<T>(file: string): T {
   }
 }
 
-/** Reads a processed file and refuses it when its build differs from the catalog's. */
-function readProcessed<T extends { build_id: string }>(rel: string): T {
-  const file = readJson<T>(processed(rel));
+/** Refuses a file whose build differs from the catalog's. */
+function checkBuild(file: { build_id: string }, rel: string): void {
   const catalogId = loadCatalog().build_id;
   if (file.build_id !== catalogId) {
     throw new Error(`Mixed data builds: catalog.json is ${catalogId} but ${rel} is ${file.build_id}. Re-run "uv run pipeline build".`);
   }
+}
+
+function readProcessed<T extends { build_id: string }>(rel: string): T {
+  const file = readJson<T>(processed(rel));
+  checkBuild(file, rel);
   return file;
 }
 
@@ -60,7 +64,10 @@ export function loadCounties(stateFips: string): CountiesFile {
 export function loadMetricHeaders(): Record<string, MetricHeader> {
   return (headers ??= Object.fromEntries(
     loadCatalog().measures.map((m) => {
-      const { breaks, summary } = readJson<MetricHeader>(pub('metrics', `${m.id}.json`));
+      const rel = `metrics/${m.id}.json`;
+      const file = readJson<MetricHeader & { build_id: string }>(pub(rel));
+      checkBuild(file, rel);
+      const { breaks, summary } = file;
       return [m.id, { breaks, summary }];
     }),
   ));
