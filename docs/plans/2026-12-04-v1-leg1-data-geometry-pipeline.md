@@ -81,6 +81,8 @@ fixtures/mini/                      committed build output of tests/raw_mini/
 
 ### Task 1: Project scaffold and configuration
 
+**Status:** Done — issue #1
+
 **Files:**
 - Create: `pyproject.toml`, `pipeline/__init__.py`, `pipeline/errors.py`, `pipeline/model.py`, `pipeline/config.py`, `pipeline/config/sources.yaml`, `pipeline/config/wave1_measures.yaml`, `pipeline/cli.py`
 - Modify: `.gitignore` (append `data/raw/`, `data/processed/`, `public/data/`, `*.pmtiles`; confirm nothing ignores `fixtures/` or `tests/raw_mini/`)
@@ -184,7 +186,7 @@ nchs: {label: "2023", url: "", filename: "", fips_column: "", code_column: ""}
 
 These IDs were read from the live BRFSS tables on 2026-12-04. Several questions change ID between years, which is why `question_ids` is a list. Task 2 verifies every row.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 from collections import Counter
@@ -221,10 +223,10 @@ def test_invalid_measure_rejected(tmp_path):
     ...  # write one parametrised test covering those three cases
 ```
 
-- [ ] **Step 2: Run `uv run pytest tests/test_config.py -v`** — expected: FAIL, `pipeline` not importable.
-- [ ] **Step 3: Create `pyproject.toml`** (dependencies: `polars`, `numpy`, `httpx`, `pyyaml`, `geopandas`, `shapely`, `pyogrio`, `topojson`, `jsonschema`; dev group: `pytest`, `ruff`; markers `live` and `real`; the `addopts` from Global Constraints), run `uv sync`, then write the two YAML files, `errors.py`, `model.py`, `config.py`, and a `cli.py` whose `main()` parses subcommands `verify-sources`, `fetch`, `build` and prints "not implemented" for each.
-- [ ] **Step 4: Run `uv run pytest tests/test_config.py -v` and `uv run ruff check`** — expected: all pass.
-- [ ] **Step 5: Commit** — `git add -A && git commit -m "feat: scaffold pipeline package and Wave 1 configuration"` (include `uv.lock`).
+- [x] **Step 2: Run `uv run pytest tests/test_config.py -v`** — expected: FAIL, `pipeline` not importable.
+- [x] **Step 3: Create `pyproject.toml`** (dependencies: `polars`, `numpy`, `httpx`, `pyyaml`, `geopandas`, `shapely`, `pyogrio`, `topojson`, `jsonschema`; dev group: `pytest`, `ruff`; markers `live` and `real`; the `addopts` from Global Constraints), run `uv sync`, then write the two YAML files, `errors.py`, `model.py`, `config.py`, and a `cli.py` whose `main()` parses subcommands `verify-sources`, `fetch`, `build` and prints "not implemented" for each.
+- [x] **Step 4: Run `uv run pytest tests/test_config.py -v` and `uv run ruff check`** — expected: all pass.
+- [x] **Step 5: Commit** — `git add -A && git commit -m "feat: scaffold pipeline package and Wave 1 configuration"` (include `uv.lock`).
 
 ---
 

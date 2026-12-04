@@ -1,0 +1,410 @@
+# Wave 1 catalog: 5 domains, 32 measures, in the order every artifact uses.
+#
+# Each measure names its CDC PLACES measure ID (county estimates) and either the
+# BRFSS Prevalence & Trends question/response that gives the same figure for
+# states, or the reason no state figure is published. question_ids is a list
+# because CDC renames some questions between survey years.
+#
+# Definitions follow CDC's PLACES measure definitions. All figures are
+# percentages of adults aged 18 and over unless the description says otherwise.
+
+domains:
+  - {id: chronic_conditions, name: Chronic Conditions}
+  - {id: health_behaviors, name: Health Behaviors}
+  - {id: preventive_care, name: Preventive Care}
+  - {id: health_status, name: General Health Status}
+  - {id: disability, name: Disability}
+
+measures:
+  # ---------------------------------------------------------------- chronic_conditions
+  - id: diabetes
+    places_measure_id: DIABETES
+    name: Diagnosed Diabetes
+    short_name: Diabetes
+    domain: chronic_conditions
+    unit: "%"
+    polarity: adverse
+    default_flagship: true
+    description: Adults who have ever been told by a health professional that they have diabetes, other than diabetes during pregnancy.
+    methodology_note: Self-reported diagnosis from the BRFSS survey. It counts people who know they have diabetes, so undiagnosed diabetes is not included.
+    synonyms: [diabetes, diabetic, blood sugar, type 2 diabetes]
+    brfss: {question_ids: [DIABETE4], response_id: RESP046}
+
+  - id: obesity
+    places_measure_id: OBESITY
+    name: Adult Obesity
+    short_name: Obesity
+    domain: chronic_conditions
+    unit: "%"
+    polarity: adverse
+    default_flagship: true
+    description: Adults with a body mass index of 30 or higher, calculated from the height and weight they report.
+    methodology_note: Based on self-reported height and weight from the BRFSS survey, which tends to understate obesity compared with measured values.
+    synonyms: [obesity, obese, bmi, body mass index, overweight]
+    brfss: {question_ids: [_BMI5CAT], response_id: RESP039}
+
+  - id: asthma
+    places_measure_id: CASTHMA
+    name: Current Asthma
+    short_name: Asthma
+    domain: chronic_conditions
+    unit: "%"
+    polarity: adverse
+    description: Adults who have been told by a health professional that they have asthma and who say they still have it.
+    methodology_note: Self-reported from the BRFSS survey. It covers adults only; childhood asthma is not included.
+    synonyms: [asthma, breathing]
+    brfss: {question_ids: [_CASTHM1], response_id: RESP046}
+
+  - id: copd
+    places_measure_id: COPD
+    name: COPD
+    short_name: COPD
+    domain: chronic_conditions
+    unit: "%"
+    polarity: adverse
+    description: Adults who have ever been told by a health professional that they have chronic obstructive pulmonary disease, emphysema or chronic bronchitis.
+    methodology_note: Self-reported diagnosis from the BRFSS survey; it is not confirmed by lung function testing.
+    synonyms: [copd, emphysema, chronic bronchitis, lung disease]
+    brfss: {question_ids: [CHCCOPD3], response_id: RESP046}
+
+  - id: coronary-heart-disease
+    places_measure_id: CHD
+    name: Coronary Heart Disease
+    short_name: Heart Disease
+    domain: chronic_conditions
+    unit: "%"
+    polarity: adverse
+    description: Adults who have ever been told by a health professional that they have angina or coronary heart disease.
+    methodology_note: Self-reported diagnosis from the BRFSS survey. Heart attack and stroke are separate questions and are not counted here.
+    synonyms: [heart disease, chd, angina, coronary, cardiovascular]
+    brfss: {question_ids: [CVDCRHD4], response_id: RESP046}
+
+  - id: high-blood-pressure
+    places_measure_id: BPHIGH
+    name: High Blood Pressure
+    short_name: High Blood Pressure
+    domain: chronic_conditions
+    unit: "%"
+    polarity: adverse
+    description: Adults who have ever been told by a health professional that they have high blood pressure. Women told only during pregnancy, and people told they were borderline, are not counted.
+    methodology_note: Self-reported from the BRFSS survey, which asks this question in odd-numbered years only.
+    synonyms: [hypertension, high blood pressure, blood pressure, bp]
+    brfss: {question_ids: [_RFHYPE6], response_id: RESP046}
+
+  - id: high-cholesterol
+    places_measure_id: HIGHCHOL
+    name: High Cholesterol
+    short_name: High Cholesterol
+    domain: chronic_conditions
+    unit: "%"
+    polarity: adverse
+    description: Among adults who have ever had their cholesterol checked, those who have been told by a health professional that it was high.
+    methodology_note: Self-reported from the BRFSS survey, which asks this question in odd-numbered years only. The percentage is of adults who have been screened, not of all adults.
+    synonyms: [cholesterol, high cholesterol, hyperlipidemia, lipids]
+    brfss: {question_ids: [_RFCHOL3], response_id: RESP046}
+
+  - id: depression
+    places_measure_id: DEPRESSION
+    name: Depression
+    short_name: Depression
+    domain: chronic_conditions
+    unit: "%"
+    polarity: adverse
+    description: Adults who have ever been told by a health professional that they have a depressive disorder, including depression, major depression, dysthymia or minor depression.
+    methodology_note: Self-reported lifetime diagnosis from the BRFSS survey. It does not measure current symptoms.
+    synonyms: [depression, depressive disorder, mental health]
+    brfss: {question_ids: [ADDEPEV3], response_id: RESP046}
+
+  - id: stroke
+    places_measure_id: STROKE
+    name: Stroke
+    short_name: Stroke
+    domain: chronic_conditions
+    unit: "%"
+    polarity: adverse
+    description: Adults who have ever been told by a health professional that they have had a stroke.
+    methodology_note: Self-reported from the BRFSS survey. It counts survivors living in the community, so it does not reflect stroke deaths.
+    synonyms: [stroke, cerebrovascular]
+    brfss: {question_ids: [CVDSTRK3], response_id: RESP046}
+
+  - id: cancer
+    places_measure_id: CANCER
+    name: Cancer (non-skin) or Melanoma
+    short_name: Cancer
+    domain: chronic_conditions
+    unit: "%"
+    polarity: adverse
+    description: Adults who have ever been told by a health professional that they have melanoma or any type of cancer other than non-melanoma skin cancer.
+    methodology_note: Self-reported lifetime diagnosis from the BRFSS survey. It is not a cancer registry count and does not show new cases.
+    synonyms: [cancer, melanoma, tumor, oncology]
+    brfss: {question_ids: [CHCOCNC1, CHCOCNCR], response_id: RESP046}
+
+  - id: arthritis
+    places_measure_id: ARTHRITIS
+    name: Arthritis
+    short_name: Arthritis
+    domain: chronic_conditions
+    unit: "%"
+    polarity: adverse
+    description: Adults who have ever been told by a health professional that they have arthritis, rheumatoid arthritis, gout, lupus or fibromyalgia.
+    methodology_note: Self-reported diagnosis from the BRFSS survey.
+    synonyms: [arthritis, rheumatoid, gout, lupus, fibromyalgia, joint pain]
+    brfss: {question_ids: [_DRDXAR2, _DRDXAR3], response_id: RESP046}
+
+  - id: all-teeth-lost
+    places_measure_id: TEETHLOST
+    name: All Teeth Lost (Adults 65+)
+    short_name: All Teeth Lost
+    domain: chronic_conditions
+    unit: "%"
+    polarity: adverse
+    description: Adults aged 65 and over who have lost all of their natural teeth because of tooth decay or gum disease.
+    methodology_note: Self-reported from the BRFSS survey, which asks this question in even-numbered years only. The percentage is of adults aged 65 and over.
+    synonyms: [teeth, tooth loss, edentulism, dentures, oral health]
+    brfss: {question_ids: [_ALTETH3], response_id: RESP046}
+
+  # ---------------------------------------------------------------- health_behaviors
+  - id: smoking
+    places_measure_id: CSMOKING
+    name: Current Cigarette Smoking
+    short_name: Smoking
+    domain: health_behaviors
+    unit: "%"
+    polarity: adverse
+    default_flagship: true
+    description: Adults who have smoked at least 100 cigarettes in their lifetime and now smoke every day or some days.
+    methodology_note: Self-reported from the BRFSS survey. It covers cigarettes only; e-cigarettes and other tobacco products are not counted.
+    synonyms: [smoking, cigarettes, tobacco, smokers]
+    brfss: {question_ids: [_RFSMOK3], response_id: RESP046}
+
+  - id: binge-drinking
+    places_measure_id: BINGE
+    name: Binge Drinking
+    short_name: Binge Drinking
+    domain: health_behaviors
+    unit: "%"
+    polarity: adverse
+    description: Adults who had five or more drinks (men) or four or more drinks (women) on one occasion in the past 30 days.
+    methodology_note: Self-reported from the BRFSS survey; alcohol use is commonly under-reported in surveys.
+    synonyms: [binge drinking, alcohol, drinking]
+    brfss: {question_ids: [_RFBING6, _RFBING5], response_id: RESP046}
+
+  - id: physical-inactivity
+    places_measure_id: LPA
+    name: No Leisure-Time Physical Activity
+    short_name: Physical Inactivity
+    domain: health_behaviors
+    unit: "%"
+    polarity: adverse
+    description: Adults who did no physical activity or exercise outside of their regular job in the past month.
+    methodology_note: Self-reported from the BRFSS survey. It measures leisure-time activity only, not activity at work.
+    synonyms: [physical inactivity, exercise, sedentary, physical activity]
+    brfss: {question_ids: [_TOTINDA], response_id: RESP054}
+
+  - id: short-sleep
+    places_measure_id: SLEEP
+    name: Short Sleep Duration
+    short_name: Short Sleep
+    domain: health_behaviors
+    unit: "%"
+    polarity: adverse
+    description: Adults who usually sleep less than 7 hours in a 24-hour period.
+    methodology_note: Self-reported from the BRFSS survey, which asks this question in even-numbered years only.
+    synonyms: [sleep, insufficient sleep, short sleep, insomnia]
+    brfss: {not_published: BRFSS Prevalence & Trends publishes no state table for short sleep duration.}
+
+  # ---------------------------------------------------------------- preventive_care
+  - id: routine-checkup
+    places_measure_id: CHECKUP
+    name: Routine Annual Checkup
+    short_name: Annual Checkup
+    domain: preventive_care
+    unit: "%"
+    polarity: protective
+    default_flagship: true
+    description: Adults who visited a doctor for a routine checkup within the past year.
+    methodology_note: Self-reported from the BRFSS survey. A higher percentage means more people are getting routine care.
+    synonyms: [checkup, annual checkup, physical exam, doctor visit, primary care]
+    brfss: {question_ids: [CHECKUP1], response_id: RESP063}
+
+  - id: dental-visit
+    places_measure_id: DENTAL
+    name: Annual Dental Visit
+    short_name: Dental Visit
+    domain: preventive_care
+    unit: "%"
+    polarity: protective
+    description: Adults who visited a dentist or dental clinic for any reason within the past year.
+    methodology_note: Self-reported from the BRFSS survey, which asks this question in even-numbered years only. A higher percentage means more people are getting dental care.
+    synonyms: [dental, dentist, oral health, teeth cleaning]
+    brfss: {question_ids: [_DENVST3], response_id: RESP046}
+
+  - id: cholesterol-screening
+    places_measure_id: CHOLSCREEN
+    name: Cholesterol Screening
+    short_name: Cholesterol Screening
+    domain: preventive_care
+    unit: "%"
+    polarity: protective
+    description: Adults who have had their blood cholesterol checked within the past five years.
+    methodology_note: Self-reported from the BRFSS survey, which asks this question in odd-numbered years only. A higher percentage means more people are being screened.
+    synonyms: [cholesterol screening, cholesterol check, lipid panel]
+    brfss: {question_ids: [_CHOLCH3], response_id: RESP072}
+
+  - id: colorectal-screening
+    places_measure_id: COLON_SCREEN
+    name: Colorectal Cancer Screening
+    short_name: Colorectal Screening
+    domain: preventive_care
+    unit: "%"
+    polarity: protective
+    description: Adults aged 45 to 75 who are up to date with colorectal cancer screening under the US Preventive Services Task Force recommendation.
+    methodology_note: Self-reported from the BRFSS survey, which asks these questions in even-numbered years only. The percentage is of adults aged 45 to 75.
+    synonyms: [colorectal, colon cancer screening, colonoscopy, fit test, stool test]
+    brfss: {question_ids: [_CRCREC2], response_id: RESP227}
+
+  - id: mammography
+    places_measure_id: MAMMOUSE
+    name: Mammography
+    short_name: Mammography
+    domain: preventive_care
+    unit: "%"
+    polarity: protective
+    description: Women aged 50 to 74 who have had a mammogram within the past two years.
+    methodology_note: Self-reported from the BRFSS survey, which asks this question in even-numbered years only. The percentage is of women aged 50 to 74.
+    synonyms: [mammogram, mammography, breast cancer screening]
+    brfss: {question_ids: [_MAM5023], response_id: RESP186}
+
+  - id: bp-medication
+    places_measure_id: BPMED
+    name: Taking Blood Pressure Medication
+    short_name: BP Medication
+    domain: preventive_care
+    unit: "%"
+    polarity: protective
+    description: Among adults who have been told they have high blood pressure, those who are taking medicine to control it.
+    methodology_note: Self-reported from the BRFSS survey, which asks this question in odd-numbered years only. The percentage is of adults with diagnosed high blood pressure, not of all adults.
+    synonyms: [blood pressure medication, antihypertensive, hypertension treatment]
+    brfss: {not_published: BRFSS Prevalence & Trends publishes no state table for blood pressure medication use.}
+
+  # ---------------------------------------------------------------- health_status
+  - id: fair-poor-health
+    places_measure_id: GHLTH
+    name: Fair or Poor Self-Rated Health
+    short_name: Fair or Poor Health
+    domain: health_status
+    unit: "%"
+    polarity: adverse
+    description: Adults who rate their general health as fair or poor, rather than good, very good or excellent.
+    methodology_note: Self-rated from the BRFSS survey.
+    synonyms: [general health, self-rated health, poor health, health status]
+    brfss: {question_ids: [_RFHLTH], response_id: RESP062}
+
+  - id: frequent-mental-distress
+    places_measure_id: MHLTH
+    name: Frequent Mental Distress
+    short_name: Mental Distress
+    domain: health_status
+    unit: "%"
+    polarity: adverse
+    description: Adults who say their mental health, including stress, depression and problems with emotions, was not good on 14 or more of the past 30 days.
+    methodology_note: Self-reported from the BRFSS survey. It measures recent poor mental health days, not a diagnosis.
+    synonyms: [mental distress, mental health, stress, poor mental health days]
+    brfss: {question_ids: [_MENT14D], response_id: RESP224}
+
+  - id: frequent-physical-distress
+    places_measure_id: PHLTH
+    name: Frequent Physical Distress
+    short_name: Physical Distress
+    domain: health_status
+    unit: "%"
+    polarity: adverse
+    description: Adults who say their physical health, including illness and injury, was not good on 14 or more of the past 30 days.
+    methodology_note: Self-reported from the BRFSS survey. It measures recent poor physical health days, not a diagnosis.
+    synonyms: [physical distress, physical health, poor physical health days]
+    brfss: {question_ids: [_PHYS14D], response_id: RESP221}
+
+  # ---------------------------------------------------------------- disability
+  - id: any-disability
+    places_measure_id: DISABILITY
+    name: Any Disability
+    short_name: Any Disability
+    domain: disability
+    unit: "%"
+    polarity: adverse
+    description: Adults who report at least one of six types of disability, namely hearing, vision, cognition, mobility, self-care or independent living.
+    methodology_note: Self-reported from the BRFSS survey using the six standard federal disability questions. Adults living in institutions are not surveyed.
+    synonyms: [disability, disabled, functional limitation]
+    brfss: {not_published: BRFSS Prevalence & Trends publishes the six disability types but no combined figure.}
+
+  - id: mobility-disability
+    places_measure_id: MOBILITY
+    name: Mobility Disability
+    short_name: Mobility
+    domain: disability
+    unit: "%"
+    polarity: adverse
+    description: Adults who have serious difficulty walking or climbing stairs.
+    methodology_note: Self-reported from the BRFSS survey. Adults living in institutions are not surveyed.
+    synonyms: [mobility, walking, climbing stairs, ambulatory]
+    brfss: {question_ids: [DIFFWALK], response_id: RESP046}
+
+  - id: cognitive-disability
+    places_measure_id: COGNITION
+    name: Cognitive Disability
+    short_name: Cognition
+    domain: disability
+    unit: "%"
+    polarity: adverse
+    description: Adults who, because of a physical, mental or emotional condition, have serious difficulty concentrating, remembering or making decisions.
+    methodology_note: Self-reported from the BRFSS survey. Adults living in institutions are not surveyed.
+    synonyms: [cognitive, cognition, memory, concentrating]
+    brfss: {question_ids: [DECIDE], response_id: RESP046}
+
+  - id: hearing-disability
+    places_measure_id: HEARING
+    name: Hearing Disability
+    short_name: Hearing
+    domain: disability
+    unit: "%"
+    polarity: adverse
+    description: Adults who are deaf or have serious difficulty hearing.
+    methodology_note: Self-reported from the BRFSS survey. Adults living in institutions are not surveyed.
+    synonyms: [hearing, deaf, hearing loss]
+    brfss: {question_ids: [DEAF], response_id: RESP046}
+
+  - id: vision-disability
+    places_measure_id: VISION
+    name: Vision Disability
+    short_name: Vision
+    domain: disability
+    unit: "%"
+    polarity: adverse
+    description: Adults who are blind or have serious difficulty seeing, even when wearing glasses.
+    methodology_note: Self-reported from the BRFSS survey. Adults living in institutions are not surveyed.
+    synonyms: [vision, blind, eyesight, vision loss]
+    brfss: {question_ids: [BLIND], response_id: RESP046}
+
+  - id: self-care-disability
+    places_measure_id: SELFCARE
+    name: Self-Care Disability
+    short_name: Self-Care
+    domain: disability
+    unit: "%"
+    polarity: adverse
+    description: Adults who have difficulty dressing or bathing.
+    methodology_note: Self-reported from the BRFSS survey. Adults living in institutions are not surveyed.
+    synonyms: [self-care, dressing, bathing]
+    brfss: {question_ids: [DIFFDRES], response_id: RESP046}
+
+  - id: independent-living-disability
+    places_measure_id: INDEPLIVE
+    name: Independent Living Disability
+    short_name: Independent Living
+    domain: disability
+    unit: "%"
+    polarity: adverse
+    description: Adults who, because of a physical, mental or emotional condition, have difficulty doing errands alone, such as visiting a doctor's office or shopping.
+    methodology_note: Self-reported from the BRFSS survey. Adults living in institutions are not surveyed.
+    synonyms: [independent living, errands alone]
+    brfss: {question_ids: [DIFFALON], response_id: RESP046}
