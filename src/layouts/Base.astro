@@ -1,0 +1,26 @@
+---
+import favicon from '../assets/favicon.svg?url';
+
+interface Props {
+  title: string;
+  description: string;
+  density?: 'read' | 'operate';
+}
+
+const { title, description, density = 'read' } = Astro.props;
+const fullTitle = title.includes('EpidemiAtlas') ? title : `${title} · EpidemiAtlas`;
+---
+
+<!doctype html>
+<html lang="en" data-density={density}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href={favicon} />
+    <title>{fullTitle}</title>
+  </head>
+  <body>
+    <main id="main"><slot /></main>
+  </body>
+</html>

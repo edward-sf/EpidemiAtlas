@@ -228,3 +228,11 @@ data/processed/
 public/data/
 *.pmtiles
 .pipeline-staging/
+
+# EpidemiAtlas site
+node_modules/
+dist/
+.astro/
+.wrangler/
+test-results/
+playwright-report/

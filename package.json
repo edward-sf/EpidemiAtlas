@@ -1,0 +1,34 @@
+{
+  "name": "epidemiatlas",
+  "version": "0.2.0",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "build:fixture": "DATA_ROOT=fixtures/mini astro build",
+    "check": "astro check",
+    "test": "vitest run tests/unit --passWithNoTests",
+    "test:dist": "vitest run tests/dist --passWithNoTests",
+    "test:e2e": "playwright test"
+  },
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "dependencies": {
+    "@astrojs/check": "^0.9.12",
+    "astro": "^7.4.14",
+    "typescript": "^6.0.3"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.171.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.12"
+  }
+}
