@@ -32,9 +32,47 @@ EpidemiAtlas pairs two bidirectionally linked surfaces:
 
 ## Project Status & Documentation
 
-EpidemiAtlas is currently in **v0.1 (Product Definition & Design)**.
+EpidemiAtlas is building toward **v1.0**. The first leg, the offline data pipeline, is in this repository; the website is not built yet.
 
 - **[Product Brief (`BRIEF.md`)](./BRIEF.md)**: Full product vision, target personas, V1 scope, Dual-View cartographic principles, sequenced data & capability roadmaps, and risk mitigations.
+- **[v1.0 Design Spec](./docs/specs/2026-12-03-epidemiatlas-v1-design.md)**: Architecture, data rules and file contracts for the release.
+- **[Leg 1 Plan](./docs/plans/2026-12-04-v1-leg1-data-geometry-pipeline.md)**: The task-by-task plan the pipeline was built from.
+
+---
+
+## Data pipeline
+
+A Python pipeline turns pinned CDC and Census downloads into every data file the site will use. It needs [uv](https://docs.astral.sh/uv/) and nothing else: no database, no cloud account.
+
+```bash
+uv sync
+```
+
+| Command | What it does | Needs |
+| :--- | :--- | :--- |
+| `uv run pipeline fetch` | Downloads every source named in `pipeline/config/sources.yaml` into `data/raw/` and records checksums. Existing files are kept unless you pass `--force`. | Network |
+| `uv run pipeline build` | Builds all outputs from `data/raw/`: browser files under `public/data/` and Factbook page data under `data/processed/`. Checks every file against the schemas in `schemas/`. | `data/raw/` |
+| `uv run pipeline verify-sources` | Re-checks each measure's state-level source against live CDC data and rewrites `pipeline/config/source_verification.json`. Run it before adopting a new CDC release. | Network |
+
+`data/raw/`, `data/processed/` and `public/data/` are generated and not committed. Two runs from the same downloads give byte-identical output.
+
+**Tests**
+
+```bash
+uv run pytest
+```
+
+runs the offline suite against small synthetic inputs in `tests/raw_mini/`. After a real `fetch` and `build`,
+
+```bash
+uv run pytest -m real
+```
+
+checks the real output: counts, value ranges, ranks, the Kentucky and Pennsylvania backfill, and file-size budgets.
+
+**Synthetic fixture.** `fixtures/mini/` holds a tiny made-up dataset (4 states, 8 counties) in exactly the output shapes, so the site can be developed without running the pipeline. It is generated; see its README.
+
+**Adopting a new CDC release.** Edit the release labels and dataset IDs in `pipeline/config/sources.yaml`, run `verify-sources`, then `fetch --force` and `build`. No code names a release year.
 
 ---
 

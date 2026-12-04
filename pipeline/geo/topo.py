@@ -10,9 +10,10 @@ import topojson
 
 from pipeline.geo.albers_usa import AlbersUsa
 
-# Tuned in Task 15 so the real file stays within its size budget.
-QUANTIZATION = 1e5
-SIMPLIFY_TOLERANCE = 0.0
+# Chosen against the real national file: a 10,000-step grid (what us-atlas uses) and a quarter of a
+# frame unit of simplification give about 190 KB gzipped, with every county keeping a shape.
+QUANTIZATION = 1e4
+SIMPLIFY_TOLERANCE = 0.25
 OBJECT_ORDER = ("counties", "states", "state_borders", "nation")
 
 

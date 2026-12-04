@@ -1252,6 +1252,8 @@ def test_cli_build(tmp_path):
 
 ### Task 15: Real build, invariants, CI
 
+**Status:** Done — issue #15
+
 **Files:**
 - Create: `tests/test_real_invariants.py`, `.github/workflows/pipeline.yml`
 - Modify: `README.md` (add a "Data pipeline" section: the three commands, what each needs, where output goes)
@@ -1259,7 +1261,7 @@ def test_cli_build(tmp_path):
 **Interfaces:**
 - Consumes: a real build in the repository root (`data/processed/`, `public/data/`), produced by `uv run pipeline fetch && uv run pipeline build`.
 
-- [ ] **Step 1: Write the invariant tests** (all marked `@pytest.mark.real`; a module-level fixture skips them when `public/data/catalog.json` is absent). Load everything once, then assert each Section 5.9 item:
+- [x] **Step 1: Write the invariant tests** (all marked `@pytest.mark.real`; a module-level fixture skips them when `public/data/catalog.json` is absent). Load everything once, then assert each Section 5.9 item:
 
 ```python
 def test_counts(real):            assert real.catalog["counts"] == {"states": 51, "counties": 3144, "measures": 32} and real.catalog["jurisdiction_count"] == 3195
@@ -1283,13 +1285,13 @@ def test_size_budgets(real):
 def test_us_row_derivation_recorded(real): assert real.catalog["provenance"]["places_us_row_derivation"].strip()
 ```
 
-- [ ] **Step 2: Run the real build** — `uv run pipeline fetch`, then `uv run pipeline build`. Expected: it prints a `build_id` beginning `2025+2024-` and a file count. If a `DataIntegrityError` or `SourceFormatError` appears, the upstream data has a case the mini inputs do not model: add that case to `tools/make_raw_mini.py` and a test in the owning task's test file before changing the loader.
-- [ ] **Step 3: Run `uv run pytest -m real -v`** — expected: PASS. Tune TopoJSON quantisation and simplification in `geo/topo.py` until `test_size_budgets` passes, then re-run `uv run pytest` to confirm the offline suite and the committed fixture are unchanged (regenerate and commit the fixture if the topology changed).
-- [ ] **Step 4: Run the build a second time into a temporary folder** — `uv run pipeline build --out /tmp/ea-second` — and confirm `diff -r public/data /tmp/ea-second/public/data && diff -r data/processed /tmp/ea-second/data/processed` prints nothing.
-- [ ] **Step 5: Add `.github/workflows/pipeline.yml`** with two jobs, using the current major versions of `actions/checkout`, `astral-sh/setup-uv` and `actions/cache`:
+- [x] **Step 2: Run the real build** — `uv run pipeline fetch`, then `uv run pipeline build`. Expected: it prints a `build_id` beginning `2025+2024-` and a file count. If a `DataIntegrityError` or `SourceFormatError` appears, the upstream data has a case the mini inputs do not model: add that case to `tools/make_raw_mini.py` and a test in the owning task's test file before changing the loader.
+- [x] **Step 3: Run `uv run pytest -m real -v`** — expected: PASS. Tune TopoJSON quantisation and simplification in `geo/topo.py` until `test_size_budgets` passes, then re-run `uv run pytest` to confirm the offline suite and the committed fixture are unchanged (regenerate and commit the fixture if the topology changed).
+- [x] **Step 4: Run the build a second time into a temporary folder** — `uv run pipeline build --out /tmp/ea-second` — and confirm `diff -r public/data /tmp/ea-second/public/data && diff -r data/processed /tmp/ea-second/data/processed` prints nothing.
+- [x] **Step 5: Add `.github/workflows/pipeline.yml`** with two jobs, using the current major versions of `actions/checkout`, `astral-sh/setup-uv` and `actions/cache`:
   - `test` — on `push` and `pull_request`: `uv sync --locked`, `uv run ruff check`, `uv run pytest`.
   - `full-build` — on `workflow_dispatch` and a weekly `schedule`: restore `data/raw/` from a cache keyed on `hashFiles('pipeline/config/sources.yaml')`, `uv run pipeline fetch`, `uv run pipeline build`, `uv run pytest -m real`.
-- [ ] **Step 6: Update `README.md` and commit** — `git add -A && git commit -m "ci: add pipeline tests, real-output invariants and workflows"`.
+- [x] **Step 6: Update `README.md` and commit** — `git add -A && git commit -m "ci: add pipeline tests, real-output invariants and workflows"`.
 
 ---
 
