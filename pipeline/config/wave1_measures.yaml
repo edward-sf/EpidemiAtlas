@@ -74,10 +74,10 @@ measures:
     domain: chronic_conditions
     unit: "%"
     polarity: adverse
-    description: Adults who have ever been told by a health professional that they have angina or coronary heart disease.
-    methodology_note: Self-reported diagnosis from the BRFSS survey. Heart attack and stroke are separate questions and are not counted here.
-    synonyms: [heart disease, chd, angina, coronary, cardiovascular]
-    brfss: {question_ids: [CVDCRHD4], response_id: RESP046}
+    description: Adults who have ever been told by a health professional that they have had a heart attack, or that they have angina or coronary heart disease.
+    methodology_note: Self-reported diagnosis from the BRFSS survey, combining the heart attack and coronary heart disease questions. Stroke is a separate measure.
+    synonyms: [heart disease, chd, angina, coronary, heart attack, cardiovascular]
+    brfss: {question_ids: [_MICHD], response_id: RESP203}
 
   - id: high-blood-pressure
     places_measure_id: BPHIGH

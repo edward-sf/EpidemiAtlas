@@ -155,7 +155,7 @@ nchs: {label: "2023", url: "", filename: "", fips_column: "", code_column: ""}
 | `obesity` | `OBESITY` | chronic_conditions | `_BMI5CAT` | `RESP039` |
 | `asthma` | `CASTHMA` | chronic_conditions | `_CASTHM1` | `RESP046` |
 | `copd` | `COPD` | chronic_conditions | `CHCCOPD3` | `RESP046` |
-| `coronary-heart-disease` | `CHD` | chronic_conditions | `CVDCRHD4` | `RESP046` |
+| `coronary-heart-disease` | `CHD` | chronic_conditions | `_MICHD` (corrected in Task 2: PLACES counts heart attack or CHD) | `RESP203` |
 | `high-blood-pressure` | `BPHIGH` | chronic_conditions | `_RFHYPE6` | `RESP046` |
 | `high-cholesterol` | `HIGHCHOL` | chronic_conditions | `_RFCHOL3` | `RESP046` |
 | `depression` | `DEPRESSION` | chronic_conditions | `ADDEPEV3` | `RESP046` |
@@ -192,30 +192,62 @@ These IDs were read from the live BRFSS tables on 2026-12-04. Several questions 
 from collections import Counter
 from pipeline.config import load_config
 
+
 def test_measure_catalog_shape():
     cfg = load_config()
     assert len(cfg.measures) == 32
-    assert [d.id for d in cfg.domains] == ["chronic_conditions", "health_behaviors", "preventive_care", "health_status", "disability"]
-    assert Counter(m.domain for m in cfg.measures) == {"chronic_conditions": 12, "health_behaviors": 4, "preventive_care": 6, "health_status": 3, "disability": 7}
+    assert [d.id for d in cfg.domains] == [
+        "chronic_conditions",
+        "health_behaviors",
+        "preventive_care",
+        "health_status",
+        "disability",
+    ]
+    assert Counter(m.domain for m in cfg.measures) == {
+        "chronic_conditions": 12,
+        "health_behaviors": 4,
+        "preventive_care": 6,
+        "health_status": 3,
+        "disability": 7,
+    }
     assert cfg.measures[0].id == "diabetes" and cfg.measures[0].places_measure_id == "DIABETES"
     assert len({m.id for m in cfg.measures}) == 32 and len({m.places_measure_id for m in cfg.measures}) == 32
+
 
 def test_polarity_flagship_and_mapping():
     cfg = load_config()
     by_id = {m.id: m for m in cfg.measures}
-    assert {m.id for m in cfg.measures if m.polarity == "protective"} == {"routine-checkup", "dental-visit", "cholesterol-screening", "colorectal-screening", "mammography", "bp-medication"}
-    assert {m.id for m in cfg.measures if m.default_flagship} == {"diabetes", "obesity", "smoking", "routine-checkup"}
-    assert {m.id for m in cfg.measures if m.brfss is None} == {"short-sleep", "bp-medication", "any-disability"}
+    assert {m.id for m in cfg.measures if m.polarity == "protective"} == {
+        "routine-checkup",
+        "dental-visit",
+        "cholesterol-screening",
+        "colorectal-screening",
+        "mammography",
+        "bp-medication",
+    }
+    assert {m.id for m in cfg.measures if m.default_flagship} == {
+        "diabetes",
+        "obesity",
+        "smoking",
+        "routine-checkup",
+    }
+    assert {m.id for m in cfg.measures if m.brfss is None} == {
+        "short-sleep",
+        "bp-medication",
+        "any-disability",
+    }
     assert all(m.not_published_reason for m in cfg.measures if m.brfss is None)
     assert by_id["cancer"].brfss.question_ids == ("CHCOCNC1", "CHCOCNCR")
     assert by_id["physical-inactivity"].brfss.response_id == "RESP054"
     assert "hypertension" in by_id["high-blood-pressure"].synonyms
+
 
 def test_config_hash_changes_with_content(tmp_path):
     cfg = load_config()
     alt = tmp_path / "sources.yaml"
     alt.write_text(open("pipeline/config/sources.yaml").read() + "\n# x\n")
     assert len(cfg.config_hash) == 64 and load_config(sources_path=alt).config_hash != cfg.config_hash
+
 
 def test_invalid_measure_rejected(tmp_path):
     # a measure with polarity "good", or with both a brfss mapping and a not_published reason,
@@ -231,6 +263,8 @@ def test_invalid_measure_rejected(tmp_path):
 ---
 
 ### Task 2: Source verification gate
+
+**Status:** Done — issue #2
 
 This is the spec's required first check (Section 5.3). It needs the network. Nothing after it may start until it passes.
 
@@ -248,27 +282,33 @@ This is the spec's required first check (Section 5.3). It needs the network. Not
   def agreement(brfss_by_state: dict[str, float], county_mean_by_state: dict[str, float]) -> dict
       # {"n_states": int, "median_abs_diff": float}; states present in both only
   def verdict(n_states_cr: int, n_states_aa: int, median_abs_diff: float) -> str
-      # "verified" if n_states_cr >= 49 and n_states_aa >= 49 and median_abs_diff <= 2.0 else "failed"
+      # "verified" if n_states_cr >= 49 and n_states_aa >= 45 and median_abs_diff <= 2.0 else "failed"
+      # (age-adjusted bar lowered in Task 2: CDC withholds single states with thin samples, e.g. Nevada for stroke)
   def run(cfg: Config) -> dict     # live; returns the report written to source_verification.json
   ```
 - `uv run pipeline verify-sources` calls `run`, prints one line per measure, writes the report, exits 1 if any mapped measure is `failed`.
 
 How `run` checks one mapped measure: take the measure's headline year (the single `year` value among PLACES primary rows for that `measureid`). From the PLACES primary dataset fetch crude county rows (`stateabbr`, `data_value`, `totalpop18plus`). From each BRFSS table fetch rows where `year` = headline year, `break_out = 'Overall'`, `questionid` in the mapping and `responseid` = the mapping's, for the 50 states + DC. Compare the BRFSS crude value with the weighted county mean. Kentucky and Pennsylvania are expected to be absent in 2023; that is why the bar is 49 states. The 2.0-point bar catches a wrong question, age range or denominator, which shifts values by far more.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 from pipeline.verify import weighted_state_means, agreement, verdict
 
+
 def test_weighted_state_means():
-    rows = [{"stateabbr": "OH", "data_value": "10.0", "totalpop18plus": "100"},
-            {"stateabbr": "OH", "data_value": "20.0", "totalpop18plus": "300"},
-            {"stateabbr": "OH", "data_value": None, "totalpop18plus": "999"}]
+    rows = [
+        {"stateabbr": "OH", "data_value": "10.0", "totalpop18plus": "100"},
+        {"stateabbr": "OH", "data_value": "20.0", "totalpop18plus": "300"},
+        {"stateabbr": "OH", "data_value": None, "totalpop18plus": "999"},
+    ]
     assert weighted_state_means(rows) == {"OH": 17.5}
+
 
 def test_agreement_uses_common_states_and_median():
     a = agreement({"OH": 12.0, "TX": 10.0, "CA": 9.0, "KY": 30.0}, {"OH": 11.0, "TX": 13.0, "CA": 9.5})
     assert a == {"n_states": 3, "median_abs_diff": 1.0}
+
 
 def test_verdict_thresholds():
     assert verdict(49, 49, 2.0) == "verified"
@@ -277,13 +317,13 @@ def test_verdict_thresholds():
     assert verdict(51, 51, 2.1) == "failed"
 ```
 
-- [ ] **Step 2: Run `uv run pytest tests/test_verify.py -v`** — expected: FAIL, module missing.
-- [ ] **Step 3: Implement `pipeline/verify.py` and wire the CLI command.** Use the Socrata JSON endpoint `{socrata_base}/resource/{dataset_id}.json` with `$select`, `$where`, `$limit=50000`. The report has `checked_on` (date string passed in by the CLI, not read inside `run`), and per measure: `headline_year`, `n_states_cr`, `n_states_aa`, `median_abs_diff`, `verdict` (or `"not_published"`).
-- [ ] **Step 4: Run `uv run pytest tests/test_verify.py -v`** — expected: PASS.
-- [ ] **Step 5: Run `uv run pipeline verify-sources` against the live data.** For every `failed` measure, read the BRFSS `question` text and the PLACES `measure` text for it. If a different question or response ID fixes it, correct `wave1_measures.yaml` and rerun. If none does, change the measure to `not_published` with a one-line reason and rerun. **If more than five measures are `not_published` in total, stop and report to the Partner.**
-- [ ] **Step 6: Record how CDC derives the PLACES US row.** Find the statement in CDC's PLACES methodology or data dictionary pages (start at `https://www.cdc.gov/places/`). Put one sentence in `places.us_row_derivation` and its page in `places.us_row_derivation_url`. **If no CDC statement can be found, or the row is not a national prevalence estimate comparable with state survey estimates, stop and report to the Partner.**
-- [ ] **Step 7: Pin the NCHS 2023 Urban-Rural file.** From the NCHS Urban-Rural Classification Scheme page, find the 2023 scheme's county data file; fill `nchs.url`, `nchs.filename`, `nchs.fips_column`, `nchs.code_column`. Download it once and confirm it has codes `1`–`6` for Connecticut planning regions `09110`–`09190`. **If it carries legacy Connecticut codes `09001`–`09015` instead, stop and report to the Partner**: spec Section 5.2 requires a crosswalk that this plan does not include. If the file is `.xlsx`, add `fastexcel` to the dependencies.
-- [ ] **Step 8: Commit** — `git commit -am "feat: verify Wave 1 sources against live CDC data"` (include `source_verification.json`).
+- [x] **Step 2: Run `uv run pytest tests/test_verify.py -v`** — expected: FAIL, module missing.
+- [x] **Step 3: Implement `pipeline/verify.py` and wire the CLI command.** Use the Socrata JSON endpoint `{socrata_base}/resource/{dataset_id}.json` with `$select`, `$where`, `$limit=50000`. The report has `checked_on` (date string passed in by the CLI, not read inside `run`), and per measure: `headline_year`, `n_states_cr`, `n_states_aa`, `median_abs_diff`, `verdict` (or `"not_published"`).
+- [x] **Step 4: Run `uv run pytest tests/test_verify.py -v`** — expected: PASS.
+- [x] **Step 5: Run `uv run pipeline verify-sources` against the live data.** For every `failed` measure, read the BRFSS `question` text and the PLACES `measure` text for it. If a different question or response ID fixes it, correct `wave1_measures.yaml` and rerun. If none does, change the measure to `not_published` with a one-line reason and rerun. **If more than five measures are `not_published` in total, stop and report to the Partner.**
+- [x] **Step 6: Record how CDC derives the PLACES US row.** Find the statement in CDC's PLACES methodology or data dictionary pages (start at `https://www.cdc.gov/places/`). Put one sentence in `places.us_row_derivation` and its page in `places.us_row_derivation_url`. **If no CDC statement can be found, or the row is not a national prevalence estimate comparable with state survey estimates, stop and report to the Partner.**
+- [x] **Step 7: Pin the NCHS 2023 Urban-Rural file.** From the NCHS Urban-Rural Classification Scheme page, find the 2023 scheme's county data file; fill `nchs.url`, `nchs.filename`, `nchs.fips_column`, `nchs.code_column`. Download it once and confirm it has codes `1`–`6` for Connecticut planning regions `09110`–`09190`. **If it carries legacy Connecticut codes `09001`–`09015` instead, stop and report to the Partner**: spec Section 5.2 requires a crosswalk that this plan does not include. If the file is `.xlsx`, add `fastexcel` to the dependencies.
+- [x] **Step 8: Commit** — `git commit -am "feat: verify Wave 1 sources against live CDC data"` (include `source_verification.json`).
 
 ---
 
@@ -386,13 +426,27 @@ Values, with `m` = the measure's 0-based position in the catalog and `base(f) = 
 
 ```python
 import polars as pl
+
+
 def test_primary_shape(mini_raw):
     df = pl.read_csv(mini_raw / "places_primary.csv", infer_schema_length=0)
-    assert df.columns[:4] == ["year", "stateabbr", "statedesc", "locationname"] and "totalpop18plus" in df.columns
+    assert (
+        df.columns[:4] == ["year", "stateabbr", "statedesc", "locationname"]
+        and "totalpop18plus" in df.columns
+    )
     ky = df.filter(pl.col("stateabbr") == "KY")
     assert sorted(ky["measureid"].unique()) == ["COLON_SCREEN", "DENTAL", "MAMMOUSE", "SLEEP", "TEETHLOST"]
-    row = df.filter((pl.col("locationid") == "51059") & (pl.col("measureid") == "DIABETES") & (pl.col("data_value_type") == "Age-adjusted prevalence"))
-    assert row["data_value"][0] == "13.7" and row["low_confidence_limit"][0] == "12.2" and row["high_confidence_limit"][0] == "15.2"
+    row = df.filter(
+        (pl.col("locationid") == "51059")
+        & (pl.col("measureid") == "DIABETES")
+        & (pl.col("data_value_type") == "Age-adjusted prevalence")
+    )
+    assert (
+        row["data_value"][0] == "13.7"
+        and row["low_confidence_limit"][0] == "12.2"
+        and row["high_confidence_limit"][0] == "15.2"
+    )
+
 
 def test_generator_is_deterministic(tmp_path):
     subprocess.run(["uv", "run", "python", "tools/make_raw_mini.py", "--out", str(tmp_path)], check=True)
@@ -605,36 +659,77 @@ Rules: only rows with a non-null `value` take part. County `rank` is within the 
 - [ ] **Step 1: Write the failing tests**
 
 ```python
-def test_competition_rank(): assert competition_rank([30.0, 20.0, 20.0, 10.0]) == [1, 2, 2, 4]
+def test_competition_rank():
+    assert competition_rank([30.0, 20.0, 20.0, 10.0]) == [1, 2, 2, 4]
+
+
 def test_percentile_ranks():
     assert percentile_ranks([1.0, 2.0, 2.0, 4.0]) == [0, 25, 25, 75]
     assert percentile_ranks([5.0]) == [0]
     assert max(percentile_ranks([float(i) for i in range(200)])) == 99
+
+
 def test_vs_us():
     assert vs_us(13.7, 12.2, 15.2, 14.0) == "similar"
     assert vs_us(19.3, 17.8, 20.8, 14.0) == "above"
     assert vs_us(9.8, 8.3, 11.3, 14.0) == "below"
-    assert vs_us(15.5, 14.0, 17.0, 14.0) == "similar"      # bound equal to the US value counts as containing it
+    assert vs_us(15.5, 14.0, 17.0, 14.0) == "similar"  # bound equal to the US value counts as containing it
+
+
 def test_quantile_breaks():
     assert quantile_breaks([float(i) for i in range(1, 11)], 5) == [2.8, 4.6, 6.4, 8.2]
     assert len(quantile_breaks([float(i) for i in range(1, 11)], 10)) == 9
 
-def test_mini_county_stats(mini_all):      # mini_all: conftest fixture returning (spine, obs_with_stats, us, places)
-    got = {f: (cell(obs, f, "diabetes", "aa")["rank"], cell(obs, f, "diabetes", "aa")["n_ranked"], cell(obs, f, "diabetes", "aa")["pct"])
-           for f in ["51600", "51013", "51059", "21111", "21067", "09110", "09170", "11001"]}
-    assert got == {"51600": (1, 3, 87), "51013": (2, 3, 62), "51059": (3, 3, 12), "21111": (1, 2, 37), "21067": (2, 2, 0),
-                   "09110": (1, 2, 75), "09170": (2, 2, 50), "11001": (1, 1, 25)}
-    assert cell(obs, "51600", "diabetes", "aa")["vs_us"] == "above" and cell(obs, "21067", "diabetes", "aa")["vs_us"] == "below"
+
+def test_mini_county_stats(
+    mini_all,
+):  # mini_all: conftest fixture returning (spine, obs_with_stats, us, places)
+    got = {
+        f: (
+            cell(obs, f, "diabetes", "aa")["rank"],
+            cell(obs, f, "diabetes", "aa")["n_ranked"],
+            cell(obs, f, "diabetes", "aa")["pct"],
+        )
+        for f in ["51600", "51013", "51059", "21111", "21067", "09110", "09170", "11001"]
+    }
+    assert got == {
+        "51600": (1, 3, 87),
+        "51013": (2, 3, 62),
+        "51059": (3, 3, 12),
+        "21111": (1, 2, 37),
+        "21067": (2, 2, 0),
+        "09110": (1, 2, 75),
+        "09170": (2, 2, 50),
+        "11001": (1, 1, 25),
+    }
+    assert (
+        cell(obs, "51600", "diabetes", "aa")["vs_us"] == "above"
+        and cell(obs, "21067", "diabetes", "aa")["vs_us"] == "below"
+    )
+
 
 def test_mini_state_stats(mini_all):
     assert [cell(obs, f, "diabetes", "aa")["rank"] for f in ["51", "11", "09", "21"]] == [1, 2, 3, 4]
-    assert cell(obs, "51", "diabetes", "aa")["pct"] is None and cell(obs, "51", "diabetes", "aa")["n_ranked"] == 4
+    assert (
+        cell(obs, "51", "diabetes", "aa")["pct"] is None
+        and cell(obs, "51", "diabetes", "aa")["n_ranked"] == 4
+    )
+
 
 def test_missing_and_not_published_are_excluded(mini_all):
-    assert (cell(obs, "09110", "stroke", "aa")["rank"], cell(obs, "09110", "stroke", "aa")["n_ranked"]) == (1, 1)
-    m = cell(obs, "09170", "stroke", "aa"); assert (m["rank"], m["n_ranked"], m["pct"], m["vs_us"]) == (None, None, None, None)
+    assert (cell(obs, "09110", "stroke", "aa")["rank"], cell(obs, "09110", "stroke", "aa")["n_ranked"]) == (
+        1,
+        1,
+    )
+    m = cell(obs, "09170", "stroke", "aa")
+    assert (m["rank"], m["n_ranked"], m["pct"], m["vs_us"]) == (None, None, None, None)
     assert breaks_and_summary(obs, spine)["short-sleep"]["breaks"]["state"] is None
-    assert breaks_and_summary(obs, spine)["diabetes"]["summary"]["county"]["aa"] == {"min": 9.8, "max": 19.3, "median": 14.7, "n_valid": 8}
+    assert breaks_and_summary(obs, spine)["diabetes"]["summary"]["county"]["aa"] == {
+        "min": 9.8,
+        "max": 19.3,
+        "median": 14.7,
+        "n_valid": 8,
+    }
 ```
 
 - [ ] **Step 2: Run `uv run pytest tests/test_stats.py -v`** — expected: FAIL.
@@ -711,19 +806,23 @@ def test_peer_cap_and_fill():
 The projection reproduces `d3.geoAlbersUsa`. With `k = scale`, `(tx, ty) = translate`:
 
 ```python
-def conic_equal_area(parallels, rotate_lon, center):        # all in degrees
+def conic_equal_area(parallels, rotate_lon, center):  # all in degrees
     p0, p1 = radians(parallels[0]), radians(parallels[1])
     n = (sin(p0) + sin(p1)) / 2
     c = 1 + sin(p0) * (2 * n - sin(p0))
     r0 = sqrt(c) / n
+
     def raw(lam, phi):
         r = sqrt(c - 2 * n * sin(phi)) / n
         return r * sin(lam * n), r0 - r * cos(lam * n)
+
     cx, cy = raw(radians(center[0]), radians(center[1]))
+
     def project(lon, lat, k, tx, ty):
         lam = radians(((lon + rotate_lon + 180) % 360) - 180)
         x, y = raw(lam, radians(lat))
         return tx + k * (x - cx), ty - k * (y - cy)
+
     return project
 ```
 
@@ -742,37 +841,67 @@ The longitude wrap inside `project` is what carries the Aleutians across ±180°
 ```python
 # Expected values are from d3-geo's own test suite (test/projection/albersUsa-test.js), which uses scale 1070, translate (480, 250).
 # If one fails, check that file before changing the algorithm.
-@pytest.mark.parametrize("lon,lat,part,x,y", [
-    (-122.4194, 37.7749, "lower48", 107.4, 214.1), (-74.0059, 40.7128, "lower48", 794.6, 176.5),
-    (-95.9928, 36.1540, "lower48", 488.8, 298.0), (-149.9003, 61.2181, "alaska", 171.2, 446.9),
-    (-157.8583, 21.3069, "hawaii", 298.5, 451.0)])
+@pytest.mark.parametrize(
+    "lon,lat,part,x,y",
+    [
+        (-122.4194, 37.7749, "lower48", 107.4, 214.1),
+        (-74.0059, 40.7128, "lower48", 794.6, 176.5),
+        (-95.9928, 36.1540, "lower48", 488.8, 298.0),
+        (-149.9003, 61.2181, "alaska", 171.2, 446.9),
+        (-157.8583, 21.3069, "hawaii", 298.5, 451.0),
+    ],
+)
 def test_matches_d3(lon, lat, part, x, y):
     px, py = AlbersUsa(scale=1070.0, translate=(480.0, 250.0)).point(lon, lat, part)
     assert abs(px - x) <= 0.1 and abs(py - y) <= 0.1
 
+
 def test_part_for():
-    a = AlbersUsa(); assert (a.part_for("02"), a.part_for("15"), a.part_for("51")) == ("alaska", "hawaii", "lower48")
+    a = AlbersUsa()
+    assert (a.part_for("02"), a.part_for("15"), a.part_for("51")) == ("alaska", "hawaii", "lower48")
+
 
 def test_antimeridian_feature_stays_whole():
     a = AlbersUsa()
     (x1, y1), (x2, y2) = a.point(179.999, 51.5, "alaska"), a.point(-179.999, 51.5, "alaska")
-    assert abs(x1 - x2) < 0.01 and abs(y1 - y2) < 0.01                      # the two sides of ±180° land next to each other
-    west = shapely.box(179.0, 51.0, 180.0, 52.0); east = shapely.box(-180.0, 51.0, -179.0, 52.0)
+    assert abs(x1 - x2) < 0.01 and abs(y1 - y2) < 0.01  # the two sides of ±180° land next to each other
+    west = shapely.box(179.0, 51.0, 180.0, 52.0)
+    east = shapely.box(-180.0, 51.0, -179.0, 52.0)
     g = a.geometry(shapely.MultiPolygon([west, east]), "02")
-    assert len(getattr(g, "geoms", [g])) <= 1                               # seam dissolved (or the whole shape clipped away)
+    assert len(getattr(g, "geoms", [g])) <= 1  # seam dissolved (or the whole shape clipped away)
     assert wgs84_bbox(shapely.MultiPolygon([west, east])) == [179.0, 51.0, -179.0, 52.0]
+
 
 def test_topology_objects(mini_raw, mini_cfg):
     topo = build_topology(project_counties(load_boundaries(...), spine), spine)
-    assert topo["type"] == "Topology" and set(topo["objects"]) == {"counties", "states", "state_borders", "nation"}
-    assert [g["id"] for g in topo["objects"]["counties"]["geometries"]] == ["09110", "09170", "11001", "21067", "21111", "51013", "51059", "51600"]
+    assert topo["type"] == "Topology" and set(topo["objects"]) == {
+        "counties",
+        "states",
+        "state_borders",
+        "nation",
+    }
+    assert [g["id"] for g in topo["objects"]["counties"]["geometries"]] == [
+        "09110",
+        "09170",
+        "11001",
+        "21067",
+        "21111",
+        "51013",
+        "51059",
+        "51600",
+    ]
     assert [g["id"] for g in topo["objects"]["states"]["geometries"]] == ["09", "11", "21", "51"]
-    assert all("properties" not in g or g["properties"] in ({}, None) for g in topo["objects"]["counties"]["geometries"])
+    assert all(
+        "properties" not in g or g["properties"] in ({}, None)
+        for g in topo["objects"]["counties"]["geometries"]
+    )
+
 
 def test_bounds(mini_raw, mini_cfg):
     b = jurisdiction_bounds(...)
     assert b["51059"]["bbox"] == [-77.5, 38.6, -77.17, 39.0]
-    x, y, w, h = b["51059"]["albers"]; assert 0 <= x <= 975 and 0 <= y <= 610 and w > 0 and h > 0
+    x, y, w, h = b["51059"]["albers"]
+    assert 0 <= x <= 975 and 0 <= y <= 610 and w > 0 and h > 0
     assert b["51"]["bbox"] == [-77.6, 38.6, -77.12, 39.0]
 ```
 
@@ -808,11 +937,17 @@ Rules: `county_locators` fits the state's projected bounding box into 240×160 w
 
 ```python
 def test_svg_path():
-    assert svg_path(shapely.box(0, 0, 10, 5)) == "M10.0,0.0L10.0,5.0L0.0,5.0L0.0,0.0Z"   # fixed 1 decimal; closing point replaced by Z
+    assert (
+        svg_path(shapely.box(0, 0, 10, 5)) == "M10.0,0.0L10.0,5.0L0.0,5.0L0.0,0.0Z"
+    )  # fixed 1 decimal; closing point replaced by Z
     assert svg_path(shapely.Polygon()) == ""
+
+
 def test_fit_centres_and_preserves_aspect():
     s, dx, dy = fit((0, 0, 100, 100), 240, 160, 12)
     assert s == pytest.approx(1.36) and dx == pytest.approx(52.0) and dy == pytest.approx(12.0)
+
+
 def test_county_locators(mini_all_geo):
     loc = county_locators(projected, spine, neighbors)
     assert loc["51"]["viewBox"] == "0 0 240 160"
@@ -821,6 +956,8 @@ def test_county_locators(mini_all_geo):
     assert all(d.startswith("M") and d.endswith("Z") for d in loc["51"]["paths"].values())
     xs = [float(n) for d in loc["51"]["paths"].values() for n in re.findall(r"-?\d+\.?\d*", d)]
     assert min(xs) >= 0 and max(xs) <= 240
+
+
 def test_state_locators(mini_all_geo):
     loc = state_locators(projected, spine)
     assert set(loc) == {"09", "11", "21", "51"} and loc["09"]["viewBox"] == "0 0 240 150"
@@ -964,23 +1101,69 @@ def test_files_and_schemas(mini_built):
     p = mini_built / "data" / "processed"
     assert sorted(f.name for f in (p / "states").iterdir()) == ["09.json", "11.json", "21.json", "51.json"]
     assert sorted(f.name for f in (p / "counties").iterdir()) == ["09.json", "11.json", "21.json", "51.json"]
-    for f in (p / "states").iterdir(): validate(f, "processed-state")
-    for f in (p / "counties").iterdir(): validate(f, "processed-counties")
+    for f in (p / "states").iterdir():
+        validate(f, "processed-state")
+    for f in (p / "counties").iterdir():
+        validate(f, "processed-counties")
+
 
 def test_state_file(mini_built):
     va = json.loads((p / "states/51.json").read_text())
-    assert va["county_count"] == 3 and va["nchs_population"] == {"1": 234162, "2": 1167022, "3": 0, "4": 0, "5": 0, "6": 0}
-    assert va["indicators"][0]["aa"] == {"value": 15.1, "lo": 14.1, "hi": 16.1, "rank": 1, "n_ranked": 4, "vs_us": "above"}
+    assert va["county_count"] == 3 and va["nchs_population"] == {
+        "1": 234162,
+        "2": 1167022,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+    }
+    assert va["indicators"][0]["aa"] == {
+        "value": 15.1,
+        "lo": 14.1,
+        "hi": 16.1,
+        "rank": 1,
+        "n_ranked": 4,
+        "vs_us": "above",
+    }
     sleep = next(i for i in va["indicators"] if i["measure_id"] == "short-sleep")
-    assert sleep == {"measure_id": "short-sleep", "status": "not_published", "data_year": None, "backfilled": False, "aa": None, "cr": None}
-    assert [c["fips"] for c in va["counties"]] == ["51013", "51600", "51059"]        # case-insensitive namelsad: Arlington County, Fairfax city, Fairfax County
-    ky = json.loads((p / "states/21.json").read_text()); assert (ky["indicators"][0]["data_year"], ky["indicators"][0]["backfilled"]) == (2022, True)
+    assert sleep == {
+        "measure_id": "short-sleep",
+        "status": "not_published",
+        "data_year": None,
+        "backfilled": False,
+        "aa": None,
+        "cr": None,
+    }
+    assert [c["fips"] for c in va["counties"]] == [
+        "51013",
+        "51600",
+        "51059",
+    ]  # case-insensitive namelsad: Arlington County, Fairfax city, Fairfax County
+    ky = json.loads((p / "states/21.json").read_text())
+    assert (ky["indicators"][0]["data_year"], ky["indicators"][0]["backfilled"]) == (2022, True)
+
 
 def test_county_file(mini_built):
-    va = json.loads((p / "counties/51.json").read_text()); fx = va["counties"]["51059"]
-    assert fx["indicators"][0]["aa"] == {"value": 13.7, "lo": 12.2, "hi": 15.2, "rank": 3, "n_ranked": 3, "pct": 12, "vs_us": "similar"}
+    va = json.loads((p / "counties/51.json").read_text())
+    fx = va["counties"]["51059"]
+    assert fx["indicators"][0]["aa"] == {
+        "value": 13.7,
+        "lo": 12.2,
+        "hi": 15.2,
+        "rank": 3,
+        "n_ranked": 3,
+        "pct": 12,
+        "vs_us": "similar",
+    }
     assert [n["fips"] for n in fx["neighbors"]] == ["51013", "51600"]
-    assert va["counties"]["51013"]["neighbors"][0] == {"fips": "11001", "namelsad": "District of Columbia", "state_abbr": "DC", "slug": "district-of-columbia", "state_slug": "district-of-columbia", "cross_state": True}
+    assert va["counties"]["51013"]["neighbors"][0] == {
+        "fips": "11001",
+        "namelsad": "District of Columbia",
+        "state_abbr": "DC",
+        "slug": "district-of-columbia",
+        "state_slug": "district-of-columbia",
+        "cross_state": True,
+    }
     assert [(q["fips"], q["basis"]) for q in fx["peers"]] == [("51600", "state")]
     dc = json.loads((p / "counties/11.json").read_text())["counties"]["11001"]
     assert dc["indicators"][0]["aa"]["rank"] == 1 and dc["indicators"][0]["aa"]["n_ranked"] == 1

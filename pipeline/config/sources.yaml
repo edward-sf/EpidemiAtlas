@@ -6,8 +6,15 @@ places:
   primary:  {label: "2025", dataset_id: swc5-untb, filename: places_primary.csv}
   backfill: {label: "2024", dataset_id: fu4u-a9bh, filename: places_backfill.csv}
   us_location_id: "59"
-  us_row_derivation: ""
-  us_row_derivation_url: ""
+  # CDC publishes no statement on how this row is produced (checked 2026-12-04: PLACES
+  # methodology, FAQ and measure-definition pages, and the dataset metadata). The project
+  # owner accepted it as the US benchmark on the evidence summarised below.
+  us_row_derivation: >-
+    CDC does not document how the PLACES United States row is produced. The dataset labels its
+    source as BRFSS, its values differ from a population-weighted average of the county model
+    estimates, and its confidence intervals have the width of a direct national survey estimate.
+    EpidemiAtlas therefore treats it as a direct national BRFSS estimate.
+  us_row_derivation_url: https://www.cdc.gov/places/methodology/index.html
 brfss:
   crude:        {dataset_id: dttw-5yxu, filename: brfss_crude.csv}
   age_adjusted: {dataset_id: d2rk-yvas, filename: brfss_age_adjusted.csv}
@@ -26,4 +33,12 @@ adjacency:
   label: "2023"
   url: https://www2.census.gov/geo/docs/reference/county_adjacency/county_adjacency2023.txt
   filename: county_adjacency2023.txt
-nchs: {label: "2023", url: "", filename: "", fips_column: "", code_column: ""}
+nchs:
+  label: "2023"
+  url: https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Datasets/OAE/urbanrural/NCHSUR2023_3156.csv
+  filename: NCHSUR2023_3156.csv
+  # The file gives state and county FIPS as two unpadded numbers; the spine loader joins them.
+  # It lists 3,156 areas: the 3,144 current ones plus 12 retired codes, which match nothing in the spine.
+  state_fips_column: STFIPS
+  county_fips_column: CTYFIPS
+  code_column: CODE2023

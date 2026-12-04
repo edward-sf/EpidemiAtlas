@@ -272,6 +272,8 @@ The following implementation details are intentionally left to the engineering p
 | Backfilled values included in ranks/quantiles | Author | 5.3 |
 | ~~Two US benchmarks by estimate family~~ — superseded: one US benchmark, the PLACES US row | Reviewer | 5.3 |
 | State rows with no BRFSS table are `not_published`, never approximated from counties | Partner (2026-12-04) | 5.3 |
+| PLACES US row accepted as the benchmark on evidence: CDC publishes no statement of its derivation; its values and CIs are consistent with a direct national BRFSS estimate and differ from a county aggregate. The provenance note says so plainly | Partner (2026-12-04) | 5.3 |
+| `coronary-heart-disease` state rows use the BRFSS "heart attack or CHD" question, which is what the PLACES measure matches (found by the Subsystem 1 source check) | Reviewer | 5.3 |
 | Tile pipeline, R2 and Worker tile handler move from Subsystem 1 to Subsystem 3 | Reviewer | 5.1 |
 | Ranks shown as "Xth highest of N"; comparison badge rule; no per-state pre-computed breaks | Reviewer | 5.3 |
 | Metrics file carries both adjustment modes' ranks and percentiles, plus a status code; fixed jurisdiction order | Reviewer | 5.4 |

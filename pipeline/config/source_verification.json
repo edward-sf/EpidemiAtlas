@@ -1,0 +1,487 @@
+{
+  "checked_on": "2026-12-04",
+  "failed": [],
+  "measures": {
+    "all-teeth-lost": {
+      "headline_year": 2022,
+      "median_abs_diff": 1.2,
+      "n_states_aa": 51,
+      "n_states_cr": 51,
+      "places_county_rows": 3144,
+      "places_measure_id": "TEETHLOST",
+      "places_us_row": true,
+      "places_years": [
+        2022
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "any-disability": {
+      "headline_year": 2023,
+      "places_county_rows": 2957,
+      "places_measure_id": "DISABILITY",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "reason": "BRFSS Prevalence & Trends publishes the six disability types but no combined figure.",
+      "verdict": "not_published"
+    },
+    "arthritis": {
+      "headline_year": 2023,
+      "median_abs_diff": 0.56,
+      "n_states_aa": 49,
+      "n_states_cr": 49,
+      "places_county_rows": 2957,
+      "places_measure_id": "ARTHRITIS",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "asthma": {
+      "headline_year": 2023,
+      "median_abs_diff": 0.29,
+      "n_states_aa": 49,
+      "n_states_cr": 49,
+      "places_county_rows": 2957,
+      "places_measure_id": "CASTHMA",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "binge-drinking": {
+      "headline_year": 2023,
+      "median_abs_diff": 0.82,
+      "n_states_aa": 49,
+      "n_states_cr": 49,
+      "places_county_rows": 2957,
+      "places_measure_id": "BINGE",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "bp-medication": {
+      "headline_year": 2023,
+      "places_county_rows": 2957,
+      "places_measure_id": "BPMED",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "reason": "BRFSS Prevalence & Trends publishes no state table for blood pressure medication use.",
+      "verdict": "not_published"
+    },
+    "cancer": {
+      "headline_year": 2023,
+      "median_abs_diff": 0.31,
+      "n_states_aa": 49,
+      "n_states_cr": 49,
+      "places_county_rows": 2957,
+      "places_measure_id": "CANCER",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "cholesterol-screening": {
+      "headline_year": 2023,
+      "median_abs_diff": 1.23,
+      "n_states_aa": 49,
+      "n_states_cr": 49,
+      "places_county_rows": 2957,
+      "places_measure_id": "CHOLSCREEN",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "cognitive-disability": {
+      "headline_year": 2023,
+      "median_abs_diff": 0.52,
+      "n_states_aa": 49,
+      "n_states_cr": 49,
+      "places_county_rows": 2957,
+      "places_measure_id": "COGNITION",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "colorectal-screening": {
+      "headline_year": 2022,
+      "median_abs_diff": 1.89,
+      "n_states_aa": 51,
+      "n_states_cr": 51,
+      "places_county_rows": 3144,
+      "places_measure_id": "COLON_SCREEN",
+      "places_us_row": true,
+      "places_years": [
+        2022
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "copd": {
+      "headline_year": 2023,
+      "median_abs_diff": 0.42,
+      "n_states_aa": 49,
+      "n_states_cr": 49,
+      "places_county_rows": 2957,
+      "places_measure_id": "COPD",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "coronary-heart-disease": {
+      "headline_year": 2023,
+      "median_abs_diff": 0.34,
+      "n_states_aa": 49,
+      "n_states_cr": 49,
+      "places_county_rows": 2957,
+      "places_measure_id": "CHD",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "dental-visit": {
+      "headline_year": 2022,
+      "median_abs_diff": 1.44,
+      "n_states_aa": 51,
+      "n_states_cr": 51,
+      "places_county_rows": 3144,
+      "places_measure_id": "DENTAL",
+      "places_us_row": true,
+      "places_years": [
+        2022
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "depression": {
+      "headline_year": 2023,
+      "median_abs_diff": 1.08,
+      "n_states_aa": 49,
+      "n_states_cr": 49,
+      "places_county_rows": 2957,
+      "places_measure_id": "DEPRESSION",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "diabetes": {
+      "headline_year": 2023,
+      "median_abs_diff": 0.39,
+      "n_states_aa": 49,
+      "n_states_cr": 49,
+      "places_county_rows": 2957,
+      "places_measure_id": "DIABETES",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "fair-poor-health": {
+      "headline_year": 2023,
+      "median_abs_diff": 0.56,
+      "n_states_aa": 49,
+      "n_states_cr": 49,
+      "places_county_rows": 2957,
+      "places_measure_id": "GHLTH",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "frequent-mental-distress": {
+      "headline_year": 2023,
+      "median_abs_diff": 0.82,
+      "n_states_aa": 49,
+      "n_states_cr": 49,
+      "places_county_rows": 2957,
+      "places_measure_id": "MHLTH",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "frequent-physical-distress": {
+      "headline_year": 2023,
+      "median_abs_diff": 0.49,
+      "n_states_aa": 49,
+      "n_states_cr": 49,
+      "places_county_rows": 2957,
+      "places_measure_id": "PHLTH",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "hearing-disability": {
+      "headline_year": 2023,
+      "median_abs_diff": 0.39,
+      "n_states_aa": 49,
+      "n_states_cr": 49,
+      "places_county_rows": 2957,
+      "places_measure_id": "HEARING",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "high-blood-pressure": {
+      "headline_year": 2023,
+      "median_abs_diff": 0.33,
+      "n_states_aa": 49,
+      "n_states_cr": 49,
+      "places_county_rows": 2957,
+      "places_measure_id": "BPHIGH",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "high-cholesterol": {
+      "headline_year": 2023,
+      "median_abs_diff": 1.0,
+      "n_states_aa": 49,
+      "n_states_cr": 49,
+      "places_county_rows": 2957,
+      "places_measure_id": "HIGHCHOL",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "independent-living-disability": {
+      "headline_year": 2023,
+      "median_abs_diff": 0.39,
+      "n_states_aa": 49,
+      "n_states_cr": 49,
+      "places_county_rows": 2957,
+      "places_measure_id": "INDEPLIVE",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "mammography": {
+      "headline_year": 2022,
+      "median_abs_diff": 1.12,
+      "n_states_aa": 51,
+      "n_states_cr": 51,
+      "places_county_rows": 3144,
+      "places_measure_id": "MAMMOUSE",
+      "places_us_row": true,
+      "places_years": [
+        2022
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "mobility-disability": {
+      "headline_year": 2023,
+      "median_abs_diff": 0.47,
+      "n_states_aa": 49,
+      "n_states_cr": 49,
+      "places_county_rows": 2957,
+      "places_measure_id": "MOBILITY",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "obesity": {
+      "headline_year": 2023,
+      "median_abs_diff": 0.56,
+      "n_states_aa": 49,
+      "n_states_cr": 49,
+      "places_county_rows": 2957,
+      "places_measure_id": "OBESITY",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "physical-inactivity": {
+      "headline_year": 2023,
+      "median_abs_diff": 0.6,
+      "n_states_aa": 49,
+      "n_states_cr": 49,
+      "places_county_rows": 2957,
+      "places_measure_id": "LPA",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "routine-checkup": {
+      "headline_year": 2023,
+      "median_abs_diff": 0.85,
+      "n_states_aa": 49,
+      "n_states_cr": 49,
+      "places_county_rows": 2957,
+      "places_measure_id": "CHECKUP",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "self-care-disability": {
+      "headline_year": 2023,
+      "median_abs_diff": 0.34,
+      "n_states_aa": 49,
+      "n_states_cr": 49,
+      "places_county_rows": 2957,
+      "places_measure_id": "SELFCARE",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "short-sleep": {
+      "headline_year": 2022,
+      "places_county_rows": 3144,
+      "places_measure_id": "SLEEP",
+      "places_us_row": true,
+      "places_years": [
+        2022
+      ],
+      "reason": "BRFSS Prevalence & Trends publishes no state table for short sleep duration.",
+      "verdict": "not_published"
+    },
+    "smoking": {
+      "headline_year": 2023,
+      "median_abs_diff": 1.17,
+      "n_states_aa": 49,
+      "n_states_cr": 49,
+      "places_county_rows": 2957,
+      "places_measure_id": "CSMOKING",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "stroke": {
+      "headline_year": 2023,
+      "median_abs_diff": 0.31,
+      "n_states_aa": 48,
+      "n_states_cr": 49,
+      "places_county_rows": 2957,
+      "places_measure_id": "STROKE",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "states_without_age_adjusted": [
+        "NV"
+      ],
+      "states_without_crude": [],
+      "verdict": "verified"
+    },
+    "vision-disability": {
+      "headline_year": 2023,
+      "median_abs_diff": 0.47,
+      "n_states_aa": 49,
+      "n_states_cr": 49,
+      "places_county_rows": 2957,
+      "places_measure_id": "VISION",
+      "places_us_row": true,
+      "places_years": [
+        2023
+      ],
+      "states_without_age_adjusted": [],
+      "states_without_crude": [],
+      "verdict": "verified"
+    }
+  },
+  "not_published_count": 3,
+  "places_primary": {
+    "dataset_id": "swc5-untb",
+    "filename": "places_primary.csv",
+    "label": "2025"
+  },
+  "thresholds": {
+    "max_median_abs_diff": 2.0,
+    "min_states_age_adjusted": 45,
+    "min_states_crude": 49
+  }
+}
