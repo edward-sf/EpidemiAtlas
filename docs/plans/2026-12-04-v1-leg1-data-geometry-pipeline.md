@@ -1461,7 +1461,7 @@ def test_full_names_are_unique_within_a_state(real):
 
 ### Task 20: Add a relative bar to the source verification
 
-**Issue:** #21
+**Status:** Done — issue #21
 
 **Files:**
 - Modify: `pipeline/verify.py`, `pipeline/config/source_verification.json` (rewritten by the live run)
@@ -1479,9 +1479,9 @@ def test_full_names_are_unique_within_a_state(real):
   ```
 - The report records `median_state_value` and `relative_diff` per measure, and `max_relative_diff` under `thresholds`.
 
-Why 0.15: on the 2026-12-04 run the 29 verified mappings had relative differences up to about 0.11, and the wrong angina-only heart disease mapping (2.31 points on a 4.0% measure) would be 0.58.
+Why 0.15: on the 2026-12-04 run the 29 verified mappings had relative differences up to 0.10 (All Teeth Lost), and the wrong angina-only heart disease mapping (2.31 points on a 4.0% measure) would be 0.58.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_agreement_reports_the_relative_difference():
@@ -1497,11 +1497,11 @@ def test_verdict_needs_both_bars():
 ```
   Update the existing `verdict` and `agreement` tests for the new signature and keys.
 
-- [ ] **Step 2: Run `uv run pytest tests/test_verify.py -q`** — expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run `uv run pytest -q`** — expected: PASS.
-- [ ] **Step 5: Run `uv run pipeline verify-sources` live** — expected: 29 verified, 3 not_published, 0 failed. If a mapping that passed before now fails, do not loosen the bar to make it pass: read the question and measure definitions as in Task 2, Step 5, and **stop and report to the Partner** if it cannot be resolved.
-- [ ] **Step 6: Commit** — `feat: add a relative bar to the source verification`.
+- [x] **Step 2: Run `uv run pytest tests/test_verify.py -q`** — expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run `uv run pytest -q`** — expected: PASS.
+- [x] **Step 5: Run `uv run pipeline verify-sources` live** — expected: 29 verified, 3 not_published, 0 failed. If a mapping that passed before now fails, do not loosen the bar to make it pass: read the question and measure definitions as in Task 2, Step 5, and **stop and report to the Partner** if it cannot be resolved.
+- [x] **Step 6: Commit** — `feat: add a relative bar to the source verification`.
 
 ---
 

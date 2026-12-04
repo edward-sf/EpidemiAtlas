@@ -5,6 +5,7 @@
     "all-teeth-lost": {
       "headline_year": 2022,
       "median_abs_diff": 1.2,
+      "median_state_value": 11.8,
       "n_states_aa": 51,
       "n_states_cr": 51,
       "places_county_rows": 3144,
@@ -13,6 +14,7 @@
       "places_years": [
         2022
       ],
+      "relative_diff": 0.102,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -31,6 +33,7 @@
     "arthritis": {
       "headline_year": 2023,
       "median_abs_diff": 0.56,
+      "median_state_value": 26.3,
       "n_states_aa": 49,
       "n_states_cr": 49,
       "places_county_rows": 2957,
@@ -39,6 +42,7 @@
       "places_years": [
         2023
       ],
+      "relative_diff": 0.021,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -46,6 +50,7 @@
     "asthma": {
       "headline_year": 2023,
       "median_abs_diff": 0.29,
+      "median_state_value": 10.3,
       "n_states_aa": 49,
       "n_states_cr": 49,
       "places_county_rows": 2957,
@@ -54,6 +59,7 @@
       "places_years": [
         2023
       ],
+      "relative_diff": 0.028,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -61,6 +67,7 @@
     "binge-drinking": {
       "headline_year": 2023,
       "median_abs_diff": 0.82,
+      "median_state_value": 15.2,
       "n_states_aa": 49,
       "n_states_cr": 49,
       "places_county_rows": 2957,
@@ -69,6 +76,7 @@
       "places_years": [
         2023
       ],
+      "relative_diff": 0.054,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -87,6 +95,7 @@
     "cancer": {
       "headline_year": 2023,
       "median_abs_diff": 0.31,
+      "median_state_value": 8.4,
       "n_states_aa": 49,
       "n_states_cr": 49,
       "places_county_rows": 2957,
@@ -95,6 +104,7 @@
       "places_years": [
         2023
       ],
+      "relative_diff": 0.037,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -102,6 +112,7 @@
     "cholesterol-screening": {
       "headline_year": 2023,
       "median_abs_diff": 1.23,
+      "median_state_value": 87.0,
       "n_states_aa": 49,
       "n_states_cr": 49,
       "places_county_rows": 2957,
@@ -110,6 +121,7 @@
       "places_years": [
         2023
       ],
+      "relative_diff": 0.014,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -117,6 +129,7 @@
     "cognitive-disability": {
       "headline_year": 2023,
       "median_abs_diff": 0.52,
+      "median_state_value": 13.7,
       "n_states_aa": 49,
       "n_states_cr": 49,
       "places_county_rows": 2957,
@@ -125,6 +138,7 @@
       "places_years": [
         2023
       ],
+      "relative_diff": 0.038,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -132,6 +146,7 @@
     "colorectal-screening": {
       "headline_year": 2022,
       "median_abs_diff": 1.89,
+      "median_state_value": 66.9,
       "n_states_aa": 51,
       "n_states_cr": 51,
       "places_county_rows": 3144,
@@ -140,6 +155,7 @@
       "places_years": [
         2022
       ],
+      "relative_diff": 0.028,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -147,6 +163,7 @@
     "copd": {
       "headline_year": 2023,
       "median_abs_diff": 0.42,
+      "median_state_value": 6.4,
       "n_states_aa": 49,
       "n_states_cr": 49,
       "places_county_rows": 2957,
@@ -155,6 +172,7 @@
       "places_years": [
         2023
       ],
+      "relative_diff": 0.066,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -162,6 +180,7 @@
     "coronary-heart-disease": {
       "headline_year": 2023,
       "median_abs_diff": 0.34,
+      "median_state_value": 6.3,
       "n_states_aa": 49,
       "n_states_cr": 49,
       "places_county_rows": 2957,
@@ -170,6 +189,7 @@
       "places_years": [
         2023
       ],
+      "relative_diff": 0.054,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -177,6 +197,7 @@
     "dental-visit": {
       "headline_year": 2022,
       "median_abs_diff": 1.44,
+      "median_state_value": 65.8,
       "n_states_aa": 51,
       "n_states_cr": 51,
       "places_county_rows": 3144,
@@ -185,6 +206,7 @@
       "places_years": [
         2022
       ],
+      "relative_diff": 0.022,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -192,6 +214,7 @@
     "depression": {
       "headline_year": 2023,
       "median_abs_diff": 1.08,
+      "median_state_value": 22.0,
       "n_states_aa": 49,
       "n_states_cr": 49,
       "places_county_rows": 2957,
@@ -200,6 +223,7 @@
       "places_years": [
         2023
       ],
+      "relative_diff": 0.049,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -207,6 +231,7 @@
     "diabetes": {
       "headline_year": 2023,
       "median_abs_diff": 0.39,
+      "median_state_value": 11.5,
       "n_states_aa": 49,
       "n_states_cr": 49,
       "places_county_rows": 2957,
@@ -215,6 +240,7 @@
       "places_years": [
         2023
       ],
+      "relative_diff": 0.034,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -222,6 +248,7 @@
     "fair-poor-health": {
       "headline_year": 2023,
       "median_abs_diff": 0.56,
+      "median_state_value": 18.2,
       "n_states_aa": 49,
       "n_states_cr": 49,
       "places_county_rows": 2957,
@@ -230,6 +257,7 @@
       "places_years": [
         2023
       ],
+      "relative_diff": 0.031,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -237,6 +265,7 @@
     "frequent-mental-distress": {
       "headline_year": 2023,
       "median_abs_diff": 0.82,
+      "median_state_value": 15.4,
       "n_states_aa": 49,
       "n_states_cr": 49,
       "places_county_rows": 2957,
@@ -245,6 +274,7 @@
       "places_years": [
         2023
       ],
+      "relative_diff": 0.053,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -252,6 +282,7 @@
     "frequent-physical-distress": {
       "headline_year": 2023,
       "median_abs_diff": 0.49,
+      "median_state_value": 12.6,
       "n_states_aa": 49,
       "n_states_cr": 49,
       "places_county_rows": 2957,
@@ -260,6 +291,7 @@
       "places_years": [
         2023
       ],
+      "relative_diff": 0.039,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -267,6 +299,7 @@
     "hearing-disability": {
       "headline_year": 2023,
       "median_abs_diff": 0.39,
+      "median_state_value": 7.4,
       "n_states_aa": 49,
       "n_states_cr": 49,
       "places_county_rows": 2957,
@@ -275,6 +308,7 @@
       "places_years": [
         2023
       ],
+      "relative_diff": 0.053,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -282,6 +316,7 @@
     "high-blood-pressure": {
       "headline_year": 2023,
       "median_abs_diff": 0.33,
+      "median_state_value": 34.0,
       "n_states_aa": 49,
       "n_states_cr": 49,
       "places_county_rows": 2957,
@@ -290,6 +325,7 @@
       "places_years": [
         2023
       ],
+      "relative_diff": 0.01,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -297,6 +333,7 @@
     "high-cholesterol": {
       "headline_year": 2023,
       "median_abs_diff": 1.0,
+      "median_state_value": 36.9,
       "n_states_aa": 49,
       "n_states_cr": 49,
       "places_county_rows": 2957,
@@ -305,6 +342,7 @@
       "places_years": [
         2023
       ],
+      "relative_diff": 0.027,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -312,6 +350,7 @@
     "independent-living-disability": {
       "headline_year": 2023,
       "median_abs_diff": 0.39,
+      "median_state_value": 7.8,
       "n_states_aa": 49,
       "n_states_cr": 49,
       "places_county_rows": 2957,
@@ -320,6 +359,7 @@
       "places_years": [
         2023
       ],
+      "relative_diff": 0.05,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -327,6 +367,7 @@
     "mammography": {
       "headline_year": 2022,
       "median_abs_diff": 1.12,
+      "median_state_value": 76.3,
       "n_states_aa": 51,
       "n_states_cr": 51,
       "places_county_rows": 3144,
@@ -335,6 +376,7 @@
       "places_years": [
         2022
       ],
+      "relative_diff": 0.015,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -342,6 +384,7 @@
     "mobility-disability": {
       "headline_year": 2023,
       "median_abs_diff": 0.47,
+      "median_state_value": 13.2,
       "n_states_aa": 49,
       "n_states_cr": 49,
       "places_county_rows": 2957,
@@ -350,6 +393,7 @@
       "places_years": [
         2023
       ],
+      "relative_diff": 0.036,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -357,6 +401,7 @@
     "obesity": {
       "headline_year": 2023,
       "median_abs_diff": 0.56,
+      "median_state_value": 34.3,
       "n_states_aa": 49,
       "n_states_cr": 49,
       "places_county_rows": 2957,
@@ -365,6 +410,7 @@
       "places_years": [
         2023
       ],
+      "relative_diff": 0.016,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -372,6 +418,7 @@
     "physical-inactivity": {
       "headline_year": 2023,
       "median_abs_diff": 0.6,
+      "median_state_value": 24.2,
       "n_states_aa": 49,
       "n_states_cr": 49,
       "places_county_rows": 2957,
@@ -380,6 +427,7 @@
       "places_years": [
         2023
       ],
+      "relative_diff": 0.025,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -387,6 +435,7 @@
     "routine-checkup": {
       "headline_year": 2023,
       "median_abs_diff": 0.85,
+      "median_state_value": 78.2,
       "n_states_aa": 49,
       "n_states_cr": 49,
       "places_county_rows": 2957,
@@ -395,6 +444,7 @@
       "places_years": [
         2023
       ],
+      "relative_diff": 0.011,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -402,6 +452,7 @@
     "self-care-disability": {
       "headline_year": 2023,
       "median_abs_diff": 0.34,
+      "median_state_value": 3.6,
       "n_states_aa": 49,
       "n_states_cr": 49,
       "places_county_rows": 2957,
@@ -410,6 +461,7 @@
       "places_years": [
         2023
       ],
+      "relative_diff": 0.094,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -428,6 +480,7 @@
     "smoking": {
       "headline_year": 2023,
       "median_abs_diff": 1.17,
+      "median_state_value": 12.1,
       "n_states_aa": 49,
       "n_states_cr": 49,
       "places_county_rows": 2957,
@@ -436,6 +489,7 @@
       "places_years": [
         2023
       ],
+      "relative_diff": 0.097,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -443,6 +497,7 @@
     "stroke": {
       "headline_year": 2023,
       "median_abs_diff": 0.31,
+      "median_state_value": 3.3,
       "n_states_aa": 48,
       "n_states_cr": 49,
       "places_county_rows": 2957,
@@ -451,6 +506,7 @@
       "places_years": [
         2023
       ],
+      "relative_diff": 0.094,
       "states_without_age_adjusted": [
         "NV"
       ],
@@ -460,6 +516,7 @@
     "vision-disability": {
       "headline_year": 2023,
       "median_abs_diff": 0.47,
+      "median_state_value": 4.9,
       "n_states_aa": 49,
       "n_states_cr": 49,
       "places_county_rows": 2957,
@@ -468,6 +525,7 @@
       "places_years": [
         2023
       ],
+      "relative_diff": 0.096,
       "states_without_age_adjusted": [],
       "states_without_crude": [],
       "verdict": "verified"
@@ -481,6 +539,7 @@
   },
   "thresholds": {
     "max_median_abs_diff": 2.0,
+    "max_relative_diff": 0.15,
     "min_states_age_adjusted": 45,
     "min_states_crude": 49
   }

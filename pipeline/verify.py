@@ -14,6 +14,9 @@ from pipeline.config import Config, Measure
 MIN_STATES = 49  # crude: 51 less the two states that can miss a survey year
 MIN_STATES_AA = 45  # age-adjusted: CDC also withholds single states with thin samples
 MAX_MEDIAN_ABS_DIFF = 2.0  # percentage points
+# ... and relative to the measure's typical state value, so that 2 points on a 4% measure
+# cannot pass. Verified mappings sit at or below about 0.11; a wrong one was 0.58.
+MAX_RELATIVE_DIFF = 0.15
 PAGE = 50000
 
 
@@ -39,19 +42,29 @@ def weighted_state_means(rows: list[dict]) -> dict[str, float]:
 
 
 def agreement(brfss_by_state: dict[str, float], county_mean_by_state: dict[str, float]) -> dict:
-    """Median absolute gap between the two figures over the states both have."""
+    """How far apart the two figures are over the states both have: in points, and relative to the measure."""
     common = sorted(set(brfss_by_state) & set(county_mean_by_state))
     if not common:
-        return {"n_states": 0, "median_abs_diff": None}
-    gaps = [abs(brfss_by_state[s] - county_mean_by_state[s]) for s in common]
-    return {"n_states": len(common), "median_abs_diff": round(statistics.median(gaps), 2)}
+        return {"n_states": 0, "median_abs_diff": None, "median_state_value": None, "relative_diff": None}
+    gap = round(statistics.median(abs(brfss_by_state[s] - county_mean_by_state[s]) for s in common), 2)
+    typical = round(statistics.median(brfss_by_state[s] for s in common), 2)
+    return {
+        "n_states": len(common),
+        "median_abs_diff": gap,
+        "median_state_value": typical,
+        "relative_diff": round(gap / typical, 3) if typical > 0 else None,
+    }
 
 
-def verdict(n_states_cr: int, n_states_aa: int, median_abs_diff: float | None) -> str:
-    if median_abs_diff is None:
+def verdict(
+    n_states_cr: int, n_states_aa: int, median_abs_diff: float | None, relative_diff: float | None
+) -> str:
+    """ "verified" needs enough states and a gap that is small both in points and for the measure's size."""
+    if median_abs_diff is None or relative_diff is None:
         return "failed"
     enough = n_states_cr >= MIN_STATES and n_states_aa >= MIN_STATES_AA
-    return "verified" if enough and median_abs_diff <= MAX_MEDIAN_ABS_DIFF else "failed"
+    close = median_abs_diff <= MAX_MEDIAN_ABS_DIFF and relative_diff <= MAX_RELATIVE_DIFF
+    return "verified" if enough and close else "failed"
 
 
 def _get(client: httpx.Client, base: str, dataset_id: str, select: str, where: str) -> list[dict]:
@@ -125,7 +138,9 @@ def check_measure(client: httpx.Client, cfg: Config, measure: Measure) -> dict:
         states_without_crude=sorted(states - set(crude)),
         states_without_age_adjusted=sorted(states - set(adjusted)),
         median_abs_diff=gap["median_abs_diff"],
-        verdict=verdict(len(crude), len(adjusted), gap["median_abs_diff"]),
+        median_state_value=gap["median_state_value"],
+        relative_diff=gap["relative_diff"],
+        verdict=verdict(len(crude), len(adjusted), gap["median_abs_diff"], gap["relative_diff"]),
     )
     return result
 
@@ -146,6 +161,7 @@ def run(cfg: Config, checked_on: str, client: httpx.Client | None = None) -> dic
             "min_states_crude": MIN_STATES,
             "min_states_age_adjusted": MIN_STATES_AA,
             "max_median_abs_diff": MAX_MEDIAN_ABS_DIFF,
+            "max_relative_diff": MAX_RELATIVE_DIFF,
         },
         "not_published_count": sum(1 for m in measures.values() if m["verdict"] == "not_published"),
         "failed": sorted(k for k, m in measures.items() if m["verdict"] == "failed"),

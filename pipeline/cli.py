@@ -19,7 +19,7 @@ def _verify_sources(args: argparse.Namespace) -> int:
     for measure_id, result in report["measures"].items():
         detail = (
             f"cr={result.get('n_states_cr')} aa={result.get('n_states_aa')} "
-            f"median_abs_diff={result.get('median_abs_diff')}"
+            f"median_abs_diff={result.get('median_abs_diff')} relative={result.get('relative_diff')}"
             if result["verdict"] != "not_published"
             else result["reason"]
         )
