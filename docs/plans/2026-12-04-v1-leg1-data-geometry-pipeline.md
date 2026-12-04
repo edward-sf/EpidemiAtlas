@@ -1295,6 +1295,232 @@ def test_us_row_derivation_recorded(real): assert real.catalog["provenance"]["pl
 
 ---
 
+## Follow-up Tasks (from the whole-branch review)
+
+The whole-branch review of pull request #16 left nine minor findings. They were triaged on 2026-12-04 by one question: does it need fixing before the next leg starts building on this one? Six do, because they concern the pipeline's own guarantees or the file contract the next legs read, and are Tasks 16–21 below. The rest wait for the plan they belong to:
+
+| Finding | Belongs in | Issue |
+| :--- | :--- | :--- |
+| The runtime row has no within-state count for "Xth highest of N" | Leg 3 (Explorer design) | #23 |
+| 15 counties have outlines that touch themselves after simplification | Leg 3 (Explorer hit-testing) | #24 |
+| Download checksums are recorded but never read back | Leg 2 (deploy workflow) | #25 |
+| Real-data tests hard-code facts about the 2025 release | The plan for adopting the next CDC release | #26 |
+
+Each task below follows the same rules as Tasks 1–15: test first, watch it fail, then implement.
+
+---
+
+### Task 16: Name the county and measure on malformed upstream numbers
+
+**Issue:** #17
+
+**Files:**
+- Modify: `pipeline/places.py`, `pipeline/brfss.py`
+- Test: `tests/test_places.py`, `tests/test_brfss.py`
+
+**Interfaces:**
+- Produces: `pipeline.places.parse_number(text: str | None, where: str, column: str) -> float | None` and `parse_year(text: str | None, where: str) -> int`, both raising `DataIntegrityError(f"{where}: ...")`. `brfss.py` uses the same two functions. `to_number` is removed.
+
+Rules: a blank number is `None`; anything else that is not a number raises. A year that is blank or not a whole number raises. A confidence limit below 0 or above 100 raises, like a value outside that range already does. `where` names the file, the location and the measure, as existing errors do.
+
+- [ ] **Step 1: Write the failing tests**
+
+```python
+# tests/test_places.py — each copies mini_raw, edits the 51059 / DIABETES / age-adjusted line of places_primary.csv
+def test_non_numeric_value_names_the_county():        # data_value "13.7" -> "n/a"      => DataIntegrityError with "51059", "DIABETES", "n/a"
+def test_blank_year_names_the_county():               # year "2023" -> ""               => DataIntegrityError with "51059" and "year"
+def test_confidence_limit_below_zero_fails():         # low_confidence_limit "12.2" -> "-1.0" => DataIntegrityError with "51059"
+def test_confidence_limit_above_hundred_fails():      # high_confidence_limit "15.2" -> "101.0" => DataIntegrityError with "51059"
+# tests/test_brfss.py
+def test_non_numeric_value_names_the_state():         # VA diabetes crude data_value "16.1" -> "*" => DataIntegrityError with "VA"
+```
+
+- [ ] **Step 2: Run `uv run pytest tests/test_places.py tests/test_brfss.py -q`** — expected: the five new tests FAIL (four with `ValueError` or no error).
+- [ ] **Step 3: Implement the two parsing functions and use them in both loaders.**
+- [ ] **Step 4: Run `uv run pytest -q`** — expected: PASS.
+- [ ] **Step 5: Commit** — `fix: name the county and measure on malformed upstream numbers`.
+
+---
+
+### Task 17: Tighten the real-data and antimeridian tests
+
+**Issue:** #18
+
+**Files:**
+- Modify: `tests/test_real_invariants.py`, `tests/test_albers_usa.py`
+
+No pipeline code changes. Each new assertion must be shown to bite: before relying on it, break the thing it guards in a scratch copy (or reason from a value that would fail) and confirm the test fails.
+
+- [ ] **Step 1: Strengthen `tests/test_albers_usa.py::test_antimeridian_feature_stays_whole`** — replace the "at most one part" check with `assert not g.is_empty and g.geom_type == "Polygon"`.
+- [ ] **Step 2: In `tests/test_real_invariants.py`:**
+  - `test_kentucky_pennsylvania_backfill`: for each later-year measure, all 187 counties share one `yr_offset`, it is `-1` or `-2`, and exactly four measures (the ones BRFSS asks in odd years only) have `-2`.
+  - `test_ranks_only_on_ok_rows`: check `cr_rank` (row index 9 against values at index 3) exactly as `aa_rank` is checked.
+  - new `test_percentiles_follow_the_formula`: for every measure and both modes, recompute each county's percentile as `min(100 * (number of strictly lower values) // N, 99)` with `bisect` on the sorted values, independent of `pipeline.stats`, and compare with the file.
+  - new `test_aleutians_west_has_no_seam`: load `02016` from the real boundary file, project it with `AlbersUsa`, and assert no two of its polygons share a boundary of positive length.
+- [ ] **Step 3: Run `uv run pytest -q` and `uv run pytest -m real -q`** — expected: PASS.
+- [ ] **Step 4: Commit** — `test: tighten real-data and antimeridian checks`.
+
+---
+
+### Task 18: Document the data contract in the schemas
+
+**Issue:** #19
+
+**Files:**
+- Modify: all seven `schemas/*.schema.json`, `pipeline/emit_public.py`
+- Test: `tests/test_schemas.py` (new), `tests/test_emit_public.py`
+
+**Interfaces:**
+- Produces: `search-index.json` gains `"columns": ["fips", "name", "namelsad", "state_abbr", "slug", "pop", "nchs"]`, fixed by `const` in its schema, between `build_id` and `places`. `pipeline.emit_public.SEARCH_COLUMNS` holds the list.
+
+Rules: every schema has a top-level `description`, and every property directly under its top-level `properties` has one. Three behaviours must be stated in the description of the field they affect: (1) in `metrics` rows and in processed indicators, a row with status `ok` may have one adjustment mode null, because CDC sometimes withholds one mode; (2) in `jurisdictions`, a `bbox` has west greater than east when the area crosses the antimeridian (Alaska and Aleutians West), and `albers` x can be negative for Alaska; (3) in `metrics`, the meaning of each column, of the three status codes, and that a county's within-state rank count is the number of rows with a value in that state.
+
+- [ ] **Step 1: Write the failing tests**
+
+```python
+# tests/test_schemas.py
+SCHEMAS = sorted(Path("schemas").glob("*.schema.json"))
+def test_there_are_seven_schemas(): assert len(SCHEMAS) == 7
+@pytest.mark.parametrize("path", SCHEMAS, ids=lambda p: p.stem)
+def test_schema_and_its_top_level_properties_are_described(path):
+    schema = json.loads(path.read_text())
+    assert len(schema.get("description", "")) > 40
+    undocumented = [name for name, prop in schema["properties"].items() if not prop.get("description")]
+    assert undocumented == []
+def test_contract_surprises_are_written_down():
+    text = lambda name: Path(f"schemas/{name}.schema.json").read_text()
+    assert "antimeridian" in text("jurisdictions") and "negative" in text("jurisdictions")
+    assert "withholds" in text("metrics") and "withholds" in text("processed-counties") and "withholds" in text("processed-state")
+# tests/test_emit_public.py
+def test_search_index_names_its_columns(data_dir):
+    s = load(data_dir / "search-index.json")
+    assert s["columns"] == ["fips", "name", "namelsad", "state_abbr", "slug", "pop", "nchs"]
+    assert all(len(place) == len(s["columns"]) for place in s["places"])
+```
+
+- [ ] **Step 2: Run `uv run pytest tests/test_schemas.py tests/test_emit_public.py -q`** — expected: FAIL.
+- [ ] **Step 3: Add the descriptions and the `columns` list; regenerate `fixtures/mini`; update spec Section 5.4 B's `search-index.json` entry.**
+- [ ] **Step 4: Run `uv run pytest -q`** — expected: PASS.
+- [ ] **Step 5: Commit** — `docs: describe the data contract in the schemas`.
+
+---
+
+### Task 19: Give jurisdictions.json the full county name
+
+**Issue:** #20
+
+**Files:**
+- Modify: `pipeline/emit_public.py`, `schemas/jurisdictions.schema.json`
+- Test: `tests/test_emit_public.py`, `tests/test_real_invariants.py`
+
+**Interfaces:**
+- Produces: `JURISDICTION_COLUMNS = ["fips", "level", "name", "namelsad", "state_abbr", "slug", "state_slug", "pop", "nchs", "census_region", "bbox", "albers"]` (12 columns; `namelsad` added after `name`). For a state row `namelsad` equals `name`.
+
+- [ ] **Step 1: Write the failing tests**
+
+```python
+# tests/test_emit_public.py
+def test_jurisdictions_carry_the_full_name(data_dir):
+    j = load(data_dir / "geo/jurisdictions.json")
+    assert j["columns"][2:4] == ["name", "namelsad"]
+    by_fips = {r[0]: dict(zip(j["columns"], r, strict=True)) for r in j["rows"]}
+    assert (by_fips["51059"]["name"], by_fips["51059"]["namelsad"]) == ("Fairfax", "Fairfax County")
+    assert (by_fips["51600"]["name"], by_fips["51600"]["namelsad"]) == ("Fairfax", "Fairfax city")
+    assert by_fips["11"]["namelsad"] == "District of Columbia"
+# tests/test_real_invariants.py
+def test_full_names_are_unique_within_a_state(real):
+    seen = set()
+    for p in real.places:
+        if p["level"] == "county":
+            key = (p["fips"][:2], p["namelsad"]); assert key not in seen, key; seen.add(key)
+```
+
+- [ ] **Step 2: Run `uv run pytest tests/test_emit_public.py -q`** — expected: the new test FAILS.
+- [ ] **Step 3: Add the column and update the schema (12 items; describe the new column); regenerate `fixtures/mini`; update spec Section 5.4 B's `jurisdictions.json` field list.**
+- [ ] **Step 4: Run `uv run pytest -q`; rebuild the real data and run `uv run pytest -m real -q`** — expected: PASS, with `public/data/` still under 2 MiB gzipped.
+- [ ] **Step 5: Commit** — `feat: add full county names to jurisdictions.json`.
+
+---
+
+### Task 20: Add a relative bar to the source verification
+
+**Issue:** #21
+
+**Files:**
+- Modify: `pipeline/verify.py`, `pipeline/config/source_verification.json` (rewritten by the live run)
+- Test: `tests/test_verify.py`
+
+**Interfaces:**
+- Produces:
+  ```python
+  MAX_RELATIVE_DIFF = 0.15
+  def agreement(brfss_by_state, county_mean_by_state) -> dict
+      # adds "median_state_value" (median of the BRFSS values over the common states, 2 dp) and
+      # "relative_diff" (median_abs_diff / median_state_value, 3 dp; None when there are no common states)
+  def verdict(n_states_cr: int, n_states_aa: int, median_abs_diff: float | None, relative_diff: float | None) -> str
+      # "verified" needs coverage, median_abs_diff <= 2.0 AND relative_diff <= 0.15
+  ```
+- The report records `median_state_value` and `relative_diff` per measure, and `max_relative_diff` under `thresholds`.
+
+Why 0.15: on the 2026-12-04 run the 29 verified mappings had relative differences up to about 0.11, and the wrong angina-only heart disease mapping (2.31 points on a 4.0% measure) would be 0.58.
+
+- [ ] **Step 1: Write the failing tests**
+
+```python
+def test_agreement_reports_the_relative_difference():
+    a = agreement({"OH": 4.0, "TX": 4.0, "CA": 4.0}, {"OH": 6.3, "TX": 6.3, "CA": 6.4})
+    assert a == {"n_states": 3, "median_abs_diff": 2.3, "median_state_value": 4.0, "relative_diff": 0.575}
+def test_verdict_needs_both_bars():
+    assert verdict(49, 49, 1.9, 0.03) == "verified"        # a common measure: 1.9 points on about 60%
+    assert verdict(49, 49, 1.9, 0.48) == "failed"          # the same gap on a 4% measure
+    assert verdict(49, 49, 0.3, 0.15) == "verified" and verdict(49, 49, 0.3, 0.151) == "failed"
+    assert verdict(49, 49, 2.1, 0.01) == "failed" and verdict(0, 0, None, None) == "failed"
+```
+  Update the existing `verdict` and `agreement` tests for the new signature and keys.
+
+- [ ] **Step 2: Run `uv run pytest tests/test_verify.py -q`** — expected: FAIL.
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run `uv run pytest -q`** — expected: PASS.
+- [ ] **Step 5: Run `uv run pipeline verify-sources` live** — expected: 29 verified, 3 not_published, 0 failed. If a mapping that passed before now fails, do not loosen the bar to make it pass: read the question and measure definitions as in Task 2, Step 5, and **stop and report to the Partner** if it cannot be resolved.
+- [ ] **Step 6: Commit** — `feat: add a relative bar to the source verification`.
+
+---
+
+### Task 21: Keep the previous output when a build fails
+
+**Issue:** #22
+
+**Files:**
+- Modify: `pipeline/build.py`
+- Test: `tests/test_build.py`
+
+**Interfaces:**
+- `run_build(raw_dir, out_dir, cfg) -> str` is unchanged for callers. Internally it writes everything under `out_dir/.pipeline-staging/`, validates every file there, then replaces `out_dir/public/data` and `out_dir/data/processed` with the staged folders and removes the staging folder. On any error the staging folder is removed and the two output folders are left exactly as they were.
+
+- [ ] **Step 1: Write the failing tests**
+
+```python
+def test_failed_build_keeps_previous_output(mini_raw, mini_cfg, tmp_path):
+    out = tmp_path / "out"; run_build(mini_raw, out, mini_cfg); before = tree(out)
+    raw = copy_raw(mini_raw, tmp_path)                       # then duplicate one PLACES line so the build fails late
+    edit_lines(raw / "places_primary.csv", lambda ln: [ln, ln] if ",51059," in ln and ",DIABETES," in ln else ln)
+    with pytest.raises(DataIntegrityError): run_build(raw, out, mini_cfg)
+    assert tree(out) == before and not (out / ".pipeline-staging").exists()
+def test_successful_build_leaves_no_staging_folder(mini_raw, mini_cfg, tmp_path):
+    run_build(mini_raw, tmp_path, mini_cfg); assert not (tmp_path / ".pipeline-staging").exists()
+def test_leftover_staging_folder_is_cleared(mini_raw, mini_cfg, tmp_path):
+    junk = tmp_path / ".pipeline-staging" / "public" / "data" / "junk.json"; junk.parent.mkdir(parents=True); junk.write_text("{}")
+    run_build(mini_raw, tmp_path, mini_cfg)
+    assert not (tmp_path / "public" / "data" / "junk.json").exists() and not (tmp_path / ".pipeline-staging").exists()
+```
+
+- [ ] **Step 2: Run `uv run pytest tests/test_build.py -q`** — expected: the first test FAILS (previous output was wiped).
+- [ ] **Step 3: Implement the staging folder.**
+- [ ] **Step 4: Run `uv run pytest -q`** — expected: PASS, including the existing stale-output and fixture tests.
+- [ ] **Step 5: Commit** — `fix: keep the previous output when a build fails`.
+
+---
+
 ## Done When
 
-Every Subsystem 1 bullet in spec Section 5.9 holds: the real build succeeds and repeats byte-identically (Task 15, Steps 2 and 4); all outputs and `fixtures/mini/` validate against `schemas/` (Tasks 12–14); the invariants and size budgets pass (Task 15, Step 3); and `wave1_measures.yaml` plus `source_verification.json` and `catalog.json` record the verified mappings and the US row derivation (Task 2).
+Tasks 16–21 are complete, and every Subsystem 1 bullet in spec Section 5.9 holds: the real build succeeds and repeats byte-identically (Task 15, Steps 2 and 4); all outputs and `fixtures/mini/` validate against `schemas/` (Tasks 12–14); the invariants and size budgets pass (Task 15, Step 3); and `wave1_measures.yaml` plus `source_verification.json` and `catalog.json` record the verified mappings and the US row derivation (Task 2).
