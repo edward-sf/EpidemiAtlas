@@ -123,22 +123,7 @@ const callouts = flagships.flatMap((m) => {
 </Base>
 
 <style>
-  /* Source order: head, rail, body (title first for reading and focus). Wide screens put the rail in a left column spanning both rows. */
-  .factbook { display: grid; grid-template-columns: 250px minmax(0, 1fr); grid-template-areas: "rail head" "rail body"; grid-template-rows: auto 1fr; column-gap: var(--space-6); }
-  .head { grid-area: head; }
   .head :global(.nchs) { margin-bottom: var(--space-2); } /* grid items do not collapse margins: keeps the 22px gap to the switch */
-  .rail { grid-area: rail; }
-  .body { grid-area: body; }
-  .rail { font-size: 16px; }
-  .rail h2 { font-size: 16px; margin-bottom: 6px; }
-  .rail ol { list-style: none; padding: 0; }
-  .rail li { padding: 3px 0; }
-  .rail :global(.locator) { margin: var(--space-4) 0 var(--space-3); border-top: 1px solid var(--border-subtle); padding-top: var(--space-3); }
-  .rail :global(.locator svg) { display: block; width: 100%; height: auto; }
-  .rail :global(figcaption) { font-size: 14px; font-style: italic; margin-top: 6px; }
-  .crumbs { font-size: 15px; }
-  .facts { list-style: none; padding: 0; display: flex; flex-wrap: wrap; column-gap: 0.4em; font-size: 18px; max-width: 68ch; }
-  .dc { margin-top: var(--space-3); }
   #counties { margin-top: var(--space-6); }
   #counties h2 { margin-bottom: var(--space-3); }
   .callouts { margin-bottom: var(--space-4); font-size: 16px; }
@@ -146,8 +131,4 @@ const callouts = flagships.flatMap((m) => {
   .callouts dt { font-weight: 700; }
   .callouts dt::after { content: "."; }
   .callouts dd { margin: 0; }
-  @media (max-width: 860px) {
-    .factbook { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "rail" "body"; grid-template-rows: auto; row-gap: var(--space-4); }
-    .rail :global(.locator) { max-width: 260px; }
-  }
 </style>

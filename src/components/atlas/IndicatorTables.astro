@@ -123,12 +123,13 @@ const MARK: Record<string, string> = { 'Above US': 'M1 8h8L5 1z', 'Below US': 'M
                             </span>
                           )}
                           {strip && <BenchmarkStrip {...strip} />}
+                          {strip && county && !strip.state && <span class="nostate">No state survey estimate published</span>}
                         </span>
                       ))}
                     </td>
                     <td>{views.map(({ adj, v }) => <span data-adj={adj} class="num">{v.rank}</span>)}</td>
-                    {county && <td>{views.map(({ adj, v }) => <span data-adj={adj} class="num">{v.percentile}</span>)}</td>}
-                    <td class="num">{yt && (yt.earlier ?? yt.year)}</td>
+                    {county && <td class="pos">{views.map(({ adj, v }) => <span data-adj={adj} class="num">{v.percentile}</span>)}</td>}
+                    <td class="num">{yt && <><span class="yr">{yt.year}</span>{yt.earlier && <span class="earlier">{yt.earlier}</span>}</>}</td>
                   </>
                 )}
                 <td class="map">

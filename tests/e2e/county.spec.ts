@@ -1,0 +1,110 @@
+import { test, expect } from '@playwright/test';
+import { expectNoA11yViolations } from './a11y';
+
+test('Fayette County, Kentucky: backfilled profile', async ({ page }) => {
+  expect((await page.goto('/atlas/kentucky/fayette-county'))?.status()).toBe(200);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fayette County, Kentucky');
+  await expect(page.getByText('FIPS 21067')).toBeVisible();
+  await expect(page.getByText('Medium metro')).toBeVisible();
+  const row = page.getByRole('row', { name: /Diagnosed Diabetes/ });
+  for (const t of ['9.8%', '95% CI 8.3–11.3', 'Below US', '2nd highest of 2', 'Higher than 0% of US counties', '2022 survey', 'Earlier survey year (2022)'])
+    await expect(row).toContainText(t);
+  await expect(row.getByRole('img')).toHaveAccessibleName(/County · CDC PLACES 9\.8%.*State · BRFSS 10\.1%.*US · CDC PLACES 14\.0%/);
+  await expect(row.getByRole('link', { name: 'Map Diagnosed Diabetes' })).toHaveAttribute('href', '/explore?metric=diabetes&state=KY&fips=21067');
+  await expect(page.getByText('Modeled Estimate · CDC PLACES').first()).toBeVisible();
+});
+
+test('title comes before the rail in reading and focus order', async ({ page }) => {
+  await page.goto('/atlas/kentucky/fayette-county');
+  await expect(page.getByRole('heading').first()).toHaveText('Fayette County, Kentucky');
+  const focusable = page.locator('main').locator('a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])');
+  await expect(focusable.first()).toHaveText('Atlas');
+});
+
+test('missing value is text, never a number', async ({ page }) => {
+  await page.goto('/atlas/connecticut/south-central-connecticut-planning-region');
+  const row = page.getByRole('row', { name: /Stroke/ });
+  // The measure is a row header, so cell 0 is the first figure cell.
+  await expect(row.getByRole('cell').nth(0)).toHaveText('No estimate published');
+  await expect(row.getByRole('img')).toHaveCount(0);
+  await expect(page.getByText('No comparable counties.')).toBeVisible();
+});
+
+test('state marker is omitted when the state row is not published', async ({ page }) => {
+  await page.goto('/atlas/virginia/arlington-county');
+  const row = page.getByRole('row', { name: /Short Sleep/ });
+  await expect(row).toContainText('No state survey estimate published');
+  await expect(row.getByRole('img')).not.toHaveAccessibleName(/State · BRFSS/);
+});
+
+test('locator links to bordering counties, including another state', async ({ page }) => {
+  await page.goto('/atlas/virginia/arlington-county');
+  const map = page.getByRole('group', { name: 'Map of Virginia counties with Arlington County highlighted' });
+  await expect(map.getByRole('link', { name: 'District of Columbia, DC (neighboring state)' }))
+    .toHaveAttribute('href', '/atlas/district-of-columbia/district-of-columbia');
+  await map.getByRole('link').first().focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/atlas\/.+\/.+/);
+});
+
+test('bordering and peer lists', async ({ page }) => {
+  await page.goto('/atlas/virginia/arlington-county');
+  const border = page.getByRole('region', { name: 'Bordering counties' });
+  await expect(border.getByRole('link', { name: 'District of Columbia, DC' })).toHaveAttribute('href', '/atlas/district-of-columbia/district-of-columbia');
+  await expect(border.getByRole('listitem').filter({ hasText: 'District of Columbia, DC' })).toContainText('Neighboring state');
+  await expect(border.getByRole('listitem').filter({ hasText: 'Fairfax County, VA' })).not.toContainText('Neighboring state');
+  const peers = page.getByRole('region', { name: 'Comparable urban–rural peers' });
+  await expect(peers).toContainText('From the same Census division, because fewer than three comparable counties exist in Virginia.');
+  await expect(peers).toContainText('678,972');
+  await page.goto('/atlas/virginia/fairfax-county');
+  const statePeers = page.getByRole('region', { name: 'Comparable urban–rural peers' });
+  await expect(statePeers.getByRole('link', { name: 'Fairfax city, VA' })).toHaveAttribute('href', '/atlas/virginia/fairfax-city');
+  await expect(statePeers.locator('.note')).toHaveCount(0);
+});
+
+test('DC county page', async ({ page }) => {
+  await page.goto('/atlas/district-of-columbia/district-of-columbia');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('District of Columbia (county equivalent)');
+  await expect(page.getByRole('row', { name: /Diagnosed Diabetes/ })).toContainText('1 of 1 (District)');
+  await expect(page.getByText('Large central metro counties nationwide.')).toBeVisible();
+  await expect(page.getByText('also has a state-level page')).toBeVisible();
+  await expect(page.getByText('The District of Columbia also has a state-level page. This page shows CDC PLACES modeled estimates; that page shows BRFSS survey estimates, so the figures can differ slightly.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open the state-level page' })).toHaveAttribute('href', '/atlas/district-of-columbia');
+});
+
+test('other counties carry no District note', async ({ page }) => {
+  await page.goto('/atlas/virginia/arlington-county');
+  await expect(page.getByText('also has a state-level page')).toHaveCount(0);
+});
+
+test('same-named places have separate pages', async ({ request }) => {
+  for (const p of ['/atlas/virginia/fairfax-county', '/atlas/virginia/fairfax-city']) expect((await request.get(p)).status()).toBe(200);
+});
+
+test('county citation names both releases when backfilled', async ({ page }) => {
+  await page.goto('/atlas/kentucky/fayette-county');
+  await expect(page.locator('#citation')).toContainText('County Data, fixture-a and fixture-b releases (BRFSS');
+});
+
+test('no map library is requested', async ({ page }) => {
+  const urls: string[] = [];
+  page.on('request', (r) => urls.push(r.url()));
+  await page.goto('/atlas/virginia/fairfax-city');
+  await page.waitForLoadState('networkidle');
+  expect(urls.filter((u) => /maplibre|pmtiles|react/i.test(u))).toEqual([]);
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`a11y ${colorScheme}: county pages`, async ({ browser }) => {
+    // axe needs a page from an explicit context, not browser.newPage().
+    const page = await (await browser.newContext({ colorScheme })).newPage();
+    for (const path of [
+      '/atlas/kentucky/fayette-county',
+      '/atlas/connecticut/south-central-connecticut-planning-region',
+      '/atlas/district-of-columbia/district-of-columbia',
+    ]) {
+      expect((await page.goto(path))?.status()).toBe(200);
+      await expectNoA11yViolations(page);
+    }
+  });
+}

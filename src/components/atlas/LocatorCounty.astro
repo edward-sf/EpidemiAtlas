@@ -1,0 +1,50 @@
+---
+import { loadStates } from '../../lib/data';
+import { countyUrl } from '../../lib/links';
+import type { CountiesFile, County } from '../../lib/types';
+
+interface Props {
+  locator: CountiesFile['locator'];
+  focus: County;
+}
+
+const { locator, focus } = Astro.props;
+const stateName = loadStates().find((s) => s.fips === focus.state_fips)!.name;
+const near = new Map(focus.neighbors.map((n) => [n.fips, n]));
+const inside = Object.entries(locator.paths).filter(([fips]) => fips !== focus.fips);
+// Only the focal county's cross-state neighbors are drawn from `outside`.
+const outside = focus.neighbors.filter((n) => n.cross_state && locator.outside[n.fips]);
+---
+
+<figure class="locator">
+  <svg viewBox={locator.viewBox} role="group" aria-label={`Map of ${stateName} counties with ${focus.namelsad} highlighted`}>
+    {inside.map(([fips, d]) => {
+      const n = near.get(fips);
+      return n ? (
+        <a href={countyUrl(n.state_slug, n.slug)}><title>{n.namelsad}</title><path class="near" d={d} /></a>
+      ) : (
+        <path d={d} />
+      );
+    })}
+    {outside.map((n) => (
+      <a href={countyUrl(n.state_slug, n.slug)}>
+        <title>{`${n.namelsad}, ${n.state_abbr} (neighboring state)`}</title>
+        <path class="outside" d={locator.outside[n.fips]} />
+      </a>
+    ))}
+    <path class="focus" d={locator.paths[focus.fips]} />
+  </svg>
+  <figcaption>Figure 1. {focus.namelsad} within {stateName}.</figcaption>
+</figure>
+
+<style>
+  svg { overflow: visible; }
+  path { fill: var(--bg-surface); stroke: var(--border-subtle); stroke-width: 0.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+  .near { fill: var(--bg-canvas); stroke: var(--text-primary); }
+  .outside { fill: none; stroke: var(--text-primary); stroke-dasharray: 3 2; }
+  .focus { fill: var(--accent-primary); stroke: var(--accent-primary); }
+  a:hover path { stroke-width: 2; }
+  /* SVG links take no reliable outline, so focus draws the ring on the shape itself. */
+  a:focus { outline: none; }
+  a:focus-visible path { stroke: var(--accent-primary); stroke-width: 3; stroke-dasharray: none; }
+</style>
