@@ -10,7 +10,7 @@ __pycache__/
 .Python
 build/
 develop-eggs/
-dist/
+/dist/
 downloads/
 eggs/
 .eggs/
@@ -232,7 +232,6 @@ public/data/
 
 # EpidemiAtlas site
 node_modules/
-dist/
 .astro/
 .wrangler/
 test-results/

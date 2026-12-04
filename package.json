@@ -1,23 +1,20 @@
 {
   "name": "epidemiatlas",
   "version": "0.2.0",
-  "directories": {
-    "doc": "docs",
-    "test": "tests"
-  },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
     "build:fixture": "DATA_ROOT=fixtures/mini astro build",
     "check": "astro check",
-    "test": "vitest run tests/unit --passWithNoTests",
-    "test:dist": "vitest run tests/dist --passWithNoTests",
+    "test": "vitest run tests/unit",
+    "test:dist": "vitest run tests/dist",
     "test:e2e": "playwright test"
   },
   "license": "GPL-3.0-only",
   "type": "module",
   "dependencies": {
     "@astrojs/check": "^0.9.12",
+    "@astrojs/sitemap": "^3.7.7",
     "astro": "^7.4.14",
     "topojson-client": "^3.1.0",
     "typescript": "^6.0.3"
