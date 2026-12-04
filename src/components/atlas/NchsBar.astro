@@ -1,0 +1,41 @@
+---
+import { NCHS_NAMES } from '../../lib/format';
+
+interface Props {
+  /** Population by NCHS class, keyed '1'..'6'. */
+  population: Record<string, number>;
+}
+
+const { population } = Astro.props;
+const total = Object.values(population).reduce((a, b) => a + b, 0);
+// Classes 1 (most urban) to 6 (most rural), shaded from full spot color down, so order reads without the legend.
+const classes = Object.entries(population)
+  .filter(([, p]) => p > 0)
+  .sort(([a], [b]) => Number(a) - Number(b))
+  .map(([k, p]) => ({ k, name: NCHS_NAMES[Number(k)], share: total ? (p / total) * 100 : 0 }));
+let at = 0;
+const segs = classes.map((c) => ({ ...c, x: (at += c.share) - c.share }));
+const shade = (k: string) => 1 - (Number(k) - 1) * 0.16;
+---
+
+<figure class="nchs">
+  <figcaption>Figure 2. Population by urban–rural class (NCHS).</figcaption>
+  <svg viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true">
+    {segs.map((s) => <rect x={s.x} width={s.share} height="6" style={`opacity:${shade(s.k)}`} />)}
+  </svg>
+  <ul>
+    {classes.map((c) => (
+      <li><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><rect width="10" height="10" style={`opacity:${shade(c.k)}`} /></svg>{c.name} <span class="num">{c.share.toFixed(1)}%</span></li>
+    ))}
+  </ul>
+</figure>
+
+<style>
+  .nchs { margin: var(--space-3) 0 var(--space-4); max-width: 640px; }
+  figcaption { font-size: 15px; font-style: italic; margin-bottom: var(--space-1); }
+  svg { display: block; width: 100%; height: 12px; }
+  rect { fill: var(--accent-primary); stroke: var(--bg-canvas); stroke-width: 0.4; vector-effect: non-scaling-stroke; }
+  ul { list-style: none; padding: 0; margin-top: var(--space-2); display: flex; flex-wrap: wrap; column-gap: var(--space-4); row-gap: var(--space-1); font-size: 15px; }
+  li { display: flex; align-items: baseline; gap: 6px; }
+  li svg { width: 10px; height: 10px; align-self: center; }
+</style>

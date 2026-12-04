@@ -30,3 +30,11 @@ test('state citation', () => {
 test('placeholder', () => {
   expect(ACCESS_PLACEHOLDER).toBe('[date copied]');
 });
+
+test('no ok rows: the BRFSS year parenthetical is omitted', () => {
+  const rows = loadStates()[3].indicators.map((r) => ({ ...r, status: 'missing' as const }));
+  expect(citation({ kind: 'state', catalog, rows, title: 'Virginia', url: 'https://x.test/v' }))
+    .toBe(`Centers for Disease Control and Prevention. BRFSS Prevalence & Trends Data. ${tail('Virginia', 'https://x.test/v')}`);
+  expect(citation({ kind: 'county', catalog, rows, title: 'X County, Virginia', url: 'https://x.test/c' }))
+    .toBe(`Centers for Disease Control and Prevention. PLACES: Local Data for Better Health, County Data, fixture-a release. ${tail('X County, Virginia', 'https://x.test/c')}`);
+});

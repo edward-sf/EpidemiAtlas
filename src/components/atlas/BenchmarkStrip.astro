@@ -1,0 +1,38 @@
+---
+import { ESTIMATE_LABEL, stripX } from '../../lib/indicators';
+import { ci, pct } from '../../lib/format';
+
+interface Props {
+  domain: [number, number];
+  focus: { label: string; value: number; lo: number; hi: number };
+  state?: { value: number };
+  us: { value: number };
+}
+
+const { domain, focus, state, us } = Astro.props;
+const W = 132;
+const PAD = 6;
+const x = (v: number) => PAD + (stripX(v, domain) / 100) * (W - 2 * PAD);
+const STATE_LABEL = 'State · BRFSS';
+
+const label = [
+  `${focus.label} ${pct(focus.value)}${focus.lo !== focus.hi ? `, ${ci(focus.lo, focus.hi)}` : ''}`,
+  state && `${STATE_LABEL} ${pct(state.value)}`,
+  `${ESTIMATE_LABEL.us} ${pct(us.value)}`,
+].filter(Boolean).join('; ');
+---
+
+<span class="strip">
+  <svg viewBox={`0 0 ${W} 16`} width={W} height="16" role="img" aria-label={label}>
+    <line class="axis" x1={PAD} x2={W - PAD} y1="8" y2="8" />
+    <line class="ci" x1={x(focus.lo)} x2={x(focus.hi)} y1="8" y2="8" />
+    <line class="us" x1={x(us.value)} x2={x(us.value)} y1="2" y2="14" />
+    {state && <path class="st" d={`M${x(state.value)} 3l5 5-5 5-5-5z`} />}
+    <circle class="focus" cx={x(focus.value)} cy="8" r="4" />
+  </svg>
+  <span class="key">
+    <span><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><circle class="focus" cx="5" cy="5" r="4" /></svg>{focus.label}</span>
+    {state && <span><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path class="st" d="M5 0l5 5-5 5-5-5z" /></svg>{STATE_LABEL}</span>}
+    <span><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><line class="us" x1="5" x2="5" y1="0" y2="10" /></svg>{ESTIMATE_LABEL.us}</span>
+  </span>
+</span>

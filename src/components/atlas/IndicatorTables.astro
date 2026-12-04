@@ -1,0 +1,144 @@
+---
+import BenchmarkStrip from './BenchmarkStrip.astro';
+import { loadCatalog, loadCounties, loadMetricHeaders, loadStates } from '../../lib/data';
+import { ESTIMATE_LABEL, modeView, stripDomain, yearTag } from '../../lib/indicators';
+import { exploreUrl } from '../../lib/links';
+import type { Adj, IndicatorRow, Measure } from '../../lib/types';
+
+interface Props {
+  level: 'state' | 'county';
+  fips: string;
+  stateAbbr: string;
+  rows: IndicatorRow[];
+  stateRows?: IndicatorRow[];
+  /** Number of the first table; captions read "Table N. <domain>". */
+  startAt?: number;
+}
+
+const { level, fips, stateAbbr, rows, stateRows, startAt = 1 } = Astro.props;
+const catalog = loadCatalog();
+const headers = loadMetricHeaders();
+const measures = new Map(catalog.measures.map((m) => [m.id, m]));
+const byId = new Map(rows.map((r) => [r.measure_id, r]));
+const stateById = new Map((stateRows ?? []).map((r) => [r.measure_id, r]));
+const county = level === 'county';
+const place = county ? loadCounties(fips.slice(0, 2)).counties[fips].namelsad : loadStates().find((s) => s.fips === fips)!.name;
+const ADJ: Adj[] = ['aa', 'cr'];
+const span = county ? 5 : 4; // figure columns between Measure and Map
+const focusLabel = county ? 'County · CDC PLACES' : 'State · BRFSS';
+
+const tables = catalog.domains.map((d, i) => ({
+  id: `table-${d.id.replaceAll('_', '-')}`,
+  n: startAt + i,
+  name: d.name,
+  measures: d.measure_ids.map((id) => measures.get(id)!),
+}));
+
+const polarityLine = (m: Measure) =>
+  m.polarity === 'adverse' ? 'Higher values mean a greater health burden.' : 'Higher values mean more people received this care.';
+
+function strip(m: Measure, row: IndicatorRow, adj: Adj) {
+  const s = row[adj];
+  if (!s || s.value === null) return null;
+  const st = stateById.get(m.id);
+  const stv = st?.status === 'ok' ? st[adj]?.value ?? null : null;
+  const lo = s.lo ?? s.value;
+  const hi = s.hi ?? s.value;
+  const usv = m.us[adj][0];
+  const marks = [s.value, lo, hi, usv, ...(stv === null ? [] : [stv])];
+  return {
+    domain: stripDomain(headers[m.id]?.summary[level]?.[adj] ?? null, marks),
+    focus: { label: focusLabel, value: s.value, lo, hi },
+    state: stv === null ? undefined : { value: stv },
+    us: { value: usv },
+  };
+}
+
+// Marker shape follows direction (triangle up, triangle down, bar), so the badge never relies on color.
+const MARK: Record<string, string> = { 'Above US': 'M1 8h8L5 1z', 'Below US': 'M1 2h8L5 9z', 'Similar to US': 'M1 4h8v2H1z' };
+---
+
+{tables.map((t) => (
+  <div class="tbl" id={t.id}>
+    <div class="scroll" role="region" tabindex="0" aria-label={`Table ${t.n}. ${t.name}`}>
+      <table aria-labelledby={`${t.id}-name`}>
+        <caption>
+          <span class="cap" id={`${t.id}-name`}><span class="tn">Table {t.n}.</span> {t.name}</span>
+          <span class="headnote">
+            [Percent of adults 18 and over, <span data-adj="aa">age-adjusted</span><span data-adj="cr">crude</span>.
+            {county ? ESTIMATE_LABEL.county : ESTIMATE_LABEL.state}: {place}. {ESTIMATE_LABEL.us}: the US benchmark. Intervals are 95 percent confidence intervals.]
+          </span>
+        </caption>
+        <thead>
+          <tr>
+            <th rowspan="2" scope="col">Measure</th>
+            <th colspan={span - 1} scope="colgroup">{place}</th>
+            <th rowspan="2" scope="col">Survey year</th>
+            <th rowspan="2" scope="col">Map</th>
+          </tr>
+          <tr>
+            <th scope="col">Estimate</th>
+            <th scope="col">Compared with US</th>
+            <th scope="col">Rank</th>
+            {county && <th scope="col">National position</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {t.measures.map((m) => {
+            const row = byId.get(m.id);
+            const ctx = { level, polarity: m.polarity, fips };
+            const views = row ? ADJ.map((adj) => ({ adj, v: modeView(row, adj, ctx), strip: strip(m, row, adj) })) : [];
+            const whole = !row || row.status !== 'ok' ? (row ? views[0].v.empty : 'No estimate published') : null;
+            const yt = row ? yearTag(row) : null;
+            return (
+              <tr>
+                <td class="measure">
+                  <span class="name">{m.name}</span>
+                  <details>
+                    <summary>About this measure</summary>
+                    <span class="about">
+                      <span>{m.description}</span>
+                      <span>{m.methodology_note}</span>
+                      <span>{polarityLine(m)}</span>
+                    </span>
+                  </details>
+                </td>
+                {whole ? (
+                  <td class="none" colspan={span}>{whole}</td>
+                ) : (
+                  <>
+                    <td>
+                      {views.map(({ adj, v }) => (
+                        <span data-adj={adj}>
+                          {v.empty ?? <><span class="v num">{v.value}</span>{v.ci && <span class="ci num">{v.ci}</span>}</>}
+                        </span>
+                      ))}
+                    </td>
+                    <td class="cmp">
+                      {views.map(({ adj, v, strip }) => (
+                        <span data-adj={adj}>
+                          {v.badge && (
+                            <span class={`badge ${v.badge.tone}`}>
+                              <svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d={MARK[v.badge.label]} /></svg>{v.badge.label}
+                            </span>
+                          )}
+                          {strip && <BenchmarkStrip {...strip} />}
+                        </span>
+                      ))}
+                    </td>
+                    <td>{views.map(({ adj, v }) => <span data-adj={adj} class="num">{v.rank}</span>)}</td>
+                    {county && <td>{views.map(({ adj, v }) => <span data-adj={adj} class="num">{v.percentile}</span>)}</td>}
+                    <td class="num">{yt && (yt.earlier ?? yt.year)}</td>
+                  </>
+                )}
+                <td class="map">
+                  <a href={exploreUrl({ metric: m.id, state: stateAbbr, ...(county ? { fips } : {}) })} aria-label={`Map ${m.name}`}>Map →</a>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  </div>
+))}
