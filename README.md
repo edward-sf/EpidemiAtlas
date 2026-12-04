@@ -32,17 +32,18 @@ EpidemiAtlas pairs two bidirectionally linked surfaces:
 
 ## Project Status & Documentation
 
-EpidemiAtlas is building toward **v1.0**. The first leg, the offline data pipeline, is in this repository; the website is not built yet.
+EpidemiAtlas is building toward **v1.0**. Two legs are in this repository: the offline data pipeline (Leg 1) and the website's Hub and Jurisdiction Atlas (Leg 2), a Factbook page for every state, DC and county. The Data Explorer is the next leg; `/explore` is a placeholder page until then. Nothing is deployed yet.
 
 - **[Product Brief (`BRIEF.md`)](./BRIEF.md)**: Full product vision, target personas, V1 scope, Dual-View cartographic principles, sequenced data & capability roadmaps, and risk mitigations.
 - **[v1.0 Design Spec](./docs/specs/2026-12-03-epidemiatlas-v1-design.md)**: Architecture, data rules and file contracts for the release.
 - **[Leg 1 Plan](./docs/plans/2026-12-04-v1-leg1-data-geometry-pipeline.md)**: The task-by-task plan the pipeline was built from.
+- **[Leg 2 Plan](./docs/plans/2026-12-04-v1-leg2-shell-hub-atlas.md)**: The task-by-task plan the website's shell, Hub and Atlas were built from.
 
 ---
 
 ## Data pipeline
 
-A Python pipeline turns pinned CDC and Census downloads into every data file the site will use. It needs [uv](https://docs.astral.sh/uv/) and nothing else: no database, no cloud account.
+A Python pipeline turns pinned CDC and Census downloads into every data file the site uses. It needs [uv](https://docs.astral.sh/uv/) and nothing else: no database, no cloud account.
 
 ```bash
 uv sync
@@ -73,6 +74,58 @@ checks the real output: counts, value ranges, ranks, the Kentucky and Pennsylvan
 **Synthetic fixture.** `fixtures/mini/` holds a tiny made-up dataset (4 states, 8 counties) in exactly the output shapes, so the site can be developed without running the pipeline. It is generated; see its README.
 
 **Adopting a new CDC release.** Edit the release labels and dataset IDs in `pipeline/config/sources.yaml`, run `verify-sources`, then `fetch --force` and `build`. No code names a release year.
+
+---
+
+## Website
+
+The site is a static [Astro](https://astro.build/) build served by Cloudflare as plain files: every page is prerendered, and no server code runs when someone views a page. It has the Hub (`/`), the Atlas directory (`/atlas`), a Factbook page for each state and DC (`/atlas/virginia`) and for each county or county equivalent (`/atlas/virginia/fairfax-city`), and a placeholder Data Explorer (`/explore`) that stays a stub until the next release. A real build is 3,199 pages.
+
+The site reads the pipeline's output: `public/data/` (served as is) and `data/processed/` (read at build time). The `DATA_ROOT` environment variable says where to find them; it defaults to the repository root, which is where `uv run pipeline build` writes. `DATA_ROOT=fixtures/mini` uses the small synthetic fixture instead, so you can work on the site without running the pipeline. Pages built from the fixture show a "Synthetic test data" notice.
+
+**Prerequisites:** Node.js 22.12 or later (CI uses 24), then
+
+```bash
+npm ci
+```
+
+| Command | What it does |
+| :--- | :--- |
+| `npm run dev` | Local development server on real data. Run the pipeline's `fetch` and `build` first. |
+| `DATA_ROOT=fixtures/mini npm run dev` | The same, on the synthetic fixture. No pipeline needed. |
+| `npm run build` | Builds the site into `dist/` from real data. `SITE_URL` sets the public address used in canonical links, the sitemap and citations (default `http://localhost:8787`). |
+| `npm run build:fixture` | Builds the site into `dist/` from the fixture. |
+| `npx wrangler dev --port 8787` | Serves `dist/` the way Cloudflare will, at http://localhost:8787. |
+
+**Tests**
+
+| Command | What it covers |
+| :--- | :--- |
+| `npm test` | Unit tests for the build-time libraries: data loading, number formats, ranks and labels, links, citations, search and the Hub map's colour classes. |
+| `npm run check` | Type-checks the Astro components and TypeScript. |
+| `npm run test:dist` | Checks a finished `dist/`: one page per jurisdiction, under 4,000 files, no map library or UI framework, Factbook script under 25 KB gzipped, every internal link and every sitemap URL resolves, and `robots.txt`. It defaults to the fixture's counts; after a real build run `DATA_ROOT=. npm run test:dist`. |
+| `npm run test:e2e` | Playwright browser tests against the fixture build served by Wrangler: every page type, the search dialog, the estimate switch, table filtering and sorting, Copy Citation, keyboard focus order, and axe accessibility checks in light and dark themes. Run `npm run build:fixture` first, and `npx playwright install chromium` once. |
+
+CI (`.github/workflows/site.yml`) runs all four on the fixture for every push and pull request.
+
+**Deploying.** `.github/workflows/deploy.yml` deploys by hand only: open the Actions tab, choose **Deploy**, then **Run workflow**. It downloads the sources (reusing a cache), runs the pipeline, builds the site, runs the build checks and deploys with Wrangler. It refuses to deploy the synthetic fixture and stops if `SITE_URL` is not set. Before the first run, create these in the repository's **Settings > Secrets and variables > Actions**:
+
+- Variable `SITE_URL`: the site's public address, such as `https://epidemiatlas.example`, with no trailing slash.
+- Secret `CLOUDFLARE_API_TOKEN`: a Cloudflare API token allowed to edit Workers.
+- Secret `CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account that will host the site.
+
+**Design files**
+
+- [`PRODUCT.md`](./PRODUCT.md): who the site is for, what it must do for them, and the tone. Read it before changing what a page says or shows.
+- [`DESIGN.md`](./DESIGN.md): the design system: colours, type, spacing, the layout of each page and the rules for each component (tables, benchmark strips, locator maps, focus rings). Markup and CSS changes should follow it.
+- [`docs/design/county-factbook-direction.html`](./docs/design/county-factbook-direction.html): the static sketch of a county page that fixed the visual direction. It is a historical reference, not a page of the site; `DESIGN.md` wins where they differ.
+
+**Open checks.** The build, the browser tests and a scripted keyboard, 200% zoom and phone-width pass on real pages are done. Still open:
+
+- A VoiceOver pass on a scorecard row and a benchmark strip (a screen reader pass needs a person).
+- Land areas print without thousands separators (`Land area 109860.4 sq mi`), unlike populations.
+- On a state page, "Figure 2" (the urban–rural bar, in the page head) comes before "Figure 1" (the locator, in the rail) in reading order, and on narrow screens on the page too.
+- On the District of Columbia's county-equivalent page the locator caption reads "District of Columbia within District of Columbia."
 
 ---
 
