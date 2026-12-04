@@ -207,8 +207,30 @@ def brfss(measures, type_name: str, extra: int, with_medians: bool) -> list[dict
     return rows
 
 
+def ring(box: list[float], others: list[list[float]]) -> list[list[float]]:
+    """A rectangle's ring, with a vertex wherever a neighbour's corner touches one of its edges.
+
+    Real Census shapes repeat the same vertices on both sides of a shared border; plain
+    rectangles would not, and the map's shared-border logic depends on it.
+    """
+    w, s, e, n = box
+    corners = [(w, s), (e, s), (e, n), (w, n)]
+    touching = {(x, y) for ow, os_, oe, on in others for x in (ow, oe) for y in (os_, on)}
+    out: list[list[float]] = []
+    for (x0, y0), (x1, y1) in zip(corners, corners[1:] + corners[:1], strict=True):
+        if y0 == y1:  # horizontal edge
+            between = [p for p in touching if p[1] == y0 and min(x0, x1) < p[0] < max(x0, x1)]
+            between.sort(key=lambda p: p[0], reverse=x1 < x0)
+        else:  # vertical edge
+            between = [p for p in touching if p[0] == x0 and min(y0, y1) < p[1] < max(y0, y1)]
+            between.sort(key=lambda p: p[1], reverse=y1 < y0)
+        out += [[x0, y0]] + [[x, y] for x, y in between]
+    return out + [out[0]]
+
+
 def boundaries() -> dict:
     features = []
+    boxes = [c[5] for c in COUNTIES + [TERRITORY]]
     for fips, name, namelsad, _pop, _nchs, (w, s, e, n) in COUNTIES + [TERRITORY]:
         state = fips[:2]
         abbr, state_name = STATES[state][:2] if state in STATES else ("PR", "Puerto Rico")
@@ -227,7 +249,7 @@ def boundaries() -> dict:
                 },
                 "geometry": {
                     "type": "Polygon",
-                    "coordinates": [[[w, s], [e, s], [e, n], [w, n], [w, s]]],
+                    "coordinates": [ring([w, s, e, n], [b for b in boxes if b != [w, s, e, n]])],
                 },
             }
         )

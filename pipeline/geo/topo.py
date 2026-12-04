@@ -13,6 +13,7 @@ from pipeline.geo.albers_usa import AlbersUsa
 # Tuned in Task 15 so the real file stays within its size budget.
 QUANTIZATION = 1e5
 SIMPLIFY_TOLERANCE = 0.0
+OBJECT_ORDER = ("counties", "states", "state_borders", "nation")
 
 
 def project_counties(boundaries: gpd.GeoDataFrame, spine: pl.DataFrame) -> gpd.GeoDataFrame:
@@ -78,9 +79,12 @@ def build_topology(projected: gpd.GeoDataFrame, spine: pl.DataFrame) -> dict:
     state_ids = list(states.index)
     nation, borders = nation_and_borders(states)
 
+    layers = {"counties": projected.geometry, "states": states.geometry, "nation": [nation]}
+    if not borders.is_empty:  # the library cannot take an empty layer; one is added back below
+        layers["state_borders"] = [borders]
     topology = topojson.Topology(
-        [_layer(projected.geometry), _layer(states.geometry), _layer([borders]), _layer([nation])],
-        object_name=["counties", "states", "state_borders", "nation"],
+        [_layer(shapes) for shapes in layers.values()],
+        object_name=list(layers),
         prequantize=QUANTIZATION,
         toposimplify=SIMPLIFY_TOLERANCE or False,
         prevent_oversimplify=True,
@@ -95,6 +99,8 @@ def build_topology(projected: gpd.GeoDataFrame, spine: pl.DataFrame) -> dict:
             {"type": g["type"], "arcs": g.get("arcs", []), "id": fips}
             for g, fips in zip(geometries, ids, strict=True)
         ]
+    topo["objects"].setdefault("state_borders", {"type": "GeometryCollection", "geometries": []})
+    topo["objects"] = {name: topo["objects"][name] for name in OBJECT_ORDER}
     for name in ("state_borders", "nation"):
         topo["objects"][name]["geometries"] = [
             {"type": g["type"], "arcs": g.get("arcs", [])} for g in topo["objects"][name]["geometries"]

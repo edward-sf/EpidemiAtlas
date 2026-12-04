@@ -56,8 +56,6 @@ def test_state_borders_are_interior_lines(geo):
     topo = build_topology(projected, spine)
     borders = topo["objects"]["state_borders"]["geometries"]
     assert len(borders) == 1 and borders[0]["type"] in {"MultiLineString", "LineString"}
-    # the only shared state border in the synthetic data is DC / Virginia (11001 against 51013)
-    assert borders[0]["arcs"]
     nation = topo["objects"]["nation"]["geometries"]
     assert len(nation) == 1 and nation[0]["type"] in {"MultiPolygon", "Polygon"}
 
@@ -77,5 +75,48 @@ def test_bounds(geo):
 def test_state_borders_list_each_arc_once(geo):
     spine, _boundaries, projected = geo
     borders = build_topology(projected, spine)["objects"]["state_borders"]["geometries"][0]
-    flat = [abs(arc) if arc >= 0 else ~arc for line in borders["arcs"] for arc in line]
+    flat = [arc if arc >= 0 else ~arc for arc in _flatten(borders["arcs"])]
     assert len(flat) == len(set(flat))
+
+
+def test_synthetic_neighbours_share_border_vertices(geo):
+    # real Census shapes repeat the same vertices on both sides of a border; the synthetic ones must too
+    _spine, boundaries, _projected = geo
+    shapes = boundaries.set_index("GEOID").geometry
+    for a, b in [("11001", "51013"), ("51013", "51059"), ("51059", "51600"), ("09110", "09170")]:
+        shared = shapes[a].boundary.intersection(shapes[b].boundary)
+        ends = {c for c in shared.coords} if shared.geom_type == "LineString" else set()
+        assert shared.length > 0 and ends <= set(shapes[a].exterior.coords) & set(
+            shapes[b].exterior.coords
+        ), (a, b)
+
+
+def test_state_border_between_dc_and_virginia(geo):
+    spine, _boundaries, projected = geo
+    topo = build_topology(projected, spine)
+    borders = topo["objects"]["state_borders"]["geometries"]
+    assert len(borders) == 1 and borders[0]["arcs"]
+    arc = borders[0]["arcs"][0] if borders[0]["type"] == "LineString" else borders[0]["arcs"][0][0]
+    index = arc if arc >= 0 else ~arc
+    used_by_states = [
+        abs(a) if a >= 0 else ~a for g in topo["objects"]["states"]["geometries"] for a in _flatten(g["arcs"])
+    ]
+    assert used_by_states.count(index) == 2  # the border is the very arc DC and Virginia share
+
+
+def _flatten(arcs):
+    for item in arcs:
+        if isinstance(item, list):
+            yield from _flatten(item)
+        else:
+            yield item
+
+
+def test_topology_without_any_shared_state_border(geo):
+    spine, _boundaries, projected = geo
+    import polars as pl
+
+    apart = projected.loc[["09110", "21067"]]
+    topo = build_topology(apart, spine.filter(pl.col("fips").is_in(["09", "21", "09110", "21067"])))
+    assert topo["objects"]["state_borders"]["geometries"] == []
+    assert [g["id"] for g in topo["objects"]["states"]["geometries"]] == ["09", "21"]
