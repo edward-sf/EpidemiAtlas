@@ -15,3 +15,22 @@ def mini_raw() -> Path:
 @pytest.fixture(scope="session")
 def mini_cfg():
     return load_config(sources_path=RAW_MINI / "sources.yaml")
+
+
+@pytest.fixture(scope="session")
+def mini_all(mini_raw, mini_cfg):
+    """Spine, observations with statistics, and PLACES data for the synthetic inputs."""
+    from types import SimpleNamespace
+
+    import polars as pl
+
+    from pipeline.brfss import load_brfss
+    from pipeline.places import load_places
+    from pipeline.spine import build_spine
+    from pipeline.stats import add_stats
+
+    spine = build_spine(mini_raw, mini_cfg)
+    places = load_places(mini_raw, mini_cfg, spine)
+    states = load_brfss(mini_raw, mini_cfg, spine, places.headline_year)
+    obs = add_stats(pl.concat([states, places.county_obs]), spine, places.us)
+    return SimpleNamespace(spine=spine, obs=obs, us=places.us, places=places, cfg=mini_cfg)

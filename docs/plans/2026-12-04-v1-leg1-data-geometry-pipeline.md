@@ -643,6 +643,8 @@ def test_duplicate_row_fails():                  # duplicate a VA diabetes line 
 
 ### Task 8: Ranks, percentiles, badges, breaks
 
+**Status:** Done — issue #8
+
 **Files:**
 - Create: `pipeline/stats.py`
 - Test: `tests/test_stats.py`
@@ -666,7 +668,7 @@ def test_duplicate_row_fails():                  # duplicate a VA diabetes line 
 
 Rules: only rows with a non-null `value` take part. County `rank` is within the county's state; state `rank` is among states. `n_ranked` is the size of that group. `pct` is national among counties; null for states. `vs_us` compares against `us[(measure_id, adj)]` for both levels. Rows without a value get nulls in all four columns. The `state` entries are `None` when no state has a value for that measure and mode.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_competition_rank():
@@ -742,10 +744,10 @@ def test_missing_and_not_published_are_excluded(mini_all):
     }
 ```
 
-- [ ] **Step 2: Run `uv run pytest tests/test_stats.py -v`** — expected: FAIL.
-- [ ] **Step 3: Implement `pipeline/stats.py`; add the `mini_all` fixture to `tests/conftest.py`** (spine → `load_places` → `load_brfss` → `pl.concat` → `add_stats`).
-- [ ] **Step 4: Run the same command** — expected: PASS.
-- [ ] **Step 5: Commit** — `git commit -am "feat: compute ranks, percentiles, US badges and quantile breaks"`.
+- [x] **Step 2: Run `uv run pytest tests/test_stats.py -v`** — expected: FAIL.
+- [x] **Step 3: Implement `pipeline/stats.py`; add the `mini_all` fixture to `tests/conftest.py`** (spine → `load_places` → `load_brfss` → `pl.concat` → `add_stats`).
+- [x] **Step 4: Run the same command** — expected: PASS.
+- [x] **Step 5: Commit** — `git commit -am "feat: compute ranks, percentiles, US badges and quantile breaks"`.
 
 ---
 
