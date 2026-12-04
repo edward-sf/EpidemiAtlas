@@ -1,0 +1,365 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "GEOID": "09110",
+    "STATEFP": "09",
+    "COUNTYFP": "110",
+    "NAME": "Capitol",
+    "NAMELSAD": "Capitol Planning Region",
+    "STUSPS": "CT",
+    "STATE_NAME": "Connecticut",
+    "ALAND": 2400000000
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -72.9,
+       41.6
+      ],
+      [
+       -72.3,
+       41.6
+      ],
+      [
+       -72.3,
+       42.0
+      ],
+      [
+       -72.9,
+       42.0
+      ],
+      [
+       -72.9,
+       41.6
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "GEOID": "09170",
+    "STATEFP": "09",
+    "COUNTYFP": "170",
+    "NAME": "South Central Connecticut",
+    "NAMELSAD": "South Central Connecticut Planning Region",
+    "STUSPS": "CT",
+    "STATE_NAME": "Connecticut",
+    "ALAND": 2400000000
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -73.1,
+       41.2
+      ],
+      [
+       -72.5,
+       41.2
+      ],
+      [
+       -72.5,
+       41.6
+      ],
+      [
+       -73.1,
+       41.6
+      ],
+      [
+       -73.1,
+       41.2
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "GEOID": "11001",
+    "STATEFP": "11",
+    "COUNTYFP": "001",
+    "NAME": "District of Columbia",
+    "NAMELSAD": "District of Columbia",
+    "STUSPS": "DC",
+    "STATE_NAME": "District of Columbia",
+    "ALAND": 399000000
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -77.12,
+       38.8
+      ],
+      [
+       -76.91,
+       38.8
+      ],
+      [
+       -76.91,
+       38.99
+      ],
+      [
+       -77.12,
+       38.99
+      ],
+      [
+       -77.12,
+       38.8
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "GEOID": "21067",
+    "STATEFP": "21",
+    "COUNTYFP": "067",
+    "NAME": "Fayette",
+    "NAMELSAD": "Fayette County",
+    "STUSPS": "KY",
+    "STATE_NAME": "Kentucky",
+    "ALAND": 1200000000
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -84.7,
+       37.9
+      ],
+      [
+       -84.3,
+       37.9
+      ],
+      [
+       -84.3,
+       38.2
+      ],
+      [
+       -84.7,
+       38.2
+      ],
+      [
+       -84.7,
+       37.9
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "GEOID": "21111",
+    "STATEFP": "21",
+    "COUNTYFP": "111",
+    "NAME": "Jefferson",
+    "NAMELSAD": "Jefferson County",
+    "STUSPS": "KY",
+    "STATE_NAME": "Kentucky",
+    "ALAND": 2000000000
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -85.9,
+       38.0
+      ],
+      [
+       -85.4,
+       38.0
+      ],
+      [
+       -85.4,
+       38.4
+      ],
+      [
+       -85.9,
+       38.4
+      ],
+      [
+       -85.9,
+       38.0
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "GEOID": "51013",
+    "STATEFP": "51",
+    "COUNTYFP": "013",
+    "NAME": "Arlington",
+    "NAMELSAD": "Arlington County",
+    "STUSPS": "VA",
+    "STATE_NAME": "Virginia",
+    "ALAND": 50000000
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -77.17,
+       38.83
+      ],
+      [
+       -77.12,
+       38.83
+      ],
+      [
+       -77.12,
+       38.93
+      ],
+      [
+       -77.17,
+       38.93
+      ],
+      [
+       -77.17,
+       38.83
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "GEOID": "51059",
+    "STATEFP": "51",
+    "COUNTYFP": "059",
+    "NAME": "Fairfax",
+    "NAMELSAD": "Fairfax County",
+    "STUSPS": "VA",
+    "STATE_NAME": "Virginia",
+    "ALAND": 1320000000
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -77.5,
+       38.6
+      ],
+      [
+       -77.17,
+       38.6
+      ],
+      [
+       -77.17,
+       39.0
+      ],
+      [
+       -77.5,
+       39.0
+      ],
+      [
+       -77.5,
+       38.6
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "GEOID": "51600",
+    "STATEFP": "51",
+    "COUNTYFP": "600",
+    "NAME": "Fairfax",
+    "NAMELSAD": "Fairfax city",
+    "STUSPS": "VA",
+    "STATE_NAME": "Virginia",
+    "ALAND": 100000000
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -77.6,
+       38.8
+      ],
+      [
+       -77.5,
+       38.8
+      ],
+      [
+       -77.5,
+       38.9
+      ],
+      [
+       -77.6,
+       38.9
+      ],
+      [
+       -77.6,
+       38.8
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "GEOID": "72001",
+    "STATEFP": "72",
+    "COUNTYFP": "001",
+    "NAME": "Adjuntas",
+    "NAMELSAD": "Adjuntas Municipio",
+    "STUSPS": "PR",
+    "STATE_NAME": "Puerto Rico",
+    "ALAND": 400000000
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -66.8,
+       18.1
+      ],
+      [
+       -66.6,
+       18.1
+      ],
+      [
+       -66.6,
+       18.3
+      ],
+      [
+       -66.8,
+       18.3
+      ],
+      [
+       -66.8,
+       18.1
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

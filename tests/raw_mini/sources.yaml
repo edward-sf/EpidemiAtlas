@@ -1,0 +1,18 @@
+# Synthetic inputs for tests. Same keys as pipeline/config/sources.yaml; nothing here is downloaded.
+synthetic: true
+socrata_base: ""
+places:
+  primary:  {label: "fixture-a", dataset_id: "", filename: places_primary.csv}
+  backfill: {label: "fixture-b", dataset_id: "", filename: places_backfill.csv}
+  us_location_id: "59"
+  us_row_derivation: "Synthetic fixture value."
+  us_row_derivation_url: ""
+brfss:
+  crude:        {dataset_id: "", filename: brfss_crude.csv}
+  age_adjusted: {dataset_id: "", filename: brfss_age_adjusted.csv}
+  years: [2021, 2022, 2023]
+  max_fallback_years: 2
+boundaries: {label: "fixture", url: "", filename: cb_county.geojson}
+popest: {label: "fixture", year: 2023, url: "", filename: popest.csv}
+adjacency: {label: "fixture", url: "", filename: county_adjacency.txt}
+nchs: {label: "fixture", url: "", filename: nchs.csv, fips_column: fips, code_column: code}

@@ -1,0 +1,22 @@
+County Name|County GEOID|Neighbor Name|Neighbor GEOID
+Capitol Planning Region, CT|09110|Capitol Planning Region, CT|09110
+Capitol Planning Region, CT|09110|South Central Connecticut Planning Region, CT|09170
+South Central Connecticut Planning Region, CT|09170|Capitol Planning Region, CT|09110
+South Central Connecticut Planning Region, CT|09170|South Central Connecticut Planning Region, CT|09170
+District of Columbia, DC|11001|District of Columbia, DC|11001
+District of Columbia, DC|11001|Montgomery County, MD|24031
+District of Columbia, DC|11001|Arlington County, VA|51013
+Fayette County, KY|21067|Fayette County, KY|21067
+Fayette County, KY|21067|Jefferson County, KY|21111
+Jefferson County, KY|21111|Fayette County, KY|21067
+Jefferson County, KY|21111|Jefferson County, KY|21111
+Montgomery County, MD|24031|District of Columbia, DC|11001
+Montgomery County, MD|24031|Montgomery County, MD|24031
+Arlington County, VA|51013|District of Columbia, DC|11001
+Arlington County, VA|51013|Arlington County, VA|51013
+Arlington County, VA|51013|Fairfax County, VA|51059
+Fairfax County, VA|51059|Arlington County, VA|51013
+Fairfax County, VA|51059|Fairfax County, VA|51059
+Fairfax County, VA|51059|Fairfax city, VA|51600
+Fairfax city, VA|51600|Fairfax County, VA|51059
+Fairfax city, VA|51600|Fairfax city, VA|51600

@@ -384,6 +384,8 @@ def test_fetch_all_rejects_unpinned_source(tmp_path):
 
 ### Task 4: Synthetic raw inputs
 
+**Status:** Done — issue #4
+
 Every later task tests against these files, so their contents are fixed here.
 
 **Files:**
@@ -424,7 +426,7 @@ Values, with `m` = the measure's 0-based position in the catalog and `base(f) = 
 - PLACES backfill: every county and measure, `value = base(fips) - 2.0` (crude `+ 1.0`, CI `± 1.5`), `year` 2021 for `BPHIGH`, `HIGHCHOL`, `CHOLSCREEN`, `BPMED` and 2022 otherwise; no `09170 × STROKE` rows.
 - BRFSS (both tables; crude `= aa + 1.0`, CI `± 1.0`): for each mapped measure, at its headline year, rows for CT, DC, VA with `value = base(state_fips)`; Kentucky rows only at headline year − 1 for 2023 measures (headline − 2, i.e. 2021, for `high-blood-pressure`, `high-cholesterol`, `cholesterol-screening`) with `value = base("21") - 2.0`; Kentucky rows at 2022 for the 2022 measures. Use the first `question_ids` entry at the headline year and the last entry in earlier years. Also write, to prove filtering: a second response row per question (`RESP054`, or `RESP046` where the mapped one is `RESP054`), one `break_out = "Male"` row, one Puerto Rico row, and in the crude table `US` and `UW` median rows.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 import polars as pl
@@ -456,10 +458,10 @@ def test_generator_is_deterministic(tmp_path):
         assert (tmp_path / f.name).read_bytes() == f.read_bytes()
 ```
 
-- [ ] **Step 2: Run `uv run pytest tests/test_raw_mini.py -v`** — expected: FAIL.
-- [ ] **Step 3: Write `tools/make_raw_mini.py` (`--out`, default `tests/raw_mini`), run it, add `tests/conftest.py`.**
-- [ ] **Step 4: Run `uv run pytest tests/test_raw_mini.py -v`** — expected: PASS.
-- [ ] **Step 5: Commit** — `git add -A && git commit -m "test: add synthetic raw inputs for pipeline tests"`.
+- [x] **Step 2: Run `uv run pytest tests/test_raw_mini.py -v`** — expected: FAIL.
+- [x] **Step 3: Write `tools/make_raw_mini.py` (`--out`, default `tests/raw_mini`), run it, add `tests/conftest.py`.**
+- [x] **Step 4: Run `uv run pytest tests/test_raw_mini.py -v`** — expected: PASS.
+- [x] **Step 5: Commit** — `git add -A && git commit -m "test: add synthetic raw inputs for pipeline tests"`.
 
 ---
 

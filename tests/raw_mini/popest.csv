@@ -1,0 +1,14 @@
+SUMLEV,REGION,DIVISION,STATE,COUNTY,STNAME,CTYNAME,POPESTIMATE2023
+040,1,1,09,000,Connecticut,Connecticut,3617176
+050,1,1,09,110,Connecticut,Capitol Planning Region,981447
+050,1,1,09,170,Connecticut,South Central Connecticut Planning Region,573244
+040,3,5,11,000,District of Columbia,District of Columbia,678972
+050,3,5,11,001,District of Columbia,District of Columbia,678972
+040,3,6,21,000,Kentucky,Kentucky,4526154
+050,3,6,21,067,Kentucky,Fayette County,320154
+050,3,6,21,111,Kentucky,Jefferson County,772144
+040,3,5,51,000,Virginia,Virginia,8715698
+050,3,5,51,013,Virginia,Arlington County,234162
+050,3,5,51,059,Virginia,Fairfax County,1141878
+050,3,5,51,600,Virginia,Fairfax city,25144
+050,X,X,72,001,Puerto Rico,Adjuntas Municipio,18020
