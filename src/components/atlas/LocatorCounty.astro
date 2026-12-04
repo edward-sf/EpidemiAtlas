@@ -38,7 +38,8 @@ const outside = focus.neighbors.filter((n) => n.cross_state && locator.outside[n
 </figure>
 
 <style>
-  svg { overflow: visible; }
+  /* Neighbors in another state can reach far past the frame (DC, Rhode Island); clip them to it. */
+  svg { overflow: hidden; }
   path { fill: var(--bg-surface); stroke: var(--border-subtle); stroke-width: 0.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
   .near { fill: var(--bg-canvas); stroke: var(--text-primary); }
   .outside { fill: none; stroke: var(--text-primary); stroke-dasharray: 3 2; }

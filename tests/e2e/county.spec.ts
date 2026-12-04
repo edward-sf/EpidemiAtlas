@@ -47,6 +47,13 @@ test('locator links to bordering counties, including another state', async ({ pa
   await expect(page).toHaveURL(/\/atlas\/.+\/.+/);
 });
 
+test('locator clips neighboring-state outlines to its frame', async ({ page }) => {
+  // Real DC and Rhode Island neighbors reach far past the state's frame and drew over the rail text.
+  await page.goto('/atlas/virginia/arlington-county');
+  const map = page.getByRole('group', { name: /^Map of Virginia counties/ });
+  await expect(map).toHaveCSS('overflow', 'hidden');
+});
+
 test('bordering and peer lists', async ({ page }) => {
   await page.goto('/atlas/virginia/arlington-county');
   const border = page.getByRole('region', { name: 'Bordering counties' });
