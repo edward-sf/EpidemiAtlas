@@ -5,6 +5,7 @@ export const sequentialAdverse = ['#fef0d9', '#fdcc8a', '#fc8d59', '#e34a33', '#
 export const sequentialProtective = ['#f0f9e8', '#bae4bc', '#7bccc4', '#43a2ca', '#0868ac'] as const;
 export const divergingBenchmark = ['#5e3c99', '#b2abd2', '#f7f7f7', '#fdb863', '#e66101'] as const;
 export const missingDataFill = '#d9d9d9';
+export const missingHatch = '#8c8c8c';
 
 export function rampFor(polarity: Polarity): readonly string[] {
   return polarity === 'adverse' ? sequentialAdverse : sequentialProtective;
@@ -22,7 +23,7 @@ export function missingPattern(ctx: CanvasRenderingContext2D): CanvasPattern {
   const t = tile.getContext('2d')!;
   t.fillStyle = missingDataFill;
   t.fillRect(0, 0, 8, 8);
-  t.strokeStyle = '#8c8c8c';
+  t.strokeStyle = missingHatch;
   t.lineWidth = 1;
   t.beginPath();
   t.moveTo(0, 8);

@@ -1,0 +1,41 @@
+---
+// Named "cards" in the plan; set as a ruled list, as the Statistical Abstract would.
+import { loadCatalog } from '../../lib/data';
+import { pct } from '../../lib/format';
+import { exploreUrl } from '../../lib/links';
+
+const { domains, measures } = loadCatalog();
+const items = domains.map((d) => {
+  const own = d.measure_ids.map((id) => measures.find((m) => m.id === id)!);
+  const flagships = own.filter((m) => m.default_flagship);
+  return { name: d.name, count: own.length, shown: flagships.length ? flagships : own.slice(0, 1) };
+});
+---
+
+<section class="domains" aria-labelledby="domains-h">
+  <h2 id="domains-h">Explore by health domain</h2>
+  <p class="note">Beside each domain: its number of indicators, and the US value of its headline measures (age-adjusted, US · CDC PLACES).</p>
+  <ul>
+    {items.map((d) => (
+      <li>
+        <a href={exploreUrl({ metric: d.shown[0].id })}>{d.name}</a>
+        <span class="num">{d.count} indicators</span>
+        <span>{d.shown.map((m, i) => <>{i > 0 && ', '}{m.short_name} <span class="num">{pct(m.us.aa[0])}</span></>)}</span>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  .domains { margin-top: var(--space-6); max-width: var(--measure); }
+  h2 { margin-bottom: var(--space-2); }
+  .note { font-size: 15px; margin-bottom: var(--space-2); }
+  ul { list-style: none; padding: 0; border-top: 2px solid var(--text-primary); border-bottom: 1px solid var(--text-primary); }
+  li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 15em); align-items: baseline; column-gap: var(--space-4); padding: var(--row-pad) 0; }
+  li + li { border-top: 1px solid color-mix(in srgb, var(--border-subtle) 35%, transparent); }
+  li > span { font-size: 15px; color: var(--text-muted); }
+  @media (max-width: 640px) {
+    li { grid-template-columns: minmax(0, 1fr) auto; }
+    li > span:last-child { grid-column: 1 / -1; }
+  }
+</style>

@@ -1,0 +1,35 @@
+---
+// Full state names as link text, so the visible label is the accessible name (WCAG 2.5.3).
+import { loadStates } from '../../lib/data';
+import { REGIONS } from '../../lib/format';
+import { stateUrl } from '../../lib/links';
+
+const states = loadStates();
+const regions = REGIONS.map((r) => ({
+  ...r,
+  states: states.filter((s) => s.census_region === r.id).sort((a, b) => a.name.localeCompare(b.name)),
+})).filter((r) => r.states.length);
+---
+
+<section class="states" aria-labelledby="states-h">
+  <h2 id="states-h">Browse the Jurisdiction Atlas</h2>
+  <div class="regions">
+    {regions.map((r) => (
+      <div>
+        <h3 id={`region-${r.id}`}>{r.name}</h3>
+        <ul aria-labelledby={`region-${r.id}`}>{r.states.map((s) => <li><a href={stateUrl(s.slug)}>{s.name}</a></li>)}</ul>
+      </div>
+    ))}
+  </div>
+  <p class="all"><a href="/atlas">Every state with its population and headline figures</a></p>
+</section>
+
+<style>
+  .states { margin-top: var(--space-6); }
+  h2 { margin-bottom: var(--space-3); }
+  .regions { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: var(--space-4) var(--space-5); font-size: 16px; }
+  h3 { font-size: 16px; line-height: 1.2; margin-bottom: 6px; }
+  ul { list-style: none; padding: 0; }
+  li { padding: 3px 0; }
+  .all { margin-top: var(--space-4); }
+</style>

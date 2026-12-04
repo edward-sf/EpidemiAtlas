@@ -1,7 +1,26 @@
 ---
 import Base from '../layouts/Base.astro';
+import Pulse from '../components/hub/Pulse.astro';
+import DomainCards from '../components/hub/DomainCards.astro';
+import StateMatrix from '../components/hub/StateMatrix.astro';
+import Methodology from '../components/hub/Methodology.astro';
+import { loadCatalog } from '../lib/data';
+import { int } from '../lib/format';
+
+const { counts } = loadCatalog();
 ---
 
-<Base title="US public health data by state and county" description="US public-health data by state and county.">
-  <h1>EpidemiAtlas</h1>
+<Base title="US public health data by state and county" description="Health indicators for every US state and county: CDC PLACES modeled county estimates and BRFSS state survey estimates.">
+  <h1>Public health data for every US county</h1>
+  <p class="lead">{counts.measures} indicators · {counts.states - 1} states and DC · {int(counts.counties)} counties</p>
+  <p class="find"><button type="button" class="btn" data-omnibox-open>Search a county, state or health topic</button></p>
+  <Pulse />
+  <DomainCards />
+  <StateMatrix />
+  <Methodology />
 </Base>
+
+<style>
+  .lead { font-size: 18px; }
+  .find { margin-top: var(--space-3); }
+</style>
