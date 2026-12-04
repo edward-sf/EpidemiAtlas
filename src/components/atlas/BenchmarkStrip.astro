@@ -7,9 +7,11 @@ interface Props {
   focus: { label: string; value: number; lo: number; hi: number };
   state?: { value: number };
   us: { value: number };
+  /** County rows name the state benchmark in the key, with its value or the missing sentence. */
+  showState?: boolean;
 }
 
-const { domain, focus, state, us } = Astro.props;
+const { domain, focus, state, us, showState = false } = Astro.props;
 const W = 132;
 const PAD = 6;
 const x = (v: number) => PAD + (stripX(v, domain) / 100) * (W - 2 * PAD);
@@ -31,8 +33,11 @@ const label = [
     <circle class="focus" cx={x(focus.value)} cy="8" r="4" />
   </svg>
   <span class="key">
-    <span><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><circle class="focus" cx="5" cy="5" r="4" /></svg>{focus.label}</span>
-    {state && <span><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path class="st" d="M5 0l5 5-5 5-5-5z" /></svg>{STATE_LABEL}</span>}
-    <span><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><line class="us" x1="5" x2="5" y1="0" y2="10" /></svg>{ESTIMATE_LABEL.us}</span>
+    {showState && (state ? (
+      <span><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path class="st" d="M5 0l5 5-5 5-5-5z" /></svg>{STATE_LABEL}{' '}<span class="num">{pct(state.value)}</span></span>
+    ) : (
+      <span>{STATE_LABEL}: No state survey estimate published</span>
+    ))}
+    <span><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><line class="us" x1="5" x2="5" y1="0" y2="10" /></svg>{ESTIMATE_LABEL.us}{' '}<span class="num">{pct(us.value)}</span></span>
   </span>
 </span>

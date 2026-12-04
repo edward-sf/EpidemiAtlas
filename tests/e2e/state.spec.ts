@@ -89,6 +89,12 @@ test('DC state page explains its two pages', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Open the county-equivalent page' })).toHaveAttribute('href', '/atlas/district-of-columbia/district-of-columbia');
 });
 
+test('Virginia: US benchmark value and table notes', async ({ page }) => {
+  await page.goto('/atlas/virginia');
+  await expect(page.getByRole('row', { name: /Diagnosed Diabetes/ })).toContainText(/US · CDC PLACES \d+\.\d%/);
+  await expect(page.locator('.tbl').first().locator('.notes')).toContainText('Source: BRFSS, state survey estimates; CDC PLACES, US benchmark.');
+});
+
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`a11y ${colorScheme}: state pages`, async ({ browser }) => {
     // axe needs a page from an explicit context, not browser.newPage().

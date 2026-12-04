@@ -22,17 +22,11 @@ const measures = new Map(catalog.measures.map((m) => [m.id, m]));
 const byId = new Map(rows.map((r) => [r.measure_id, r]));
 const stateById = new Map((stateRows ?? []).map((r) => [r.measure_id, r]));
 const county = level === 'county';
-const place = county ? loadCounties(fips.slice(0, 2)).counties[fips].namelsad : loadStates().find((s) => s.fips === fips)!.name;
+const stateName = loadStates().find((s) => s.fips === fips.slice(0, 2))!.name;
+const place = county ? loadCounties(fips.slice(0, 2)).counties[fips].namelsad : stateName;
 const ADJ: Adj[] = ['aa', 'cr'];
 const span = county ? 5 : 4; // figure columns between Measure and Map
 const focusLabel = county ? 'County · CDC PLACES' : 'State · BRFSS';
-
-const tables = catalog.domains.map((d, i) => ({
-  id: `table-${d.id.replaceAll('_', '-')}`,
-  n: startAt + i,
-  name: d.name,
-  measures: d.measure_ids.map((id) => measures.get(id)!),
-}));
 
 const polarityLine = (m: Measure) =>
   m.polarity === 'adverse' ? 'Higher values mean a greater health burden.' : 'Higher values mean more people received this care.';
@@ -56,44 +50,88 @@ function strip(m: Measure, row: IndicatorRow, adj: Adj) {
 
 // Marker shape follows direction (triangle up, triangle down, bar), so the badge never relies on color.
 const MARK: Record<string, string> = { 'Above US': 'M1 8h8L5 1z', 'Below US': 'M1 2h8L5 9z', 'Similar to US': 'M1 4h8v2H1z' };
+
+const cols = county ? 'Compared with US, Rank, National position, Survey year, Map' : 'Compared with US, Rank, Survey year, Map';
+
+function rankNote(rows: IndicatorRow[]) {
+  if (county) return `Rank among ${stateName} counties with an estimate; 1st is the highest value.`;
+  const ns = new Set(rows.flatMap((r) => (r.status === 'ok' ? ADJ.map((a) => (r[a]?.rank != null ? r[a]!.n_ranked : null)) : [])).filter((n) => n != null));
+  return ns.size === 1
+    ? `Rank among the ${[...ns][0]} states and DC with an estimate; 1st is the highest value.`
+    : 'Rank among states and DC with an estimate; 1st is the highest value.';
+}
+
+const tables = catalog.domains.map((d, i) => {
+  const id = `table-${d.id.replaceAll('_', '-')}`;
+  const body = d.measure_ids.map((mid) => {
+    const m = measures.get(mid)!;
+    const row = byId.get(m.id);
+    const ctx = { level, polarity: m.polarity, fips };
+    const views = row ? ADJ.map((adj) => ({ adj, v: modeView(row, adj, ctx), strip: strip(m, row, adj) })) : [];
+    const whole = !row || row.status !== 'ok' ? (row ? views[0].v.empty : 'No estimate published') : null;
+    return { m, row, views, whole, yt: row ? yearTag(row) : null };
+  });
+  const present = body.flatMap((b) => (b.row ? [b.row] : []));
+  // Numbered notes, in column order; each is tied to a mark on its column head.
+  const marked: [string, string][] = [
+    ['cmp', 'Blue marks a figure on the favorable side of the US value and orange the unfavorable side; which side is favorable depends on the measure.'],
+    ['rank', rankNote(present)],
+    ...(county ? [['pos', 'Share of US counties with a lower estimate.'] as [string, string]] : []),
+    ...(present.some((r) => r.status === 'ok' && r.backfilled)
+      ? [['yr', 'Earlier survey year: the primary survey year has no published estimate for this place, so the figure comes from the previous cycle.'] as [string, string]]
+      : []),
+  ];
+  return {
+    id,
+    n: startAt + i,
+    name: d.name,
+    body,
+    notes: marked.map(([, text]) => text),
+    mark: Object.fromEntries(marked.map(([col], k) => [col, { n: k + 1, href: `#${id}-n${k + 1}` }])),
+    missing: body.some((b) => b.whole === 'No estimate published'),
+    noState: body.some((b) => b.whole === 'No state survey estimate published' || (county && b.views.some((v) => v.strip && !v.strip.state))),
+  };
+});
+const heads = [
+  { col: 'est', label: 'Estimate', cls: 'est' },
+  { col: 'cmp', label: 'Compared with US', cls: 'cmp' },
+  { col: 'rank', label: 'Rank' },
+  ...(county ? [{ col: 'pos', label: 'National position' }] : []),
+];
 ---
 
 {tables.map((t) => (
-  <div class="tbl" id={t.id}>
-    <div class="scroll" role="region" tabindex="0" aria-label={`Table ${t.n}. ${t.name}`}>
+  <div class={`tbl ind ${level}`} id={t.id}>
+    <div class="scroll" role="region" tabindex="0" aria-label={`Table ${t.n}. ${t.name}`} aria-describedby={`${t.id}-more`}>
       <table aria-labelledby={`${t.id}-name`}>
         <caption>
           <span class="cap" id={`${t.id}-name`}><span class="tn">Table {t.n}.</span> {t.name}</span>
           <span class="headnote">
             [Percent of adults 18 and over, <span data-adj="aa">age-adjusted</span><span data-adj="cr">crude</span>.
-            {place} figures: {county ? ESTIMATE_LABEL.county : ESTIMATE_LABEL.state}. US benchmark: {ESTIMATE_LABEL.us}. Ranges are 95 percent confidence intervals.]
+            {place} figures: <span class="nw">{county ? ESTIMATE_LABEL.county : ESTIMATE_LABEL.state}</span>. US benchmark: <span class="nw">{ESTIMATE_LABEL.us}</span>. Ranges are 95 percent confidence intervals.]
           </span>
         </caption>
+        <colgroup>
+          <col class="c-m" /><col class="c-est" /><col class="c-cmp" /><col class="c-rank" />{county && <col class="c-pos" />}<col class="c-yr" /><col class="c-map" />
+        </colgroup>
         <thead>
           <tr>
             <th rowspan="2" scope="col">Measure</th>
             <th colspan={span - 1} scope="colgroup">{place}</th>
-            <th rowspan="2" scope="col">Survey year</th>
+            <th rowspan="2" scope="col">Survey year{t.mark.yr && <sup><a href={t.mark.yr.href}><span class="vh"> note </span>{t.mark.yr.n}</a></sup>}</th>
             <th rowspan="2" scope="col">Map</th>
           </tr>
           <tr>
-            <th scope="col">Estimate</th>
-            <th scope="col">Compared with US</th>
-            <th scope="col">Rank</th>
-            {county && <th scope="col">National position</th>}
+            {heads.map((h) => (
+              <th scope="col" class={h.cls}>{h.label}{t.mark[h.col] && <sup><a href={t.mark[h.col].href}><span class="vh"> note </span>{t.mark[h.col].n}</a></sup>}</th>
+            ))}
           </tr>
         </thead>
         <tbody>
-          {t.measures.map((m) => {
-            const row = byId.get(m.id);
-            const ctx = { level, polarity: m.polarity, fips };
-            const views = row ? ADJ.map((adj) => ({ adj, v: modeView(row, adj, ctx), strip: strip(m, row, adj) })) : [];
-            const whole = !row || row.status !== 'ok' ? (row ? views[0].v.empty : 'No estimate published') : null;
-            const yt = row ? yearTag(row) : null;
-            return (
+          {t.body.map(({ m, views, whole, yt }) => (
               <tr>
                 <th scope="row" class="measure">
-                  <span class="name">{m.name}</span>
+                  <span class="name"><span>{m.name}</span></span>
                   <details>
                     <summary>About this measure</summary>
                     <span class="about">
@@ -107,7 +145,7 @@ const MARK: Record<string, string> = { 'Above US': 'M1 8h8L5 1z', 'Below US': 'M
                   <td class="none" colspan={span}>{whole}</td>
                 ) : (
                   <>
-                    <td>
+                    <td class="est">
                       {views.map(({ adj, v }) => (
                         <span data-adj={adj}>
                           {v.empty ?? <><span class="v num">{v.value}</span>{v.ci && <span class="ci num">{v.ci}</span>}</>}
@@ -122,8 +160,7 @@ const MARK: Record<string, string> = { 'Above US': 'M1 8h8L5 1z', 'Below US': 'M
                               <svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d={MARK[v.badge.label]} /></svg>{v.badge.label}
                             </span>
                           )}
-                          {strip && <BenchmarkStrip {...strip} />}
-                          {strip && county && !strip.state && <span class="nostate">No state survey estimate published</span>}
+                          {strip && <BenchmarkStrip {...strip} showState={county} />}
                         </span>
                       ))}
                     </td>
@@ -133,13 +170,25 @@ const MARK: Record<string, string> = { 'Above US': 'M1 8h8L5 1z', 'Below US': 'M
                   </>
                 )}
                 <td class="map">
-                  <a href={exploreUrl({ metric: m.id, state: stateAbbr, ...(county ? { fips } : {}) })} aria-label={`Map ${m.name}`}>Map →</a>
+                  <a href={exploreUrl({ metric: m.id, state: stateAbbr, ...(county ? { fips } : {}) })} aria-label={`Map ${m.name}`}>Map<svg class="arrow" viewBox="0 0 12 10" width="12" height="10" aria-hidden="true"><path d="M1 5h9.5M6.5 1l4 4-4 4" /></svg></a>
                 </td>
               </tr>
-            );
-          })}
+          ))}
         </tbody>
       </table>
+    </div>
+    <p class="more" id={`${t.id}-more`}>This table continues sideways: {cols}.</p>
+    <div class="notes">
+      {t.notes.map((text, k) => <p id={`${t.id}-n${k + 1}`}><sup>{k + 1}</sup> {text}</p>)}
+      <p class="legend">
+        <svg viewBox="0 0 18 10" width="18" height="10" aria-hidden="true"><line class="ci" x1="1" x2="17" y1="5" y2="5" /><circle class="focus" cx="9" cy="5" r="4" /></svg>
+        {county ? 'county' : 'state'} estimate and its 95 percent interval ·{' '}
+        {county && <><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path class="st" d="M5 0l5 5-5 5-5-5z" /></svg> State · BRFSS ·{' '}</>}
+        <svg viewBox="0 0 10 10" width="6" height="10" aria-hidden="true"><line class="us" x1="5" x2="5" y1="0" y2="10" /></svg> {ESTIMATE_LABEL.us}
+      </p>
+      {t.missing && <p>No estimate published: CDC PLACES has no estimate for this place and measure.</p>}
+      {t.noState && <p>No state survey estimate published: the state survey did not publish this measure.</p>}
+      <p>{county ? 'Source: CDC PLACES, county modeled estimates; BRFSS, state survey estimates.' : 'Source: BRFSS, state survey estimates; CDC PLACES, US benchmark.'}</p>
     </div>
   </div>
 ))}

@@ -94,6 +94,27 @@ test('no map library is requested', async ({ page }) => {
   expect(urls.filter((u) => /maplibre|pmtiles|react/i.test(u))).toEqual([]);
 });
 
+test('benchmark values, table notes and the rail', async ({ page }) => {
+  await page.goto('/atlas/kentucky/fayette-county');
+  const row = page.getByRole('row', { name: /Diagnosed Diabetes/ });
+  await expect(row.getByText('State · BRFSS 10.1%')).toBeVisible();
+  await expect(row.getByText('US · CDC PLACES 14.0%')).toBeVisible();
+  const notes = page.locator('.tbl').first().locator('.notes');
+  await expect(notes).toContainText('Source: CDC PLACES, county modeled estimates; BRFSS, state survey estimates.');
+  await expect(notes).toContainText('Earlier survey year: the primary survey year has no published estimate');
+  await expect(page.locator('aside').getByRole('link', { name: 'Jefferson County, KY' })).toBeVisible();
+});
+
+test('phone: Measure and Estimate fit at rest, and the table says it continues', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/atlas/kentucky/fayette-county');
+  const cell = page.getByRole('row', { name: /Diagnosed Diabetes/ }).getByRole('cell').nth(0);
+  const box = (await cell.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+  await expect(page.getByText('This table continues sideways').first()).toBeVisible();
+});
+
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`a11y ${colorScheme}: county pages`, async ({ browser }) => {
     // axe needs a page from an explicit context, not browser.newPage().

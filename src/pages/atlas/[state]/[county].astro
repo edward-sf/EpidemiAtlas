@@ -36,7 +36,6 @@ const peerText = county.peers.length ? peerNote(county.peers, state.name) ?? und
 
 const contents = [
   ...catalog.domains.map((d, i) => ({ href: `#table-${d.id.replaceAll('_', '-')}`, text: `Table ${i + 1}. ${d.name}` })),
-  { href: '#bordering-counties', text: 'Bordering counties' },
   { href: '#comparable-urban-rural-peers', text: 'Comparable urban–rural peers' },
   { href: '#sources', text: 'Sources and citation' },
 ];
@@ -61,6 +60,7 @@ const contents = [
         <ol>{contents.map((c) => <li><a href={c.href}>{c.text}</a></li>)}</ol>
       </nav>
       <LocatorCounty locator={locator} focus={county} />
+      <PlaceCards heading="Bordering counties" places={county.neighbors} note={county.neighbors.length ? undefined : 'No bordering counties.'} />
     </aside>
 
     <div class="body">
@@ -74,7 +74,6 @@ const contents = [
 
       <IndicatorTables level="county" fips={county.fips} stateAbbr={state.abbr} rows={county.indicators} stateRows={state.indicators} />
 
-      <PlaceCards heading="Bordering counties" places={county.neighbors} note={county.neighbors.length ? undefined : 'No bordering counties.'} />
       <PlaceCards heading="Comparable urban–rural peers" places={county.peers} note={peerText} />
 
       <Provenance kind="county" rows={county.indicators} title={title} path={path} />
