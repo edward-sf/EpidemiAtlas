@@ -2,6 +2,7 @@
 import favicon from '../assets/favicon.svg?url';
 import Header from '../components/shell/Header.astro';
 import Footer from '../components/shell/Footer.astro';
+import Omnibox from '../components/omnibox/Omnibox.astro';
 import { loadCatalog } from '../lib/data';
 import '../styles/tokens.css';
 import '../styles/base.css';
@@ -33,5 +34,6 @@ const { build_id, synthetic } = loadCatalog();
     )}
     <main id="main"><slot /></main>
     <Footer />
+    <Omnibox />
   </body>
 </html>
