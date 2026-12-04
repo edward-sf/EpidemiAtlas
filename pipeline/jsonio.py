@@ -1,5 +1,6 @@
 """The single JSON writer, the build ID, and schema validation."""
 
+import functools
 import hashlib
 import json
 from importlib import metadata
@@ -27,8 +28,13 @@ def make_build_id(cfg: Config) -> str:
     return f"{places['primary']['label']}+{places['backfill']['label']}-{digest}"
 
 
-def validate(path: Path, schema_name: str) -> None:
-    """Check a JSON file against schemas/<schema_name>.schema.json; raises jsonschema.ValidationError."""
+@functools.cache
+def _validator(schema_name: str) -> jsonschema.Draft202012Validator:
     schema = json.loads((SCHEMA_DIR / f"{schema_name}.schema.json").read_text())
     jsonschema.Draft202012Validator.check_schema(schema)
-    jsonschema.Draft202012Validator(schema).validate(json.loads(Path(path).read_text()))
+    return jsonschema.Draft202012Validator(schema)
+
+
+def validate(path: Path, schema_name: str) -> None:
+    """Check a JSON file against schemas/<schema_name>.schema.json; raises jsonschema.ValidationError."""
+    _validator(schema_name).validate(json.loads(Path(path).read_text()))

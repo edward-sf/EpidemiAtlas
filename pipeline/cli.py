@@ -11,11 +11,6 @@ from pipeline.config import DEFAULT_MEASURES, DEFAULT_SOURCES, load_config
 VERIFICATION_REPORT = Path("pipeline/config/source_verification.json")
 
 
-def _not_implemented(args: argparse.Namespace) -> int:
-    print(f"{args.command}: not implemented")
-    return 1
-
-
 def _verify_sources(args: argparse.Namespace) -> int:
     from pipeline import verify
 
@@ -44,6 +39,15 @@ def _fetch(args: argparse.Namespace) -> int:
     return 0
 
 
+def _build(args: argparse.Namespace) -> int:
+    from pipeline import build
+
+    cfg = load_config(args.sources, args.measures)
+    build_id = build.run_build(args.raw, args.out, cfg)
+    print(f"build {build_id}: {len(build.output_files(args.out))} files written under {args.out}")
+    return 0
+
+
 def _add_config_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--sources", type=Path, default=DEFAULT_SOURCES)
     parser.add_argument("--measures", type=Path, default=DEFAULT_MEASURES)
@@ -62,10 +66,11 @@ def build_parser() -> argparse.ArgumentParser:
     fetch_parser.add_argument("--raw", type=Path, default=Path("data/raw"))
     fetch_parser.add_argument("--force", action="store_true", help="download again even if a file exists")
     fetch_parser.set_defaults(run=_fetch)
-    for name, summary in [
-        ("build", "build all data artifacts from the raw folder"),
-    ]:
-        commands.add_parser(name, help=summary).set_defaults(run=_not_implemented)
+    build_cmd = commands.add_parser("build", help="build all data artifacts from the raw folder")
+    _add_config_arguments(build_cmd)
+    build_cmd.add_argument("--raw", type=Path, default=Path("data/raw"))
+    build_cmd.add_argument("--out", type=Path, default=Path("."))
+    build_cmd.set_defaults(run=_build)
     return parser
 
 
