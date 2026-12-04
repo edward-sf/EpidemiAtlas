@@ -40,6 +40,18 @@ const callouts = flagships.flatMap((m) => {
 
 <Base title={state.name} description={`Health indicators for ${state.name}: BRFSS survey estimates against the US, and every county.`}>
   <div class="factbook">
+    <div class="head">
+      <p class="crumbs"><a href="/atlas">Atlas</a> / {state.name}</p>
+      <h1>{state.name}</h1>
+      <ul class="facts">
+        <li>FIPS <span class="num">{state.fips}</span>.</li>
+        <li>Population <span class="num">{int(state.pop)}</span>.</li>
+        <li>Land area <span class="num">{area(state.land_area_sqmi)}</span>.</li>
+        <li>Counties and equivalents: <span class="num">{state.county_count}</span>.</li>
+      </ul>
+      <NchsBar population={state.nchs_population} />
+    </div>
+
     <aside class="rail">
       <nav aria-labelledby="toc-h">
         <h2 id="toc-h">On this page</h2>
@@ -49,22 +61,13 @@ const callouts = flagships.flatMap((m) => {
       <p><a href={exploreUrl({ state: state.abbr })}>Explore {state.name} on Map →</a></p>
     </aside>
 
-    <div class="col">
-      <p class="crumbs"><a href="/atlas">Atlas</a> / {state.name}</p>
-      <h1>{state.name}</h1>
-      <ul class="facts">
-        <li>FIPS <span class="num">{state.fips}</span>.</li>
-        <li>Population <span class="num">{int(state.pop)}</span>.</li>
-        <li>Land area <span class="num">{area(state.land_area_sqmi)}</span>.</li>
-        <li>Counties and equivalents: <span class="num">{state.county_count}</span>.</li>
-      </ul>
+    <div class="body">
       {state.fips === '11' && state.counties[0] && (
         <p class="dc">
           The District of Columbia also has a county-equivalent page. This page shows BRFSS survey estimates; that page shows CDC PLACES modeled estimates, so the figures can differ slightly.
           {' '}<a href={countyUrl(state.slug, state.counties[0].slug)}>Open the county-equivalent page</a>
         </p>
       )}
-      <NchsBar population={state.nchs_population} />
       <AdjSwitch />
 
       <IndicatorTables level="state" fips={state.fips} stateAbbr={state.abbr} rows={state.indicators} />
@@ -120,7 +123,12 @@ const callouts = flagships.flatMap((m) => {
 </Base>
 
 <style>
-  .factbook { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: var(--space-6); }
+  /* Source order: head, rail, body (title first for reading and focus). Wide screens put the rail in a left column spanning both rows. */
+  .factbook { display: grid; grid-template-columns: 250px minmax(0, 1fr); grid-template-areas: "rail head" "rail body"; grid-template-rows: auto 1fr; column-gap: var(--space-6); }
+  .head { grid-area: head; }
+  .head :global(.nchs) { margin-bottom: var(--space-2); } /* grid items do not collapse margins: keeps the 22px gap to the switch */
+  .rail { grid-area: rail; }
+  .body { grid-area: body; }
   .rail { font-size: 16px; }
   .rail h2 { font-size: 16px; margin-bottom: 6px; }
   .rail ol { list-style: none; padding: 0; }
@@ -139,7 +147,7 @@ const callouts = flagships.flatMap((m) => {
   .callouts dt::after { content: "."; }
   .callouts dd { margin: 0; }
   @media (max-width: 860px) {
-    .factbook { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+    .factbook { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "rail" "body"; grid-template-rows: auto; row-gap: var(--space-4); }
     .rail :global(.locator) { max-width: 260px; }
   }
 </style>

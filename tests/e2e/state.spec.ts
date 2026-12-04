@@ -18,6 +18,13 @@ test('Virginia: header, scorecard, counties', async ({ page }) => {
   await expect(page.getByRole('table')).toHaveCount(6); // 5 domains + counties
 });
 
+test('title comes before the rail in reading and focus order', async ({ page }) => {
+  await page.goto('/atlas/virginia');
+  await expect(page.getByRole('heading').first()).toHaveText('Virginia');
+  const focusable = page.locator('main').locator('a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])');
+  await expect(focusable.first()).toHaveText('Atlas');
+});
+
 test('trailing slash redirects', async ({ request }) => {
   const res = await request.get('/atlas/virginia/', { maxRedirects: 0 });
   expect(res.status()).toBe(307);
