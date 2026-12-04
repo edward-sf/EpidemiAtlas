@@ -593,6 +593,8 @@ def test_ci_not_bracketing_value_fails():             # set low_confidence_limit
 
 ### Task 7: BRFSS state observations
 
+**Status:** Done — issue #7
+
 **Files:**
 - Create: `pipeline/brfss.py`
 - Test: `tests/test_brfss.py`
@@ -603,7 +605,7 @@ def test_ci_not_bracketing_value_fails():             # set low_confidence_limit
 
 Rules: required columns `year`, `locationabbr`, `break_out`, `questionid`, `responseid`, `data_value`, `confidence_limit_low`, `confidence_limit_high` (`SourceFormatError` otherwise). Keep rows with `break_out == "Overall"`, `locationabbr` in the spine's state abbreviations, `questionid` in the measure's `question_ids`, `responseid` equal to its `response_id`. The crude file gives `cr`, the age-adjusted file `aa`. For each (state, measure) choose one year for both modes: the most recent year from `headline, headline-1, … headline-max_fallback_years` in which at least one mode has a value. `backfilled = (year != headline)`. A mode with no value in the chosen year has null numbers; the status of both rows is `ok`. No year found → both rows `missing`. A measure with no mapping → both rows `not_published`. Two rows for the same (state, year, measure, mode) raise `DataIntegrityError`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_grid_and_headline_values(mini_raw, mini_cfg):
@@ -632,10 +634,10 @@ def test_missing_column_names_file_and_column(): # drop "responseid" → SourceF
 def test_duplicate_row_fails():                  # duplicate a VA diabetes line → DataIntegrityError containing "VA"
 ```
 
-- [ ] **Step 2: Run `uv run pytest tests/test_brfss.py -v`** — expected: FAIL.
-- [ ] **Step 3: Implement `pipeline/brfss.py`.**
-- [ ] **Step 4: Run the same command** — expected: PASS.
-- [ ] **Step 5: Commit** — `git commit -am "feat: load BRFSS state observations with fallback years"`.
+- [x] **Step 2: Run `uv run pytest tests/test_brfss.py -v`** — expected: FAIL.
+- [x] **Step 3: Implement `pipeline/brfss.py`.**
+- [x] **Step 4: Run the same command** — expected: PASS.
+- [x] **Step 5: Commit** — `git commit -am "feat: load BRFSS state observations with fallback years"`.
 
 ---
 
