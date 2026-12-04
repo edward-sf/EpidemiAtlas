@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { sequentialAdverse, sequentialProtective } from '../../src/lib/color-scales';
+import { rampFor, sequentialAdverse, sequentialProtective } from '../../src/lib/color-scales';
 import { fillFor, fit, rowIndex } from '../../src/lib/pulse';
 
 const q5 = [13.82, 14.16, 15.92, 18.86];
@@ -26,4 +26,18 @@ test('fit centres the box and keeps its aspect', () => {
   const f = fit([0, 0, 200, 100], 420, 420, 10);
   expect(f.k).toBe(2);
   expect([f.x(0), f.y(0), f.x(200), f.y(100)]).toEqual([10, 110, 410, 310]);
+});
+
+test('fixture: the lowest and highest diabetes counties get the end classes', async () => {
+  const { readFileSync } = await import('node:fs');
+  const read = (p: string) => JSON.parse(readFileSync(`fixtures/mini/public/data/${p}`, 'utf8'));
+  const topo = read('geo/us-albers.topo.json');
+  const metrics = read('metrics/diabetes.json');
+  const rows = rowIndex(topo.objects.states.geometries.length, topo.objects.counties.geometries.map((g: { id: string }) => g.id));
+  const q5 = metrics.breaks.county.aa.q5;
+  const ramp = rampFor('adverse');
+  expect(metrics.rows[rows.get('21067')!][0]).toBe(9.8);
+  expect(metrics.rows[rows.get('51600')!][0]).toBe(19.3);
+  expect(fillFor(metrics.rows[rows.get('21067')!], q5, 'adverse')).toBe(ramp[0]);
+  expect(fillFor(metrics.rows[rows.get('51600')!], q5, 'adverse')).toBe(ramp[4]);
 });

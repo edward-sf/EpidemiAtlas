@@ -46,7 +46,7 @@ const mapName = (name: string) => `County map of ${name}, age-adjusted`;
                 <ul class="key">
                   {m.classes.map((c) => <li><span class="sw" style={`background:${c.color}`}></span><span class="num">{c.range}</span></li>)}
                   <li>
-                    <svg class="sw" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><rect width="14" height="14" fill={missingDataFill} /><path d="M0 6L6 0M0 14L14 0M8 14L14 8" stroke={missingHatch} /></svg>No estimate
+                    <svg class="sw" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><rect width="14" height="14" fill={missingDataFill} /><path d="M0 6L6 0M0 14L14 0M8 14L14 8" stroke={missingHatch} /></svg>No estimate published
                   </li>
                 </ul>
               </>
@@ -167,6 +167,10 @@ const mapName = (name: string) => `County map of ${name}, age-adjusted`;
     async #load() {
       const id = this.#id;
       const polarity = this.#button.dataset.polarity as Polarity;
+      // Never show one measure's map under another's caption: blank the canvas until the new one draws.
+      this.#redraw = undefined;
+      this.#canvas.width = this.#canvas.width;
+      this.#canvas.setAttribute('aria-busy', 'true');
       this.dataset.state = 'loading';
       try {
         this.#geo ??= getJson<Topo>('/data/geo/us-albers.topo.json').then(prepare).catch((e) => { this.#geo = undefined; throw e; });
@@ -181,6 +185,7 @@ const mapName = (name: string) => `County map of ${name}, age-adjusted`;
         this.#redraw();
         this.querySelector<HTMLElement>('.map figure')!.hidden = false;
         this.querySelector('.status')!.textContent = '';
+        this.#canvas.removeAttribute('aria-busy');
         this.dataset.state = 'drawn';
       } catch (e) {
         if (id !== this.#id) return;
@@ -188,6 +193,7 @@ const mapName = (name: string) => `County map of ${name}, age-adjusted`;
         this.#redraw = undefined;
         this.querySelector<HTMLElement>('.map figure')!.hidden = true;
         this.querySelector('.status')!.textContent = REFUSED;
+        this.#canvas.removeAttribute('aria-busy');
         this.dataset.state = 'refused';
       }
     }

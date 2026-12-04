@@ -22,9 +22,35 @@ test('pulse draws and switches measure', async ({ page }) => {
   await expect(pulse.getByRole('button', { name: 'Obesity' })).toHaveAttribute('aria-pressed', 'true');
   await expect(pulse.getByRole('link', { name: /Open Obesity in the Data Explorer/ })).toHaveAttribute('href', '/explore?metric=obesity');
   await expect(pulse.getByRole('img')).toHaveAccessibleName('County map of Adult Obesity, age-adjusted');
+  // the canvas is blank while a measure loads, so wait for the new map
+  await expect(pulse).toHaveAttribute('data-state', 'drawn');
   // the canvas is not blank
   expect(await pulse.locator('canvas').evaluate((c: HTMLCanvasElement) =>
     c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((v) => v !== 0))).toBe(true);
+});
+
+test('pulse clears the map while another measure loads', async ({ page }) => {
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  await page.route('**/data/metrics/obesity.json', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/');
+  const pulse = page.locator('ea-pulse');
+  const canvas = pulse.locator('canvas');
+  const painted = () => canvas.evaluate((c: HTMLCanvasElement) =>
+    c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v !== 0));
+  await pulse.scrollIntoViewIfNeeded();
+  await expect(pulse).toHaveAttribute('data-state', 'drawn');
+  await pulse.getByRole('button', { name: 'Obesity' }).click();
+  await expect(pulse).toHaveAttribute('data-state', 'loading');
+  await expect(canvas).toHaveAttribute('aria-busy', 'true');
+  expect(await painted()).toBe(false);
+  release();
+  await expect(pulse).toHaveAttribute('data-state', 'drawn');
+  await expect(canvas).not.toHaveAttribute('aria-busy');
+  expect(await painted()).toBe(true);
 });
 
 test('pulse refuses data from another build', async ({ page }) => {
