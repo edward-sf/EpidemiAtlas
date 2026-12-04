@@ -9,12 +9,12 @@ Skipped when the repository root holds no real build.
 
 import bisect
 import gzip
-import json
 from collections import defaultdict
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from helpers import load
 
 from pipeline.config import load_config
 from pipeline.jsonio import validate
@@ -25,10 +25,6 @@ PUBLIC = Path("public/data")
 PROCESSED = Path("data/processed")
 BACKFILLED_STATES = ("21", "42")  # Kentucky and Pennsylvania missed the later survey year
 LEFT_EDGE = -65.1  # where d3's Alaska inset is clipped; see test_every_county_has_geometry
-
-
-def load(path: Path):
-    return json.loads(path.read_text())
 
 
 @pytest.fixture(scope="module")

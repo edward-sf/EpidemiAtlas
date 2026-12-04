@@ -1,7 +1,6 @@
-import json
-
 import jsonschema
 import pytest
+from helpers import load
 
 from pipeline.jsonio import validate, write_json
 
@@ -9,10 +8,6 @@ from pipeline.jsonio import validate, write_json
 @pytest.fixture(scope="module")
 def data_dir(mini_built):
     return mini_built / "public" / "data"
-
-
-def load(path):
-    return json.loads(path.read_text())
 
 
 def test_public_files_and_schemas(data_dir, mini_cfg):

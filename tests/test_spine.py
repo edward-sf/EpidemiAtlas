@@ -1,9 +1,9 @@
 import dataclasses
 import json
-import shutil
 
 import polars as pl
 import pytest
+from helpers import copy_raw
 
 from pipeline.errors import DataIntegrityError
 from pipeline.model import SPINE_COLUMNS
@@ -12,12 +12,6 @@ from pipeline.spine import STATE_FIPS, build_spine, load_boundaries
 
 def row(spine: pl.DataFrame, fips: str) -> dict:
     return spine.row(by_predicate=pl.col("fips") == fips, named=True)
-
-
-def copy_raw(mini_raw, tmp_path):
-    dest = tmp_path / "raw"
-    shutil.copytree(mini_raw, dest)
-    return dest
 
 
 def test_state_fips_is_the_fifty_states_and_dc():

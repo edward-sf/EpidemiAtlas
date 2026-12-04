@@ -12,7 +12,7 @@ from pipeline.emit_processed import emit_processed
 from pipeline.emit_public import emit_public
 from pipeline.errors import ConfigError
 from pipeline.geo.locators import county_locators, state_locators
-from pipeline.geo.topo import build_topology, jurisdiction_bounds, project_counties
+from pipeline.geo.topo import build_topology, jurisdiction_bounds, merge_states, project_counties
 from pipeline.jsonio import make_build_id, validate
 from pipeline.places import load_places
 from pipeline.spine import build_spine, load_boundaries
@@ -65,7 +65,8 @@ def run_build(raw_dir: Path, out_dir: Path, cfg: Config) -> str:
             validate(path, _schema_for(path, staging))
         for owned in (PUBLIC_DATA, PROCESSED):  # nothing stale survives from an earlier build
             target = out_dir / owned
-            shutil.rmtree(target, ignore_errors=True)
+            if target.exists():
+                shutil.rmtree(target)
             target.parent.mkdir(parents=True, exist_ok=True)
             (staging / owned).replace(target)
     finally:
@@ -74,21 +75,22 @@ def run_build(raw_dir: Path, out_dir: Path, cfg: Config) -> str:
 
 
 def _build_into(out_dir: Path, raw_dir: Path, cfg: Config, build_id: str) -> None:
-    spine = build_spine(raw_dir, cfg)
+    boundaries = load_boundaries(raw_dir, cfg)
+    spine = build_spine(raw_dir, cfg, boundaries)
     places = load_places(raw_dir, cfg, spine)
     states = load_brfss(raw_dir, cfg, spine, places.headline_year)
     obs = add_stats(pl.concat([states, places.county_obs]), spine, places.us)
     stats = breaks_and_summary(obs, spine)
 
-    boundaries = load_boundaries(raw_dir, cfg)
     projected = project_counties(boundaries, spine)
     bounds = jurisdiction_bounds(boundaries, projected, spine)
-    topo = build_topology(projected, spine)
+    merged = merge_states(projected)
+    topo = build_topology(projected, spine, merged)
 
     neighbors = load_neighbors(raw_dir, cfg, spine)
     peers = compute_peers(spine)
     county_loc = county_locators(projected, spine, neighbors)
-    state_loc = state_locators(projected, spine)
+    state_loc = state_locators(projected, spine, merged)
 
     emit_public(out_dir, cfg, spine, obs, places, stats, bounds, topo, build_id)
     emit_processed(out_dir, cfg, spine, obs, neighbors, peers, county_loc, state_loc, build_id)

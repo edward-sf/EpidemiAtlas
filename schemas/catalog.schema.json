@@ -5,7 +5,7 @@
   "type": "object",
   "properties": {
     "build_id": {
-      "description": "Identifies the build that wrote this file: the CDC release labels, then a short hash of the configuration, the pipeline version and the downloaded source files. Every file from one build carries the same value; files with different values must not be combined.",
+      "description": "Identifies the build that wrote this file: the CDC release labels, then a short hash of the configuration, the pipeline's code and schemas, and the downloaded source files. Every file from one build carries the same value; files with different values must not be combined.",
       "type": "string",
       "pattern": "^.+\\+.+-[0-9a-f]{8}$"
     },

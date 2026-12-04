@@ -75,10 +75,12 @@ def test_real_build_requires_us_row_derivation(mini_raw, mini_cfg, tmp_path):
 
 
 def test_cli_build(tmp_path):
+    repo = Path.cwd()  # run from another folder: the tool must find its own config and schemas
     result = subprocess.run(
-        ["uv", "run", "pipeline", "build", "--sources", "tests/raw_mini/sources.yaml",
-         "--raw", "tests/raw_mini", "--out", str(tmp_path)],
-        capture_output=True, text=True,
+        ["uv", "run", "--project", str(repo), "pipeline", "build",
+         "--sources", str(repo / "tests/raw_mini/sources.yaml"),
+         "--raw", str(repo / "tests/raw_mini"), "--out", str(tmp_path)],
+        capture_output=True, text=True, cwd=tmp_path,
     )  # fmt: skip
     assert result.returncode == 0, result.stderr
     assert "fixture-a+fixture-b-" in result.stdout and "44 files" in result.stdout

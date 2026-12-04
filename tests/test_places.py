@@ -214,3 +214,17 @@ def test_confidence_limit_above_hundred_fails(mini_raw, mini_cfg, tmp_path):
     edit_fairfax_diabetes_aa(raw, ",13.7,,,12.2,15.2,", ",13.7,,,12.2,101.0,")
     with pytest.raises(DataIntegrityError, match="51059"):
         load_from(raw, mini_cfg)
+
+
+def test_same_year_value_from_the_earlier_release_is_not_flagged(mini_raw, mini_cfg, tmp_path):
+    # "backfilled" means an earlier survey year, as it does for states. Dental visits are a 2022
+    # measure in both releases, so a county taken from the earlier release is still the headline year.
+    raw = copy_raw(mini_raw, tmp_path)
+    edit_lines(raw / "places_primary.csv", lambda ln: None if ",51059," in ln and ",DENTAL," in ln else ln)
+    obs = load_from(raw, mini_cfg).county_obs
+    c = cell(obs, "51059", "dental-visit", "aa")
+    assert (c["status"], c["data_year"], c["backfilled"]) == ("ok", 2022, False)
+    assert (
+        c["value"]
+        == cell(load_from(mini_raw, mini_cfg).county_obs, "51059", "dental-visit", "aa")["value"] - 2.0
+    )

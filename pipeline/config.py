@@ -8,8 +8,9 @@ import yaml
 
 from pipeline.errors import ConfigError
 
-DEFAULT_SOURCES = Path("pipeline/config/sources.yaml")
-DEFAULT_MEASURES = Path("pipeline/config/wave1_measures.yaml")
+CONFIG_DIR = Path(__file__).parent / "config"
+DEFAULT_SOURCES = CONFIG_DIR / "sources.yaml"
+DEFAULT_MEASURES = CONFIG_DIR / "wave1_measures.yaml"
 
 POLARITIES = ("adverse", "protective")
 

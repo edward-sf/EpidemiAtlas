@@ -6,9 +6,9 @@ import json
 import sys
 from pathlib import Path
 
-from pipeline.config import DEFAULT_MEASURES, DEFAULT_SOURCES, load_config
+from pipeline.config import CONFIG_DIR, DEFAULT_MEASURES, DEFAULT_SOURCES, load_config
 
-VERIFICATION_REPORT = Path("pipeline/config/source_verification.json")
+VERIFICATION_REPORT = CONFIG_DIR / "source_verification.json"
 
 
 def _verify_sources(args: argparse.Namespace) -> int:

@@ -158,19 +158,19 @@ def _year_of(release: Estimates, fips: str, measure_id: str) -> int:
     return next(release[(fips, measure_id, adj)][3] for adj in ADJ if (fips, measure_id, adj) in release)
 
 
-def _choose_release(primary: Estimates, backfill: Estimates, fips: str, measure_id: str):
-    """Which release supplies both modes of one county measure: (release, backfilled), or (None, False).
+def _choose_release(primary: Estimates, backfill: Estimates, fips: str, measure_id: str) -> Estimates | None:
+    """Which release supplies both modes of one county measure, or None when neither does.
 
     Both modes always come from the same release, so they share one survey year. A county whose
     primary rows exist but are blank was suppressed by CDC on purpose; it stays missing rather than
     showing the earlier release's figure. Only a county with no primary rows at all is backfilled.
     """
     if _has_value(primary, fips, measure_id):
-        return primary, False
+        return primary
     in_primary = any((fips, measure_id, adj) in primary for adj in ADJ)
     if not in_primary and _has_value(backfill, fips, measure_id):
-        return backfill, True
-    return None, False
+        return backfill
+    return None
 
 
 def load_places(raw_dir: Path, cfg: Config, spine: pl.DataFrame) -> PlacesData:
@@ -189,20 +189,21 @@ def load_places(raw_dir: Path, cfg: Config, spine: pl.DataFrame) -> PlacesData:
     counties = spine.filter(pl.col("level") == "county")["fips"].to_list()
     _check_same_counties(counties, primary_locations, places["us_location_id"])
 
+    headline = _headline_years(primary, cfg)
     rows = []
     for fips in counties:  # the grid comes from the spine, never from the file's rows
         for measure in cfg.measures:
-            release, backfilled = _choose_release(primary, backfill, fips, measure.id)
+            release = _choose_release(primary, backfill, fips, measure.id)
+            if release is None:
+                rows += [(fips, measure.id, adj, None, None, None, None, False, "missing") for adj in ADJ]
+                continue
+            year = _year_of(release, fips, measure.id)
             for adj in ADJ:
-                value, lo, hi, year = (release or {}).get((fips, measure.id, adj), (None, None, None, 0))
-                if release is None:
-                    rows.append((fips, measure.id, adj, None, None, None, None, False, "missing"))
-                else:
-                    year = year or _year_of(release, fips, measure.id)
-                    rows.append((fips, measure.id, adj, value, lo, hi, year, backfilled, "ok"))
+                value, lo, hi, _ = release.get((fips, measure.id, adj), (None, None, None, 0))
+                rows.append((fips, measure.id, adj, value, lo, hi, year, year != headline[measure.id], "ok"))
 
     return PlacesData(
         county_obs=pl.DataFrame(rows, schema=OBS_SCHEMA, orient="row").select(OBS_COLUMNS),
         us=_us_benchmarks(primary, cfg),
-        headline_year=_headline_years(primary, cfg),
+        headline_year=headline,
     )

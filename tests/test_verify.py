@@ -60,3 +60,67 @@ def test_verdict_tolerates_a_few_suppressed_age_adjusted_states():
     assert verdict(49, 48, 0.3, 0.09) == "verified"
     assert verdict(49, 45, 0.3, 0.09) == "verified"
     assert verdict(49, 44, 0.3, 0.09) == "failed"
+
+
+def test_check_measure_compares_crude_state_figures_with_county_averages():
+    import httpx
+
+    from pipeline.config import load_config
+    from pipeline.verify import check_measure
+
+    cfg = load_config()
+    diabetes = cfg.measures[0]
+    states = [f"S{i:02d}" for i in range(49)]
+    wheres = {}
+
+    def handler(request):
+        dataset = request.url.path.split("/")[-1].removesuffix(".json")
+        wheres[dataset] = request.url.params["$where"]
+        if dataset == cfg.sources["places"]["primary"]["dataset_id"]:
+            rows = [
+                {
+                    "stateabbr": "US",
+                    "year": "2023",
+                    "data_value": "50",
+                    "totalpop18plus": "9",
+                    "locationid": "59",
+                }
+            ]
+            for s in states:  # two counties per state: weighted mean (10*1 + 12*3) / 4 = 11.5
+                rows.append(
+                    {
+                        "stateabbr": s,
+                        "year": "2023",
+                        "data_value": "10",
+                        "totalpop18plus": "1",
+                        "locationid": s + "1",
+                    }
+                )
+                rows.append(
+                    {
+                        "stateabbr": s,
+                        "year": "2023",
+                        "data_value": "12",
+                        "totalpop18plus": "3",
+                        "locationid": s + "2",
+                    }
+                )
+            return httpx.Response(200, json=rows)
+        value = "12.0" if dataset == cfg.sources["brfss"]["crude"]["dataset_id"] else "11.0"
+        rows = [{"locationabbr": s, "data_value": value} for s in states] + [
+            {"locationabbr": "PR", "data_value": "99"}
+        ]
+        return httpx.Response(200, json=rows)
+
+    result = check_measure(httpx.Client(transport=httpx.MockTransport(handler)), cfg, diabetes)
+
+    assert (
+        result["headline_year"] == 2023
+        and result["places_us_row"] is True
+        and result["places_county_rows"] == 98
+    )
+    assert (result["n_states_cr"], result["n_states_aa"]) == (49, 49)  # the territory row is ignored
+    assert result["median_abs_diff"] == 0.5 and result["verdict"] == "verified"  # crude 12.0 against 11.5
+    assert "Crude prevalence" in wheres[cfg.sources["places"]["primary"]["dataset_id"]]
+    crude_where = wheres[cfg.sources["brfss"]["crude"]["dataset_id"]]
+    assert all(part in crude_where for part in ("year='2023'", "break_out='Overall'", "DIABETE4", "RESP046"))

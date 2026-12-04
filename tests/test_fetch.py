@@ -177,3 +177,35 @@ def test_short_table_fails_and_leaves_no_file(tmp_path):
         socrata_csv(client, "https://x", "abcd-1234", tmp_path / "t.csv", page_size=2)
     assert "abcd-1234" in str(excinfo.value) and "5" in str(excinfo.value) and "3" in str(excinfo.value)
     assert list(tmp_path.iterdir()) == []
+
+
+def test_changed_release_is_downloaded_again_without_force(tmp_path):
+    # the file name stays "places_primary.csv" across releases, so an existing file proves nothing
+    cfg = load_config()
+    requested = []
+
+    def handler(request):
+        if is_count(request):
+            return count_response(0)
+        requested.append(request.url.path)
+        return (
+            httpx.Response(200, text="a,b\n")
+            if "/resource/" in request.url.path
+            else httpx.Response(200, content=b"x")
+        )
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    fetch_all(cfg, tmp_path, client=client)
+    requested.clear()
+    fetch_all(cfg, tmp_path, client=client)
+    assert requested == []  # nothing changed, nothing fetched
+
+    sources = copy.deepcopy(cfg.sources)
+    sources["places"]["primary"]["dataset_id"] = "next-rel1"
+    sources["brfss"]["years"] = [2022, 2023, 2024]
+    fetch_all(dataclasses.replace(cfg, sources=sources), tmp_path, client=client)
+    crude = cfg.sources["brfss"]["crude"]["dataset_id"]
+    adjusted = cfg.sources["brfss"]["age_adjusted"]["dataset_id"]
+    assert sorted(requested) == sorted(
+        ["/resource/next-rel1.csv", f"/resource/{crude}.csv", f"/resource/{adjusted}.csv"]
+    )

@@ -119,26 +119,33 @@ def fetch_all(
     client = client or httpx.Client(timeout=300.0)
     paths: dict[str, Path] = {}
     manifest: dict[str, dict] = {}
+    manifest_path = Path(raw_dir) / MANIFEST
+    previous = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
     try:
         for key, item in plan.items():
             dest = Path(raw_dir) / item["filename"]
             if item.get("dataset_id"):
-                url = f"{base}/resource/{item['dataset_id']}.csv"
-                if force or not dest.exists():
-                    socrata_csv(client, base, item["dataset_id"], dest, where=item["where"])
+                url, where = f"{base}/resource/{item['dataset_id']}.csv", item["where"]
             else:
-                url = item["url"]
-                if force or not dest.exists():
+                url, where = item["url"], None
+            # File names do not change between releases, so a file recorded for another request is stale.
+            recorded = previous.get(item["filename"])
+            stale = recorded is not None and (recorded.get("url"), recorded.get("where")) != (url, where)
+            if force or stale or not dest.exists():
+                if item.get("dataset_id"):
+                    socrata_csv(client, base, item["dataset_id"], dest, where=where)
+                else:
                     download(client, url, dest)
             paths[key] = dest
             data = dest.read_bytes()
             manifest[item["filename"]] = {
                 "url": url,
+                "where": where,
                 "sha256": hashlib.sha256(data).hexdigest(),
                 "bytes": len(data),
             }
     finally:
         if owns_client:
             client.close()
-    (Path(raw_dir) / MANIFEST).write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+    manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
     return paths

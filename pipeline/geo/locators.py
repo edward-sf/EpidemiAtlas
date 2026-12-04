@@ -5,7 +5,7 @@ import polars as pl
 import shapely
 from shapely import affinity
 
-from pipeline.geo.topo import dissolve_states, nation_and_borders
+from pipeline.geo.topo import merge_states
 
 COUNTY_VIEW = (240, 160, 12)  # width, height, padding
 STATE_VIEW = (240, 150, 2)
@@ -70,11 +70,10 @@ def county_locators(
     return out
 
 
-def state_locators(projected: gpd.GeoDataFrame, spine: pl.DataFrame) -> dict:
+def state_locators(projected: gpd.GeoDataFrame, spine: pl.DataFrame, merged=None) -> dict:
     """state fips -> its own shape and a shared national backdrop in a 240 x 150 view."""
     width, height, padding = STATE_VIEW
-    states = dissolve_states(projected)
-    nation, borders = nation_and_borders(states)
+    states, nation, borders = merged or merge_states(projected)
     transform = fit(tuple(projected.total_bounds), width, height, padding)
     backdrop = svg_path(_place(nation, transform)) + svg_path(_place(borders, transform))
     return {

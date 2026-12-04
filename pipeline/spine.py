@@ -92,8 +92,8 @@ def _check_unique_slugs(counties: list[dict]) -> None:
         raise DataIntegrityError("county slugs collide within a state — " + "; ".join(clashes))
 
 
-def build_spine(raw_dir: Path, cfg: Config) -> pl.DataFrame:
-    boundaries = load_boundaries(raw_dir, cfg)
+def build_spine(raw_dir: Path, cfg: Config, boundaries: gpd.GeoDataFrame | None = None) -> pl.DataFrame:
+    boundaries = load_boundaries(raw_dir, cfg) if boundaries is None else boundaries
     population = _load_population(raw_dir, cfg)
     nchs = _load_nchs(raw_dir, cfg)
 

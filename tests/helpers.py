@@ -1,5 +1,6 @@
 """Small helpers shared by the test modules."""
 
+import json
 import shutil
 from pathlib import Path
 
@@ -29,3 +30,7 @@ def edit_lines(path: Path, change) -> None:
             continue
         out.extend(result if isinstance(result, list) else [result])
     path.write_text("\n".join(out) + "\n")
+
+
+def load(path: Path):
+    return json.loads(Path(path).read_text())

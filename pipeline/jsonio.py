@@ -3,14 +3,14 @@
 import functools
 import hashlib
 import json
-from importlib import metadata
 from pathlib import Path
 
 import jsonschema
 
 from pipeline.config import Config
 
-SCHEMA_DIR = Path("schemas")
+PACKAGE_DIR = Path(__file__).parent
+SCHEMA_DIR = PACKAGE_DIR.parent / "schemas"
 
 
 def write_json(path: Path, obj) -> None:
@@ -36,12 +36,15 @@ def source_filenames(cfg: Config) -> list[str]:
 
 
 def make_build_id(cfg: Config, raw_dir: Path) -> str:
-    """Release labels plus a short hash of the configuration, the pipeline version and the raw files.
+    """Release labels plus a short hash of the configuration, the pipeline's code and the raw files.
 
-    CDC sometimes revises a release in place under the same label, so the downloaded bytes are
-    part of the identity: different figures never share a build ID.
+    CDC sometimes revises a release in place under the same label, and a code change can alter
+    figures or file layout, so both are part of the identity: different output never shares an ID.
     """
-    digest = hashlib.sha256(f"{cfg.config_hash}:{metadata.version('epidemiatlas-pipeline')}".encode())
+    digest = hashlib.sha256(cfg.config_hash.encode())
+    if not cfg.sources["synthetic"]:  # the committed fixture is versioned by git; its ID follows its inputs
+        for path in sorted([*PACKAGE_DIR.rglob("*.py"), *SCHEMA_DIR.glob("*.json")]):
+            digest.update(path.read_bytes())
     for filename in source_filenames(cfg):
         digest.update(hashlib.sha256((Path(raw_dir) / filename).read_bytes()).digest())
     places = cfg.sources["places"]

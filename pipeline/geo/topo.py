@@ -69,16 +69,21 @@ def nation_and_borders(states: gpd.GeoDataFrame):
     return nation, borders
 
 
+def merge_states(projected: gpd.GeoDataFrame):
+    """(states, nation, borders): computed once per build and shared by the map and the locators."""
+    states = dissolve_states(projected)
+    return (states, *nation_and_borders(states))
+
+
 def _layer(geometries: list) -> gpd.GeoDataFrame:
     return gpd.GeoDataFrame(geometry=list(geometries))
 
 
-def build_topology(projected: gpd.GeoDataFrame, spine: pl.DataFrame) -> dict:
+def build_topology(projected: gpd.GeoDataFrame, spine: pl.DataFrame, merged=None) -> dict:
     """TopoJSON with counties and states keyed by FIPS, interior state borders, and the nation outline."""
     county_ids = list(projected.index)
-    states = dissolve_states(projected)
+    states, nation, borders = merged or merge_states(projected)
     state_ids = list(states.index)
-    nation, borders = nation_and_borders(states)
 
     layers = {"counties": projected.geometry, "states": states.geometry, "nation": [nation]}
     if not borders.is_empty:  # the library cannot take an empty layer; one is added back below
