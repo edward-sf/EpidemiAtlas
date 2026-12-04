@@ -1420,7 +1420,7 @@ def test_search_index_names_its_columns(data_dir):
 
 ### Task 19: Give jurisdictions.json the full county name
 
-**Issue:** #20
+**Status:** Done — issue #20
 
 **Files:**
 - Modify: `pipeline/emit_public.py`, `schemas/jurisdictions.schema.json`
@@ -1429,7 +1429,7 @@ def test_search_index_names_its_columns(data_dir):
 **Interfaces:**
 - Produces: `JURISDICTION_COLUMNS = ["fips", "level", "name", "namelsad", "state_abbr", "slug", "state_slug", "pop", "nchs", "census_region", "bbox", "albers"]` (12 columns; `namelsad` added after `name`). For a state row `namelsad` equals `name`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 # tests/test_emit_public.py
@@ -1452,10 +1452,10 @@ def test_full_names_are_unique_within_a_state(real):
             seen.add(key)
 ```
 
-- [ ] **Step 2: Run `uv run pytest tests/test_emit_public.py -q`** — expected: the new test FAILS.
-- [ ] **Step 3: Add the column and update the schema (12 items; describe the new column); regenerate `fixtures/mini`; update spec Section 5.4 B's `jurisdictions.json` field list.**
-- [ ] **Step 4: Run `uv run pytest -q`; rebuild the real data and run `uv run pytest -m real -q`** — expected: PASS, with `public/data/` still under 2 MiB gzipped.
-- [ ] **Step 5: Commit** — `feat: add full county names to jurisdictions.json`.
+- [x] **Step 2: Run `uv run pytest tests/test_emit_public.py -q`** — expected: the new test FAILS.
+- [x] **Step 3: Add the column and update the schema (12 items; describe the new column); regenerate `fixtures/mini`; update spec Section 5.4 B's `jurisdictions.json` field list.**
+- [x] **Step 4: Run `uv run pytest -q`; rebuild the real data and run `uv run pytest -m real -q`** — expected: PASS, with `public/data/` still under 2 MiB gzipped.
+- [x] **Step 5: Commit** — `feat: add full county names to jurisdictions.json`.
 
 ---
 

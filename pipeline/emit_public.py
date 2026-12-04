@@ -13,6 +13,7 @@ JURISDICTION_COLUMNS = [
     "fips",
     "level",
     "name",
+    "namelsad",
     "state_abbr",
     "slug",
     "state_slug",

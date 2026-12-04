@@ -150,3 +150,13 @@ def test_search_index_names_its_columns(data_dir):
     assert s["columns"] == ["fips", "name", "namelsad", "state_abbr", "slug", "pop", "nchs"]
     assert list(s)[:3] == ["build_id", "columns", "places"]
     assert all(len(place) == len(s["columns"]) for place in s["places"])
+
+
+def test_jurisdictions_carry_the_full_name(data_dir):
+    j = load(data_dir / "geo/jurisdictions.json")
+    assert j["columns"][2:4] == ["name", "namelsad"] and len(j["columns"]) == 12
+    by_fips = {r[0]: dict(zip(j["columns"], r, strict=True)) for r in j["rows"]}
+    assert (by_fips["51059"]["name"], by_fips["51059"]["namelsad"]) == ("Fairfax", "Fairfax County")
+    assert (by_fips["51600"]["name"], by_fips["51600"]["namelsad"]) == ("Fairfax", "Fairfax city")
+    assert by_fips["11"]["namelsad"] == "District of Columbia"
+    validate(data_dir / "geo/jurisdictions.json", "jurisdictions")

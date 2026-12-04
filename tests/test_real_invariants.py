@@ -225,6 +225,18 @@ def test_slugs_unique_within_state(real):
     assert by_fips["09110"]["slug"] == "capitol-planning-region"
 
 
+def test_full_names_are_unique_within_a_state(real):
+    seen = set()
+    for place in real.places:
+        if place["level"] == "county":
+            key = (place["fips"][:2], place["namelsad"])
+            assert key not in seen, key
+            seen.add(key)
+    # the bare name alone is not enough: Virginia has a Fairfax County and a Fairfax city
+    bare = [(p["fips"][:2], p["name"]) for p in real.places if p["level"] == "county"]
+    assert len(set(bare)) < len(bare)
+
+
 def test_neighbors_and_peers_exist(real):
     known = set(real.fips)
     without_neighbors = []

@@ -15,11 +15,12 @@
       "minimum": 1
     },
     "columns": {
-      "description": "The meaning of each position in a row. nchs is the NCHS urban-rural class 1-6 and is null for states. bbox is [west, south, east, north] in degrees; for an area that crosses the antimeridian (Alaska, and Aleutians West) west is greater than east. albers is [x, y, width, height] in the 975 by 610 map frame; x is negative for Alaska's Aleutian chain, which extends to about -57.7.",
+      "description": "The meaning of each position in a row. name is the bare name (Fairfax); namelsad is the full legal name (Fairfax County, Fairfax city), is unique within a state, and is the one to show wherever two places could be confused; for a state the two are equal. nchs is the NCHS urban-rural class 1-6 and is null for states. bbox is [west, south, east, north] in degrees; for an area that crosses the antimeridian (Alaska, and Aleutians West) west is greater than east. albers is [x, y, width, height] in the 975 by 610 map frame; x is negative for Alaska's Aleutian chain, which extends to about -57.7.",
       "const": [
         "fips",
         "level",
         "name",
+        "namelsad",
         "state_abbr",
         "slug",
         "state_slug",
@@ -35,7 +36,7 @@
       "type": "array",
       "items": {
         "type": "array",
-        "minItems": 11,
+        "minItems": 12,
         "items": false,
         "prefixItems": [
           {
@@ -47,6 +48,10 @@
               "state",
               "county"
             ]
+          },
+          {
+            "type": "string",
+            "minLength": 1
           },
           {
             "type": "string",
