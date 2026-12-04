@@ -753,6 +753,8 @@ def test_missing_and_not_published_are_excluded(mini_all):
 
 ### Task 9: Neighbors and peers
 
+**Status:** Done — issue #9
+
 **Files:**
 - Create: `pipeline/context.py`
 - Test: `tests/test_context.py`
@@ -766,7 +768,7 @@ def test_missing_and_not_published_are_excluded(mini_all):
 
 Peer rules (spec 5.2 and 5.4 A): candidates share the county's NCHS code and are ordered by absolute population difference, then FIPS. Take up to 6 from the same state (`"state"`). If fewer than 3 were found, fill up to 6 in total from other states in the same Census division (`"division"`). A county that is the only county in its state (the District of Columbia) instead takes up to 6 from the whole spine (`"nation"`). The adjacency file is pipe-delimited with the header `County Name|County GEOID|Neighbor Name|Neighbor GEOID`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_neighbors(mini_raw, mini_cfg):
@@ -787,10 +789,10 @@ def test_peer_cap_and_fill():
     # a state with 2 same-tier counties plus 7 in another state of the same division → 1 "state" then 5 "division"
 ```
 
-- [ ] **Step 2: Run `uv run pytest tests/test_context.py -v`** — expected: FAIL.
-- [ ] **Step 3: Implement `pipeline/context.py`.**
-- [ ] **Step 4: Run the same command** — expected: PASS.
-- [ ] **Step 5: Commit** — `git commit -am "feat: derive bordering counties and urban-rural peers"`.
+- [x] **Step 2: Run `uv run pytest tests/test_context.py -v`** — expected: FAIL.
+- [x] **Step 3: Implement `pipeline/context.py`.**
+- [x] **Step 4: Run the same command** — expected: PASS.
+- [x] **Step 5: Commit** — `git commit -am "feat: derive bordering counties and urban-rural peers"`.
 
 ---
 
