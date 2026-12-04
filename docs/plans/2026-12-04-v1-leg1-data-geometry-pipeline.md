@@ -798,6 +798,8 @@ def test_peer_cap_and_fill():
 
 ### Task 10: Albers USA projection, national TopoJSON, bounds
 
+**Status:** Done — issue #10
+
 **Files:**
 - Create: `pipeline/geo/__init__.py`, `pipeline/geo/albers_usa.py`, `pipeline/geo/topo.py`
 - Test: `tests/test_albers_usa.py`, `tests/test_topo.py`
@@ -850,7 +852,7 @@ The longitude wrap inside `project` is what carries the Aleutians across ±180°
 
 `build_topology` returns objects `counties` (one geometry per spine county, `id` = FIPS, no `properties`), `states` (counties dissolved by `state_fips`, `id` = state FIPS), `state_borders` (one MultiLineString: the union of state boundaries minus the nation's outer boundary buffered by 0.05) and `nation` (the union of states). Quantise and simplify so that a real build's file is at most 250,000 bytes gzipped (checked in Task 15); the mini build has no size requirement.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 # Expected values are from d3-geo's own test suite (test/projection/albersUsa-test.js), which uses scale 1070, translate (480, 250).
@@ -919,10 +921,10 @@ def test_bounds(mini_raw, mini_cfg):
     assert b["51"]["bbox"] == [-77.6, 38.6, -77.12, 39.0]
 ```
 
-- [ ] **Step 2: Run `uv run pytest tests/test_albers_usa.py tests/test_topo.py -v`** — expected: FAIL.
-- [ ] **Step 3: Implement `albers_usa.py` and `topo.py`.**
-- [ ] **Step 4: Run the same command** — expected: PASS.
-- [ ] **Step 5: Commit** — `git commit -am "feat: project to Albers USA and build national TopoJSON"`.
+- [x] **Step 2: Run `uv run pytest tests/test_albers_usa.py tests/test_topo.py -v`** — expected: FAIL.
+- [x] **Step 3: Implement `albers_usa.py` and `topo.py`.**
+- [x] **Step 4: Run the same command** — expected: PASS.
+- [x] **Step 5: Commit** — `git commit -am "feat: project to Albers USA and build national TopoJSON"`.
 
 ---
 
