@@ -11,7 +11,10 @@ const flagships = catalog.measures.filter((m) => m.default_flagship).map((m) => 
   const q5 = headers[m.id].breaks.county?.aa?.q5;
   const s = headers[m.id].summary.county?.aa;
   const edges = q5 && s ? [s.min, ...q5, s.max] : null;
-  return { ...m, s, classes: edges && rampFor(m.polarity).map((color, i) => ({ color, range: `${pct(edges[i])}–${pct(edges[i + 1])}` })) };
+  const n = headers[m.id].earlier;
+  // The map and the county range mix survey years when some counties are backfilled; say how many.
+  const earlier = n ? `${int(n)} ${n === 1 ? 'county uses' : 'counties use'} an earlier survey year` : '';
+  return { ...m, s, earlier, classes: edges && rampFor(m.polarity).map((color, i) => ({ color, range: `${pct(edges[i])}–${pct(edges[i + 1])}` })) };
 });
 const first = flagships[0];
 const mapName = (name: string) => `County map of ${name}, age-adjusted`;
@@ -23,14 +26,14 @@ const mapName = (name: string) => `County map of ${name}, age-adjusted`;
     <div class="pick" role="group" aria-labelledby="pick-l">
       <span id="pick-l">Measure</span>
       {flagships.map((m) => (
-        <button type="button" aria-pressed={m === first ? 'true' : 'false'} data-id={m.id} data-name={m.name} data-polarity={m.polarity} data-year={m.data_year}>{m.short_name}</button>
+        <button type="button" aria-pressed={m === first ? 'true' : 'false'} data-id={m.id} data-name={m.name} data-polarity={m.polarity} data-year={m.data_year} data-earlier={m.earlier}>{m.short_name}</button>
       ))}
     </div>
     <div class="grid">
       <div class="map">
         <figure>
           <canvas role="img" aria-label={mapName(first.name)}></canvas>
-          <figcaption>Figure 1. <span class="cap-name">{first.name}</span> by county, age-adjusted, <span class="cap-year">{first.data_year}</span> survey. Modeled Estimate · CDC PLACES.</figcaption>
+          <figcaption>Figure 1. <span class="cap-name">{first.name}</span> by county, age-adjusted, <span class="cap-year">{first.data_year}</span> survey<span class="cap-earlier">{first.earlier && `; ${first.earlier}`}</span>. <span class="nw">Modeled Estimate · CDC PLACES.</span></figcaption>
         </figure>
         <p class="status" role="status"></p>
       </div>
@@ -40,6 +43,7 @@ const mapName = (name: string) => `County map of ${name}, age-adjusted`;
             <h3>{m.name}</h3>
             <p>US · CDC PLACES <span class="num">{pct(m.us.aa[0])}</span>, age-adjusted, {m.data_year} survey.</p>
             {m.s && <p>County range <span class="num">{pct(m.s.min)}–{pct(m.s.max)}</span>, median <span class="num">{pct(m.s.median)}</span> (age-adjusted, <span class="num">{int(m.s.n_valid)}</span> counties)</p>}
+            {m.earlier && <p>{m.earlier}.</p>}
             {m.classes && (
               <>
                 <p class="key-h">Map classes, by county quintile:</p>
@@ -162,6 +166,8 @@ const mapName = (name: string) => `County map of ${name}, age-adjusted`;
       this.#canvas.setAttribute('aria-label', `County map of ${name}, age-adjusted`);
       this.querySelector('.cap-name')!.textContent = name;
       this.querySelector('.cap-year')!.textContent = this.#button.dataset.year!;
+      const earlier = this.#button.dataset.earlier;
+      this.querySelector('.cap-earlier')!.textContent = earlier ? `; ${earlier}` : '';
       if (this.#started) void this.#load();
     }
 

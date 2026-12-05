@@ -1,19 +1,16 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { loadCatalog, loadStates } from '../../lib/data';
-import { int, pct, REGIONS, yearList } from '../../lib/format';
+import { loadCatalog, loadRegions } from '../../lib/data';
+import type { StateFile } from '../../lib/types';
+import { int, pct, yearList } from '../../lib/format';
 import { stateUrl } from '../../lib/links';
 
 const flagships = loadCatalog().measures.filter((m) => m.default_flagship);
-const states = loadStates();
-const regions = REGIONS.map((r) => ({
-  ...r,
-  states: states.filter((s) => s.census_region === r.id).sort((a, b) => a.name.localeCompare(b.name)),
-})).filter((r) => r.states.length);
+const regions = loadRegions();
 
-const row = (s: (typeof states)[number], id: string) => s.indicators.find((i) => i.measure_id === id);
+const row = (s: StateFile, id: string) => s.indicators.find((i) => i.measure_id === id);
 // Age-adjusted value only from an ok row that holds one.
-const value = (s: (typeof states)[number], id: string) => {
+const value = (s: StateFile, id: string) => {
   const r = row(s, id);
   return r?.status === 'ok' ? r.aa?.value ?? null : null;
 };

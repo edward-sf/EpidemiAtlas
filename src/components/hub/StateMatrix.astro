@@ -1,14 +1,9 @@
 ---
 // Full state names as link text, so the visible label is the accessible name (WCAG 2.5.3).
-import { loadStates } from '../../lib/data';
-import { REGIONS } from '../../lib/format';
+import { loadRegions } from '../../lib/data';
 import { stateUrl } from '../../lib/links';
 
-const states = loadStates();
-const regions = REGIONS.map((r) => ({
-  ...r,
-  states: states.filter((s) => s.census_region === r.id).sort((a, b) => a.name.localeCompare(b.name)),
-})).filter((r) => r.states.length);
+const regions = loadRegions();
 ---
 
 <section class="states" aria-labelledby="states-h">

@@ -102,6 +102,31 @@ describe('build acceptance', () => {
     expect(wrong.map((f) => relative(DIST, f))).toEqual([]);
   });
 
+  // Real data reaches states the fixture does not; this reads every built page for the marks of a broken template.
+  test('no page shows a broken value, a repeated id or a dead in-page link', () => {
+    const problems: string[] = [];
+    let idsSeen = 0;
+    let anchorsSeen = 0;
+    for (const f of htmlFiles) {
+      const body = read(f).replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '');
+      const bad = body.replace(/<[^>]+>/g, '').match(/undefined|NaN|\[object Object\]|null%|Infinity|, survey|\(\)|BRFSS \)|, \./);
+      if (bad) problems.push(`${relative(DIST, f)}: "${bad[0]}"`);
+      const ids = new Set<string>();
+      for (const [, id] of body.matchAll(/\sid="([^"]+)"/g)) {
+        if (ids.has(id)) problems.push(`${relative(DIST, f)}: id "${id}" is used twice`);
+        ids.add(id);
+      }
+      idsSeen += ids.size;
+      for (const [, target] of body.matchAll(/\shref="#([^"]+)"/g)) {
+        anchorsSeen++;
+        if (!ids.has(target)) problems.push(`${relative(DIST, f)}: no element has the id #${target}`);
+      }
+    }
+    expect(idsSeen).toBeGreaterThan(0);
+    expect(anchorsSeen).toBeGreaterThan(0);
+    expect(problems).toEqual([]);
+  });
+
   test('robots.txt points at the sitemap', () => {
     expect(read('robots.txt')).toMatch(/^Sitemap: .+\/sitemap-index\.xml$/m);
   });

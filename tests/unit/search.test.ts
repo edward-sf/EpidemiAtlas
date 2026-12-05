@@ -25,6 +25,38 @@ describe('search', () => {
     expect(fips('Jefferson, KY')).toEqual(['21111']);
     expect(fips('jefferson, virg')).toEqual([]);
   });
+  it('reads a last word as the state when there is no comma', () => {
+    expect(fips('fairfax va')).toEqual(['51059', '51600']);
+    expect(fips('jefferson kentucky')).toEqual(['21111']);
+    expect(fips('fairfax ky')).toEqual([]);
+  });
+  it('finds the District of Columbia as Washington', () => {
+    expect(fips('Washington, DC')).toEqual(['11', '11001']);
+    expect(fips('washington dc')).toEqual(['11', '11001']);
+  });
+  it('knows the names people type that the Census name does not contain', () => {
+    const places: SearchIndex['places'] = [
+      ['13', 'Georgia', 'Georgia', 'GA', 'georgia', 11000000, null],
+      ['29', 'Missouri', 'Missouri', 'MO', 'missouri', 6200000, null],
+      ['36', 'New York', 'New York', 'NY', 'new-york', 19600000, null],
+      ['54', 'West Virginia', 'West Virginia', 'WV', 'west-virginia', 1770000, null],
+      ['13089', 'DeKalb', 'DeKalb County', 'GA', 'dekalb-county', 760000, 1],
+      ['29186', 'Ste. Genevieve', 'Ste. Genevieve County', 'MO', 'ste-genevieve-county', 18000, 6],
+      ['29189', 'St. Louis', 'St. Louis County', 'MO', 'st-louis-county', 990000, 2],
+      ['36047', 'Kings', 'Kings County', 'NY', 'kings-county', 2560000, 1],
+      ['36061', 'New York', 'New York County', 'NY', 'new-york-county', 1600000, 1],
+      ['54019', 'Fayette', 'Fayette County', 'WV', 'fayette-county', 39000, 6],
+    ];
+    const find = buildSearcher({ ...index, places, measures: [] });
+    const got = (q: string) => find(q).places.map((p) => p.fips);
+    expect(got('Saint Louis')).toEqual(['29189']);
+    expect(got('sainte genevieve')).toEqual(['29186']);
+    expect(got('De Kalb')).toEqual(['13089']);
+    expect(got('New York City')).toEqual(['36047', '36061']);
+    expect(got('nyc')).toEqual(['36047', '36061']);
+    expect(got('Brooklyn')).toEqual(['36047']);
+    expect(got('fayette west virginia')).toEqual(['54019']);
+  });
   it('finds measures by name or synonym', () => {
     expect(s('BMI').measures[0]).toMatchObject({ id: 'obesity', href: '/explore?metric=obesity' });
     expect(s('blood sugar').measures[0].id).toBe('diabetes');

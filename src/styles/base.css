@@ -170,6 +170,10 @@ main { flex: 1; padding: 26px var(--gutter) var(--space-6); }
 [data-adj='cr'] { display: none; }
 body:has(input[name='adj'][value='cr']:checked) [data-adj='aa'] { display: none; }
 body:has(input[name='adj'][value='cr']:checked) [data-adj='cr'] { display: revert; }
+/* Without :has() the switch cannot change the figures, so it is not offered: the page stays age-adjusted, as its headnotes say. */
+@supports not selector(:has(*)) {
+  .adj { display: none; }
+}
 
 .adj { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); border: 0; padding: 0; margin: var(--space-3) 0 var(--space-5); font-size: 16px; }
 .adj legend { float: left; padding: 0; }

@@ -77,3 +77,28 @@ test('one backfilled row adds the earlier-survey-year note', () => {
   expect(n.general).toEqual([]);
   expect(county([{ row: ok(4, 4), stateRow: ok(3, 3) }]).marked.map((m) => m.col)).toEqual(['cmp', 'rank', 'pos']);
 });
+
+test('a note about one estimate type names that type, so it can follow the switch', () => {
+  const STATE_AA = 'No age-adjusted estimate published (State · BRFSS): the state survey publishes only the crude figure for this measure.';
+  // Nevada stroke beside a row with no estimate at all: only the first note belongs to one estimate type.
+  const n = county([{ row: ok(3.5, 3.9), stateRow: ok(null, 3.8) }, { row: gone('missing') }]);
+  expect(n.general).toEqual(['No estimate published: CDC PLACES has no estimate for this place and measure.', STATE_AA]);
+  expect(n.only).toEqual({ [STATE_AA]: 'aa' });
+  expect(county([{ row: ok(3.5, null) }]).only).toEqual({ 'No crude estimate published: only the age-adjusted figure is published for this place and measure.': 'cr' });
+  // The same sentence in both estimate types is not tied to either.
+  expect(county([{ row: ok(3, 3), stateRow: ok(null, 3) }, { row: ok(3, 3), stateRow: gone('missing') }]).only).toEqual({ [STATE_AA]: 'aa' });
+});
+
+test('a measure the state survey does not publish is explained by the catalog reason', () => {
+  const sleep = { id: 'short-sleep', polarity: 'adverse', state_not_published_reason: 'BRFSS Prevalence & Trends publishes no state table for short sleep duration.' } as Measure;
+  const meds = { id: 'bp-medication', polarity: 'protective', state_not_published_reason: 'BRFSS Prevalence & Trends publishes no state table for blood pressure medication use.' } as Measure;
+  const SLEEP = `No state survey estimate published: ${sleep.state_not_published_reason}`;
+  const MEDS = `No state survey estimate published: ${meds.state_not_published_reason}`;
+  const state = tableNotes({ level: 'state', fips: '51', stateName: 'Virginia', items: [
+    { measure: sleep, row: gone('not_published') }, { measure: meds, row: gone('not_published') }, { measure, row: ok(3, 3) },
+  ] });
+  expect(state.general).toEqual([SLEEP, MEDS]);
+  expect(state.only).toEqual({});
+  const onCounty = tableNotes({ level: 'county', fips: '51059', stateName: 'Virginia', items: [{ measure: sleep, row: ok(3, 3), stateRow: gone('not_published') }] });
+  expect(onCounty.general).toEqual([SLEEP]);
+});

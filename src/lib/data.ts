@@ -1,6 +1,7 @@
 // Build-time only (Astro build and Vitest). The only module that reads DATA_ROOT or node:fs.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REGIONS } from './format';
 import type { Catalog, CountiesFile, MetricHeader, StateFile } from './types';
 
 const root = () => process.env.DATA_ROOT ?? '.';
@@ -55,6 +56,14 @@ export function loadStates(): StateFile[] {
   return states;
 }
 
+/** The Census regions that have states, each with its states by name. */
+export function loadRegions() {
+  return REGIONS.map((r) => ({
+    ...r,
+    states: loadStates().filter((s) => s.census_region === r.id).sort((a, b) => a.name.localeCompare(b.name)),
+  })).filter((r) => r.states.length);
+}
+
 export function loadCounties(stateFips: string): CountiesFile {
   let c = counties.get(stateFips);
   if (!c) counties.set(stateFips, (c = readProcessed<CountiesFile>(`counties/${stateFips}.json`)));
@@ -65,10 +74,13 @@ export function loadMetricHeaders(): Record<string, MetricHeader> {
   return (headers ??= Object.fromEntries(
     loadCatalog().measures.map((m) => {
       const rel = `metrics/${m.id}.json`;
-      const file = readJson<MetricHeader & { build_id: string }>(pub(rel));
+      const file = readJson<Omit<MetricHeader, 'earlier'> & { build_id: string; columns: string[]; rows: (number | null)[][] }>(pub(rel));
       checkBuild(file, rel);
-      const { breaks, summary } = file;
-      return [m.id, { breaks, summary }];
+      const { breaks, summary, columns, rows } = file;
+      const [offset, status] = ['yr_offset', 'status'].map((c) => columns.indexOf(c));
+      // Rows run states then counties; status 0 is ok.
+      const earlier = rows.slice(loadCatalog().counts.states).filter((r) => r[status] === 0 && r[offset] !== 0).length;
+      return [m.id, { breaks, summary, earlier }];
     }),
   ));
 }

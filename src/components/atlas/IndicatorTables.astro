@@ -12,11 +12,9 @@ interface Props {
   stateAbbr: string;
   rows: IndicatorRow[];
   stateRows?: IndicatorRow[];
-  /** Number of the first table; captions read "Table N. <domain>". */
-  startAt?: number;
 }
 
-const { level, fips, stateAbbr, rows, stateRows, startAt = 1 } = Astro.props;
+const { level, fips, stateAbbr, rows, stateRows } = Astro.props;
 const catalog = loadCatalog();
 const headers = loadMetricHeaders();
 const measures = new Map(catalog.measures.map((m) => [m.id, m]));
@@ -69,7 +67,7 @@ const tables = catalog.domains.map((d, i) => {
   const notes = tableNotes({ level, fips, stateName, items: body.map((b) => ({ measure: b.m, row: b.row, stateRow: stateById.get(b.m.id) })) });
   return {
     id,
-    n: startAt + i,
+    n: i + 1,
     name: d.name,
     body,
     notes,
@@ -170,7 +168,7 @@ const heads = [
         {county && <><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path class="st" d="M5 0l5 5-5 5-5-5z" /></svg> State · BRFSS ·{' '}</>}
         <svg viewBox="0 0 10 10" width="6" height="10" aria-hidden="true"><line class="us" x1="5" x2="5" y1="0" y2="10" /></svg> {ESTIMATE_LABEL.us}
       </p>}
-      {t.notes.general.map((text) => <p>{text}</p>)}
+      {t.notes.general.map((text) => <p data-adj={t.notes.only[text]}>{text}</p>)}
       <p>{t.notes.source}</p>
     </div>
   </div>

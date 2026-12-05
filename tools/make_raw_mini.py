@@ -290,7 +290,7 @@ places:
 brfss:
   crude:        {dataset_id: "", filename: brfss_crude.csv}
   age_adjusted: {dataset_id: "", filename: brfss_age_adjusted.csv}
-  years: [2021, 2022, 2023]
+  years: [2020, 2021, 2022, 2023]
   max_fallback_years: 2
 boundaries: {label: "fixture", url: "", filename: cb_county.geojson}
 popest: {label: "fixture", year: 2023, url: "", filename: popest.csv}

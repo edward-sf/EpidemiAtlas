@@ -18,7 +18,7 @@ places:
 brfss:
   crude:        {dataset_id: dttw-5yxu, filename: brfss_crude.csv}
   age_adjusted: {dataset_id: d2rk-yvas, filename: brfss_age_adjusted.csv}
-  years: [2021, 2022, 2023]
+  years: [2020, 2021, 2022, 2023]
   max_fallback_years: 2
 boundaries:
   label: "2023"

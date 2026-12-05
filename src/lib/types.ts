@@ -148,6 +148,8 @@ export interface CountiesFile {
 export interface Summary { min: number; max: number; median: number; n_valid: number }
 
 export interface MetricHeader {
+  /** County rows whose figure comes from an earlier survey year than the measure's headline year. */
+  earlier: number;
   breaks: {
     county: Record<Adj, { q5: number[]; q10: number[] } | null> | null;
     state: Record<Adj, { q5: number[] } | null> | null;

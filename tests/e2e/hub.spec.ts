@@ -29,6 +29,15 @@ test('pulse draws and switches measure', async ({ page }) => {
     c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((v) => v !== 0))).toBe(true);
 });
 
+test('pulse says how many counties use an earlier survey year', async ({ page }) => {
+  await page.goto('/');
+  const pulse = page.locator('ea-pulse');
+  await expect(pulse.locator('figcaption')).toHaveText('Figure 1. Diagnosed Diabetes by county, age-adjusted, 2023 survey; 2 counties use an earlier survey year. Modeled Estimate · CDC PLACES.');
+  await expect(pulse).toContainText('(age-adjusted, 8 counties) 2 counties use an earlier survey year.');
+  await pulse.getByRole('button', { name: 'Obesity' }).click();
+  await expect(pulse.locator('figcaption')).toHaveText('Figure 1. Adult Obesity by county, age-adjusted, 2023 survey; 2 counties use an earlier survey year. Modeled Estimate · CDC PLACES.');
+});
+
 test('pulse clears the map while another measure loads', async ({ page }) => {
   let release!: () => void;
   const held = new Promise<void>((r) => (release = r));

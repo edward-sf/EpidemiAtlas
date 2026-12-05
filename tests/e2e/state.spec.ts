@@ -47,6 +47,7 @@ test('not published row', async ({ page }) => {
   const row = page.getByRole('row', { name: /Short Sleep/ });
   await expect(row.getByRole('cell').nth(0)).toHaveText('No state survey estimate published');
   await expect(row.getByRole('link', { name: /^Map/ })).toHaveAttribute('href', '/explore?metric=short-sleep&state=VA');
+  await expect(page.locator('#table-health-behaviors .notes')).toContainText('No state survey estimate published: BRFSS Prevalence & Trends publishes no state table for short sleep duration.');
 });
 
 test('Kentucky shows the earlier survey year', async ({ page }) => {

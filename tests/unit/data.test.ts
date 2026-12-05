@@ -29,6 +29,10 @@ test('loads the fixture', () => {
   expect(loadMetricHeaders().diabetes.summary.county!.aa!.median).toBe(14.7);
 });
 
+test('counts the county figures that come from an earlier survey year', () => {
+  expect(loadMetricHeaders().diabetes.earlier).toBe(2); // the two Kentucky counties; the Kentucky state row is not a county
+});
+
 test('every loaded file carries the catalog build_id', () => {
   const id = loadCatalog().build_id;
   for (const s of loadStates()) {
