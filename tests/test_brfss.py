@@ -1,9 +1,11 @@
+import dataclasses
+
 import polars as pl
 import pytest
 from helpers import cell, copy_raw, edit_lines
 
 from pipeline.brfss import load_brfss
-from pipeline.errors import DataIntegrityError, SourceFormatError
+from pipeline.errors import ConfigError, DataIntegrityError, SourceFormatError
 from pipeline.model import OBS_COLUMNS
 from pipeline.places import load_places
 from pipeline.spine import build_spine
@@ -68,6 +70,14 @@ def test_missing_when_no_year_within_window(mini_raw, mini_cfg, tmp_path):
         edit_lines(raw / name, lambda ln: None if ",KY," in ln and ",DIABETE4," in ln else ln)
     c = cell(load_from(raw, mini_cfg), "21", "diabetes", "cr")
     assert (c["value"], c["data_year"], c["backfilled"], c["status"]) == (None, None, False, "missing")
+
+
+def test_fallback_years_must_all_be_downloaded(mini_raw, mini_cfg):
+    # 2022 measures look back to 2020 and 2023 measures to 2021; a later first year would cut that short
+    brfss = {**mini_cfg.sources["brfss"], "years": [2022, 2023]}
+    cfg = dataclasses.replace(mini_cfg, sources={**mini_cfg.sources, "brfss": brfss})
+    with pytest.raises(ConfigError, match=r"brfss\.years.*2020, 2021"):
+        load_from(mini_raw, cfg)
 
 
 def test_one_mode_absent_keeps_ok(mini_raw, mini_cfg, tmp_path):

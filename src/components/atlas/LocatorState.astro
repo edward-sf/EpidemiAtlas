@@ -1,0 +1,23 @@
+---
+import type { StateFile } from '../../lib/types';
+
+interface Props {
+  name: string;
+  locator: StateFile['locator'];
+}
+
+const { name, locator } = Astro.props;
+---
+
+<figure class="locator">
+  <svg viewBox={locator.viewBox} role="img" aria-label={`Location of ${name} within the United States`}>
+    <path class="backdrop" d={locator.backdrop} />
+    <path class="focus" d={locator.focus} />
+  </svg>
+  <figcaption>Figure 1. {name} within the United States.</figcaption>
+</figure>
+
+<style>
+  .backdrop { fill: var(--bg-surface); stroke: var(--border-subtle); stroke-width: 0.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+  .focus { fill: var(--accent-primary); stroke: var(--accent-primary); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+</style>

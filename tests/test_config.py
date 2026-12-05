@@ -71,7 +71,7 @@ def test_sources_are_exposed_unchanged():
     cfg = load_config()
     assert cfg.sources["places"]["primary"]["dataset_id"] == "swc5-untb"
     assert cfg.sources["places"]["us_location_id"] == "59"
-    assert cfg.sources["brfss"]["years"] == [2021, 2022, 2023]
+    assert cfg.sources["brfss"]["years"] == [2020, 2021, 2022, 2023]
     assert cfg.sources["synthetic"] is False
 
 

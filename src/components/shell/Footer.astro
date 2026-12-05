@@ -1,0 +1,11 @@
+---
+import { loadCatalog } from '../../lib/data';
+
+const { build_id, sources } = loadCatalog();
+---
+
+<footer class="site-foot">
+  <p>Sources: CDC PLACES {sources.places_primary.label} · BRFSS · US Census {sources.popest.label}</p>
+  <p>Data build {build_id}</p>
+  <p>EpidemiAtlas is an independent project. It is not a government source and is not affiliated with CDC or the Census Bureau.</p>
+</footer>

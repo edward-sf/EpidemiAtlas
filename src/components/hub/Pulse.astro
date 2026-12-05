@@ -1,0 +1,247 @@
+---
+// The national county map of the four flagship measures. The figures are all in the text blocks; the canvas only adds the picture.
+import { loadCatalog, loadMetricHeaders } from '../../lib/data';
+import { missingDataFill, missingHatch, rampFor } from '../../lib/color-scales';
+import { int, pct } from '../../lib/format';
+import { exploreUrl } from '../../lib/links';
+
+const catalog = loadCatalog();
+const headers = loadMetricHeaders();
+const flagships = catalog.measures.filter((m) => m.default_flagship).map((m) => {
+  const q5 = headers[m.id].breaks.county?.aa?.q5;
+  const s = headers[m.id].summary.county?.aa;
+  const edges = q5 && s ? [s.min, ...q5, s.max] : null;
+  const n = headers[m.id].earlier;
+  // The map and the county range mix survey years when some counties are backfilled; say how many.
+  const earlier = n ? `${int(n)} ${n === 1 ? 'county uses' : 'counties use'} an earlier survey year` : '';
+  return { ...m, s, earlier, classes: edges && rampFor(m.polarity).map((color, i) => ({ color, range: `${pct(edges[i])}–${pct(edges[i + 1])}` })) };
+});
+const first = flagships[0];
+const mapName = (name: string) => `County map of ${name}, age-adjusted`;
+---
+
+<section class="pulse" aria-labelledby="pulse-h">
+  <h2 id="pulse-h">National pulse</h2>
+  <ea-pulse data-build-id={catalog.build_id} data-state="idle">
+    <div class="pick" role="group" aria-labelledby="pick-l">
+      <span id="pick-l">Measure</span>
+      {flagships.map((m) => (
+        <button type="button" aria-pressed={m === first ? 'true' : 'false'} data-id={m.id} data-name={m.name} data-polarity={m.polarity} data-year={m.data_year} data-earlier={m.earlier}>{m.short_name}</button>
+      ))}
+    </div>
+    <div class="grid">
+      <div class="map">
+        <figure>
+          <canvas role="img" aria-label={mapName(first.name)}></canvas>
+          <figcaption>Figure 1. <span class="cap-name">{first.name}</span> by county, age-adjusted, <span class="cap-year">{first.data_year}</span> survey<span class="cap-earlier">{first.earlier && `; ${first.earlier}`}</span>. <span class="nw">Modeled Estimate · CDC PLACES.</span></figcaption>
+        </figure>
+        <p class="status" role="status"></p>
+      </div>
+      <div>
+        {flagships.map((m) => (
+          <div class="block" data-id={m.id} data-on={m === first ? '' : undefined}>
+            <h3>{m.name}</h3>
+            <p>US · CDC PLACES <span class="num">{pct(m.us.aa[0])}</span>, age-adjusted, {m.data_year} survey.</p>
+            {m.s && <p>County range <span class="num">{pct(m.s.min)}–{pct(m.s.max)}</span>, median <span class="num">{pct(m.s.median)}</span> (age-adjusted, <span class="num">{int(m.s.n_valid)}</span> counties)</p>}
+            {m.earlier && <p>{m.earlier}.</p>}
+            {m.classes && (
+              <>
+                <p class="key-h">Map classes, by county quintile:</p>
+                <ul class="key">
+                  {m.classes.map((c) => <li><span class="sw" style={`background:${c.color}`}></span><span class="num">{c.range}</span></li>)}
+                  <li>
+                    <svg class="sw" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><rect width="14" height="14" fill={missingDataFill} /><path d="M0 6L6 0M0 14L14 0M8 14L14 8" stroke={missingHatch} /></svg>No estimate published
+                  </li>
+                </ul>
+              </>
+            )}
+            <p><a href={exploreUrl({ metric: m.id })}>Open {m.short_name} in the Data Explorer<svg class="arrow" viewBox="0 0 12 10" width="12" height="10" aria-hidden="true"><path d="M1 5h9.5M6.5 1l4 4-4 4" /></svg></a></p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </ea-pulse>
+</section>
+
+<style>
+  .pulse { margin-top: var(--space-6); }
+  h2 { margin-bottom: var(--space-3); }
+  h3 { font-size: 16px; line-height: 1.2; margin-bottom: var(--space-1); }
+  /* The picker looks like the estimate switch: unpressed reads as a link, pressed is bold ink over a petrol underline. */
+  .pick { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-3); row-gap: var(--space-1); font-size: 16px; margin-bottom: var(--space-4); }
+  .pick button { font: inherit; color: var(--accent-primary); background: none; border: 0; border-radius: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.16em; }
+  .pick button:hover { text-decoration-thickness: 2px; }
+  .pick button[aria-pressed='true'] { color: var(--text-primary); font-weight: 700; text-decoration: none; border-bottom: 2px solid var(--accent-primary); }
+  .grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: var(--space-6); align-items: start; }
+  figure { border-top: 1px solid var(--border-subtle); padding-top: var(--space-3); }
+  canvas { display: block; width: 100%; aspect-ratio: 975 / 610; color: var(--text-primary); }
+  figcaption { font-size: 14px; font-style: italic; margin-top: 6px; }
+  .status { font-size: 15px; font-style: italic; color: var(--text-muted); }
+  .status:empty { display: none; }
+  .block p + p { margin-top: var(--space-1); }
+  .block .key-h { font-size: 15px; margin-top: var(--space-3); }
+  .key { list-style: none; padding: 0; font-size: 15px; margin-bottom: var(--space-3); }
+  .key li { display: flex; align-items: center; gap: var(--space-2); padding: 1px 0; }
+  .sw { flex: none; width: 14px; height: 14px; outline: 1px solid color-mix(in srgb, var(--border-subtle) 60%, transparent); outline-offset: -1px; }
+  @media (max-width: 860px) {
+    .grid { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-4); }
+  }
+  /* With script one block shows at a time; without it every block shows and the picker and map are absent. */
+  @media (scripting: enabled) {
+    .block:not([data-on]) { display: none; }
+  }
+  @media (scripting: none) {
+    .pick, .map { display: none; }
+    .grid { display: block; }
+    .block + .block { margin-top: var(--space-5); }
+  }
+</style>
+
+<script>
+  import { feature, mesh } from 'topojson-client';
+  import type { GeometryCollection, Topology } from 'topojson-specification';
+  import type { MultiLineString, MultiPolygon, Polygon, Position } from 'geojson';
+  import { missingPattern } from '../../lib/color-scales';
+  import { fillFor, fit, rowIndex } from '../../lib/pulse';
+  import type { Polarity } from '../../lib/types';
+
+  type Topo = Topology<{ counties: GeometryCollection; states: GeometryCollection; state_borders: GeometryCollection }>;
+  interface Geo { bbox: number[]; jurisdictions: number; rows: Map<string, number>; counties: { id: string; geometry: Polygon | MultiPolygon }[]; borders: MultiLineString }
+  interface Metrics { build_id: string; jurisdiction_count: number; breaks: { county: { aa: { q5: number[] } | null } | null }; rows: unknown[][] }
+
+  const REFUSED = 'The map could not be loaded. The figures below are unaffected.';
+
+  async function getJson<T>(url: string): Promise<T> {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+    return r.json() as Promise<T>;
+  }
+
+  function prepare(topo: Topo): Geo {
+    const { counties, states, state_borders } = topo.objects;
+    const ids = counties.geometries.map((g) => String(g.id));
+    return {
+      bbox: topo.bbox as number[],
+      jurisdictions: states.geometries.length + ids.length,
+      rows: rowIndex(states.geometries.length, ids),
+      counties: feature(topo, counties).features.map((f) => ({ id: String(f.id), geometry: f.geometry as Polygon | MultiPolygon })),
+      borders: mesh(topo, state_borders),
+    };
+  }
+
+  // Coordinates are already projected (Albers USA frame), so rings are drawn as they are.
+  function addLines(path: Path2D, lines: Position[][], f: ReturnType<typeof fit>) {
+    for (const line of lines) line.forEach(([x, y], i) => (i ? path.lineTo(f.x(x), f.y(y)) : path.moveTo(f.x(x), f.y(y))));
+  }
+
+  class EaPulse extends HTMLElement {
+    #id = '';
+    #started = false;
+    #geo?: Promise<Geo>;
+    #metrics = new Map<string, Promise<Metrics>>();
+    #redraw?: () => void;
+
+    get #canvas() { return this.querySelector('canvas')!; }
+    get #button() { return this.querySelector<HTMLButtonElement>(`.pick button[data-id="${this.#id}"]`)!; }
+
+    connectedCallback() {
+      const buttons = [...this.querySelectorAll<HTMLButtonElement>('.pick button')];
+      this.#id = buttons.find((b) => b.getAttribute('aria-pressed') === 'true')!.dataset.id!;
+      for (const b of buttons) b.addEventListener('click', () => this.#show(b.dataset.id!));
+      new IntersectionObserver((entries, io) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        this.#started = true;
+        void this.#load();
+      }).observe(this);
+      new ResizeObserver(() => this.#redraw?.()).observe(this.#canvas);
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.#redraw?.());
+    }
+
+    #show(id: string) {
+      this.#id = id;
+      for (const b of this.querySelectorAll<HTMLButtonElement>('.pick button')) b.setAttribute('aria-pressed', String(b.dataset.id === id));
+      for (const el of this.querySelectorAll<HTMLElement>('.block')) el.toggleAttribute('data-on', el.dataset.id === id);
+      const name = this.#button.dataset.name!;
+      this.#canvas.setAttribute('aria-label', `County map of ${name}, age-adjusted`);
+      this.querySelector('.cap-name')!.textContent = name;
+      this.querySelector('.cap-year')!.textContent = this.#button.dataset.year!;
+      const earlier = this.#button.dataset.earlier;
+      this.querySelector('.cap-earlier')!.textContent = earlier ? `; ${earlier}` : '';
+      if (this.#started) void this.#load();
+    }
+
+    async #load() {
+      const id = this.#id;
+      const polarity = this.#button.dataset.polarity as Polarity;
+      // Never show one measure's map under another's caption: blank the canvas until the new one draws.
+      this.#redraw = undefined;
+      this.#canvas.width = this.#canvas.width;
+      this.#canvas.setAttribute('aria-busy', 'true');
+      this.dataset.state = 'loading';
+      try {
+        this.#geo ??= getJson<Topo>('/data/geo/us-albers.topo.json').then(prepare).catch((e) => { this.#geo = undefined; throw e; });
+        let m = this.#metrics.get(id);
+        if (!m) this.#metrics.set(id, (m = getJson<Metrics>(`/data/metrics/${id}.json`).catch((e) => { this.#metrics.delete(id); throw e; })));
+        const [geo, metrics] = await Promise.all([this.#geo, m]);
+        if (id !== this.#id) return;
+        if (metrics.build_id !== this.dataset.buildId || metrics.jurisdiction_count !== geo.jurisdictions) throw new Error(`${id}: data from another build`);
+        const [x0, y0, x1, y1] = geo.bbox;
+        this.#canvas.style.aspectRatio = `${x1 - x0} / ${y1 - y0}`;
+        this.#redraw = () => this.#draw(geo, metrics, polarity);
+        this.#redraw();
+        this.querySelector<HTMLElement>('.map figure')!.hidden = false;
+        this.querySelector('.status')!.textContent = '';
+        this.#canvas.removeAttribute('aria-busy');
+        this.dataset.state = 'drawn';
+      } catch (e) {
+        if (id !== this.#id) return;
+        console.error(e);
+        this.#redraw = undefined;
+        this.querySelector<HTMLElement>('.map figure')!.hidden = true;
+        this.querySelector('.status')!.textContent = REFUSED;
+        this.#canvas.removeAttribute('aria-busy');
+        this.dataset.state = 'refused';
+      }
+    }
+
+    #draw(geo: Geo, metrics: Metrics, polarity: Polarity) {
+      const canvas = this.#canvas;
+      const [w, h] = [canvas.clientWidth, canvas.clientHeight];
+      if (!w || !h) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      const ctx = canvas.getContext('2d')!;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const f = fit(geo.bbox, w, h, 2);
+      const q5 = metrics.breaks.county?.aa?.q5;
+      // One path per fill; null is the missing hatch, never a ramp color.
+      const byFill = new Map<string | null, Path2D>();
+      for (const c of geo.counties) {
+        const fill = fillFor(metrics.rows[geo.rows.get(c.id)!], q5, polarity);
+        let p = byFill.get(fill);
+        if (!p) byFill.set(fill, (p = new Path2D()));
+        const polys = c.geometry.type === 'Polygon' ? [c.geometry.coordinates] : c.geometry.coordinates;
+        for (const ring of polys.flat()) { addLines(p, [ring], f); p.closePath(); }
+      }
+      // Colors other than the ramps come from the tokens at draw time, so the map follows the color scheme.
+      const ink = getComputedStyle(canvas).color;
+      const paper = getComputedStyle(document.body).backgroundColor;
+      ctx.lineWidth = 0.5;
+      ctx.strokeStyle = paper;
+      for (const [fill, p] of byFill) {
+        ctx.fillStyle = fill ?? missingPattern(ctx);
+        ctx.fill(p, 'evenodd');
+        ctx.stroke(p);
+      }
+      const borders = new Path2D();
+      addLines(borders, geo.borders.coordinates, f);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = ink;
+      ctx.stroke(borders);
+    }
+  }
+
+  customElements.define('ea-pulse', EaPulse);
+</script>

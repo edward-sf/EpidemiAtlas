@@ -1,0 +1,79 @@
+---
+import { ACCESS_PLACEHOLDER, citation } from '../../lib/citation';
+import { loadCatalog } from '../../lib/data';
+import type { IndicatorRow } from '../../lib/types';
+
+interface Props {
+  kind: 'state' | 'county';
+  rows: IndicatorRow[];
+  title: string;
+  /** Page path, e.g. /atlas/virginia; the citation URL is SITE plus this path. */
+  path: string;
+}
+
+const { kind, rows, title, path } = Astro.props;
+const catalog = loadCatalog();
+const s = catalog.sources;
+const ds = (id: string) => (id ? `, dataset ${id}` : '');
+const [before, after] = citation({ kind, catalog, rows, title, url: new URL(path, import.meta.env.SITE).href }).split(ACCESS_PLACEHOLDER);
+const { places_us_row_derivation: usNote, places_us_row_derivation_url: usUrl } = catalog.provenance;
+---
+
+<section class="prov" id="sources" aria-labelledby="sources-h">
+  <h2 id="sources-h">Sources and citation</h2>
+  <ul>
+    <li>CDC PLACES: {s.places_primary.label} release{ds(s.places_primary.dataset_id ?? '')}; earlier survey years from the {s.places_backfill.label} release{ds(s.places_backfill.dataset_id ?? '')}.</li>
+    <li>BRFSS Prevalence &amp; Trends Data: crude estimates{ds(s.brfss_crude.dataset_id)}; age-adjusted estimates{ds(s.brfss_age_adjusted.dataset_id)}.</li>
+    <li>Population: US Census Bureau population estimates, {s.popest.label}. Urban–rural classes: NCHS, {s.nchs.label}. Boundaries: {s.boundaries.label}.</li>
+  </ul>
+  <p>US benchmark: {usNote}{usUrl && <> <a href={usUrl}>About the US figures</a></>}</p>
+  {rows.some((r) => r.backfilled) && (
+    <p>Figures marked “Earlier survey year” come from the previous survey cycle, because the primary year has no published estimate for this place.</p>
+  )}
+  {kind === 'county' && <p>County figures are model-based estimates (multilevel regression and poststratification), not counts of diagnosed cases.</p>}
+  <div class="cite"><i>Suggested citation.</i> <p id="citation">{before}<span data-access-date>{ACCESS_PLACEHOLDER}</span>{after}</p></div>
+  <p class="copy">
+    <button type="button" id="copy-citation">Copy Citation</button>
+    <span role="status" aria-label="Copy status"></span>
+  </p>
+</section>
+
+<style>
+  .prov { margin-top: var(--space-6); border-top: 2px solid var(--text-primary); padding-top: var(--space-3); max-width: var(--measure); }
+  h2 { margin-bottom: var(--space-3); }
+  ul { padding-left: 1.1em; margin-bottom: var(--space-2); }
+  li + li, p + p { margin-top: var(--space-1); }
+  /* Hanging indent; the lead-in stays outside #citation, whose text is exactly the citation. */
+  .cite { margin-top: var(--space-4); padding-left: 1.5em; text-indent: -1.5em; }
+  #citation { display: inline; }
+  .copy { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); margin-top: var(--space-3); }
+  button {
+    font: 400 16px var(--font-sans);
+    color: var(--accent-primary);
+    background: none;
+    border: 1px solid var(--accent-primary);
+    border-radius: 0;
+    padding: 5px 12px;
+    cursor: pointer;
+  }
+  button:hover { background: var(--accent-primary); color: var(--bg-canvas); }
+  [role='status'] { font-size: 15px; }
+</style>
+
+<script>
+  const btn = document.getElementById('copy-citation');
+  const p = document.getElementById('citation')!;
+  const status = document.querySelector('[aria-label="Copy status"]')!;
+  btn?.addEventListener('click', async () => {
+    const d = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    p.querySelector('[data-access-date]')!.textContent = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    try {
+      await navigator.clipboard.writeText(p.textContent!);
+      status.textContent = 'Citation copied.';
+    } catch {
+      getSelection()?.selectAllChildren(p);
+      status.textContent = 'Copy failed. The citation is selected: press Ctrl or Cmd + C.';
+    }
+  });
+</script>

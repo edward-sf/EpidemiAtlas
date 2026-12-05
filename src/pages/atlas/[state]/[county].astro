@@ -1,0 +1,82 @@
+---
+import Base from '../../../layouts/Base.astro';
+import AdjSwitch from '../../../components/atlas/AdjSwitch.astro';
+import IndicatorTables from '../../../components/atlas/IndicatorTables.astro';
+import LocatorCounty from '../../../components/atlas/LocatorCounty.astro';
+import PlaceCards from '../../../components/atlas/PlaceCards.astro';
+import Provenance from '../../../components/atlas/Provenance.astro';
+import { loadCatalog, loadCounties, loadStates } from '../../../lib/data';
+import { area, int, NCHS_NAMES, peerNote } from '../../../lib/format';
+import { countyUrl, stateUrl } from '../../../lib/links';
+import type { CountiesFile, County, StateFile } from '../../../lib/types';
+
+export function getStaticPaths() {
+  return loadStates().flatMap((state) => {
+    const file = loadCounties(state.fips);
+    return Object.values(file.counties).map((county) => ({
+      params: { state: state.slug, county: county.slug },
+      props: { county, locator: file.locator, state },
+    }));
+  });
+}
+
+interface Props {
+  county: County;
+  locator: CountiesFile['locator'];
+  state: StateFile;
+}
+
+const { county, locator, state } = Astro.props;
+const catalog = loadCatalog();
+const dc = county.fips === '11001';
+const title = dc ? 'District of Columbia (county equivalent)' : `${county.namelsad}, ${state.name}`;
+const path = countyUrl(state.slug, county.slug);
+
+const peerText = county.peers.length ? peerNote(county.peers, state.name) ?? undefined : 'No comparable counties.';
+
+const contents = [
+  ...catalog.domains.map((d, i) => ({ href: `#table-${d.id.replaceAll('_', '-')}`, text: `Table ${i + 1}. ${d.name}` })),
+  { href: '#comparable-urban-rural-peers', text: 'Comparable urban–rural peers' },
+  { href: '#sources', text: 'Sources and citation' },
+];
+---
+
+<Base title={title} description={`Health indicators for ${title}: CDC PLACES modeled estimates against ${state.name} and the US.`}>
+  <div class="factbook">
+    <div class="head">
+      <p class="crumbs"><a href="/atlas">Atlas</a> / <a href={stateUrl(state.slug)}>{state.name}</a> / {county.namelsad}</p>
+      <h1>{title}</h1>
+      <ul class="facts">
+        <li>FIPS <span class="num">{county.fips}</span>.</li>
+        <li>Population <span class="num">{int(county.pop)}</span>.</li>
+        <li>Land area <span class="num">{area(county.land_area_sqmi)}</span>.</li>
+        <li>Urban–rural class: {NCHS_NAMES[county.nchs]}.</li>
+      </ul>
+    </div>
+
+    <aside class="rail">
+      <nav aria-labelledby="toc-h">
+        <h2 id="toc-h">On this page</h2>
+        <ol>{contents.map((c) => <li><a href={c.href}>{c.text}</a></li>)}</ol>
+      </nav>
+      <LocatorCounty locator={locator} focus={county} />
+      <PlaceCards heading="Bordering counties" places={county.neighbors} note={county.neighbors.length ? undefined : 'No bordering counties.'} />
+    </aside>
+
+    <div class="body">
+      {dc && (
+        <p class="dc">
+          The District of Columbia also has a state-level page. This page shows CDC PLACES modeled estimates; that page shows BRFSS survey estimates, so the figures can differ slightly.
+          {' '}<a href={stateUrl(state.slug)}>Open the state-level page</a>
+        </p>
+      )}
+      <AdjSwitch />
+
+      <IndicatorTables level="county" fips={county.fips} stateAbbr={state.abbr} rows={county.indicators} stateRows={state.indicators} />
+
+      <PlaceCards heading="Comparable urban–rural peers" places={county.peers} note={peerText} />
+
+      <Provenance kind="county" rows={county.indicators} title={title} path={path} />
+    </div>
+  </div>
+</Base>

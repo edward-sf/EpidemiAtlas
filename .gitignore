@@ -10,11 +10,12 @@ __pycache__/
 .Python
 build/
 develop-eggs/
-dist/
+/dist/
 downloads/
 eggs/
 .eggs/
 lib/
+!/src/lib/
 lib64/
 parts/
 sdist/
@@ -228,3 +229,10 @@ data/processed/
 public/data/
 *.pmtiles
 .pipeline-staging/
+
+# EpidemiAtlas site
+node_modules/
+.astro/
+.wrangler/
+test-results/
+playwright-report/

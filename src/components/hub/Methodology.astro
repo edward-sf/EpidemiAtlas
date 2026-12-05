@@ -1,0 +1,18 @@
+---
+import { loadCatalog } from '../../lib/data';
+
+const { counts } = loadCatalog();
+---
+
+<section class="method" aria-labelledby="method-h">
+  <h2 id="method-h">How to read these figures</h2>
+  <p>County figures are modeled estimates from CDC PLACES, which combines the Behavioral Risk Factor Surveillance System (BRFSS) survey with Census population data to estimate each county's rate. State figures are survey estimates taken directly from BRFSS. Population counts come from the US Census Bureau.</p>
+  <p>Most figures come in two forms. Age-adjusted rates remove the effect of a population's age mix, so use them to compare one place with another. Crude rates describe the population as it is, so use them to size local need, such as how many residents a program would serve.</p>
+  <p>Every place is keyed by its FIPS code. The {counts.states - 1} states and the District of Columbia make {counts.states} state-level units; under them are the counties and county equivalents, such as independent cities and Connecticut's planning regions. The District of Columbia appears on both levels, with a state-level page and a county-equivalent page.</p>
+</section>
+
+<style>
+  .method { margin-top: var(--space-6); }
+  h2 { margin-bottom: var(--space-2); }
+  p + p { margin-top: var(--space-2); }
+</style>

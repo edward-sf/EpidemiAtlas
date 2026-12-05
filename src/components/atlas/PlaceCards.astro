@@ -1,0 +1,42 @@
+---
+// Named "cards" in the plan; set as a ruled list, as the Statistical Abstract would.
+import { int } from '../../lib/format';
+import { countyUrl } from '../../lib/links';
+import type { Neighbor, Peer } from '../../lib/types';
+
+interface Props {
+  heading: string;
+  places: (Neighbor | Peer)[];
+  note?: string;
+}
+
+const { heading, places, note } = Astro.props;
+const id = heading.toLowerCase().replace(/[^a-z]+/g, '-');
+---
+
+<section class="places" id={id} aria-labelledby={`${id}-h`}>
+  <h2 id={`${id}-h`}>{heading}</h2>
+  {note && <p class="note">{note}</p>}
+  {places.length > 0 && (
+    <ul>
+      {places.map((p) => (
+        <li>
+          <a href={countyUrl(p.state_slug, p.slug)}>{p.namelsad}, {p.state_abbr}</a>
+          {'pop' in p && <span class="num">Population {int(p.pop)}</span>}
+          {'cross_state' in p && p.cross_state && <span>Neighboring state</span>}
+        </li>
+      ))}
+    </ul>
+  )}
+</section>
+
+<style>
+  .places { margin-top: var(--space-6); max-width: var(--measure); }
+  h2 { margin-bottom: var(--space-2); }
+  .note { font-size: 15px; margin-bottom: var(--space-2); }
+  ul { list-style: none; padding: 0; border-top: 2px solid var(--text-primary); border-bottom: 1px solid var(--text-primary); }
+  li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-3); padding: var(--row-pad) 0; }
+  li + li { border-top: 1px solid color-mix(in srgb, var(--border-subtle) 35%, transparent); }
+  li span { font-size: 15px; color: var(--text-muted); }
+  li span:first-of-type { margin-left: auto; }
+</style>
