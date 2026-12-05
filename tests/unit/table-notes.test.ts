@@ -12,6 +12,7 @@ const gone = (status: 'missing' | 'not_published'): IndicatorRow =>
 const county = (items: { row?: IndicatorRow; stateRow?: IndicatorRow }[]) =>
   tableNotes({ level: 'county', fips: '32003', stateName: 'Nevada', items: items.map((i) => ({ measure, ...i })) });
 const NOT_PUBLISHED = 'No state survey estimate published: the state survey did not publish this measure.';
+const PLACE_AA = 'No age-adjusted estimate published: only the crude figure is published for this place and measure.';
 const COUNTY_SOURCE = 'Source: CDC PLACES, county modeled estimates; BRFSS, state survey estimates.';
 
 test('state table where every row ranks among 51', () => {
@@ -30,9 +31,28 @@ test('county table whose state withholds the age-adjusted value (Nevada stroke)'
   expect(stateSentence(stateRow, 'cr')).toBeNull();
   expect(stateSentence(undefined, 'aa')).toBe('No state survey estimate published');
   const n = county([{ row: ok(3.5, 3.9), stateRow }]);
-  expect(n.general).toEqual(['No age-adjusted estimate published: only the crude figure is published for this place and measure.']);
+  expect(n.general).toEqual(['No age-adjusted estimate published (State · BRFSS): the state survey publishes only the crude figure for this measure.']);
+  expect(n.general).not.toContain(PLACE_AA);
   expect(n.general).not.toContain(NOT_PUBLISHED);
   expect(county([{ row: ok(3.5, null) }]).general).toEqual(['No crude estimate published: only the age-adjusted figure is published for this place and measure.']);
+});
+
+test('county row that withholds its own age-adjusted value', () => {
+  expect(county([{ row: ok(null, 3.9), stateRow: ok(3, 3) }]).general).toEqual([PLACE_AA]);
+  // In one row, a mode with no county value draws no strip, so the state's sentence is not shown there.
+  expect(county([{ row: ok(null, 3.9), stateRow: ok(null, 3) }]).general).toEqual([PLACE_AA]);
+  // Both rows trigger the same phrase in one table: both notes print.
+  expect(county([{ row: ok(null, 3.9), stateRow: ok(3, null) }, { row: ok(4, 4), stateRow: ok(null, 3) }]).general).toEqual([
+    PLACE_AA,
+    'No age-adjusted estimate published (State · BRFSS): the state survey publishes only the crude figure for this measure.',
+    'No crude estimate published (State · BRFSS): the state survey publishes only the age-adjusted figure for this measure.',
+  ]);
+});
+
+test('county table whose state row is missing', () => {
+  const n = county([{ row: ok(3.5, 3.9), stateRow: gone('missing') }]);
+  expect(n.general).toEqual(['No estimate published (State · BRFSS): the state survey has no estimate for this measure.']);
+  expect(n.general.some((g) => g.includes('CDC PLACES'))).toBe(false);
 });
 
 test('county table whose state row is not published', () => {

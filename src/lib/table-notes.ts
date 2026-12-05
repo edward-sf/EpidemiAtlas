@@ -21,12 +21,19 @@ export function stateSentence(stateRow: IndicatorRow | undefined, adj: Adj): str
   return modeView(stateRow, adj, { level: 'state', polarity: 'adverse', fips: '' }).empty;
 }
 
-// Each sentence a cell or strip key can show, with its explanation, in print order.
+// Each sentence a cell can show for the page's own row, with its explanation, in print order.
 const EXPLAIN: [string, string][] = [
   ['No estimate published', 'CDC PLACES has no estimate for this place and measure.'],
   [NO_STATE, 'the state survey did not publish this measure.'],
   ['No age-adjusted estimate published', 'only the crude figure is published for this place and measure.'],
   ['No crude estimate published', 'only the age-adjusted figure is published for this place and measure.'],
+];
+// The same sentences after "State · BRFSS:" in a county strip key: the state's figure is missing, not this place's.
+const EXPLAIN_STATE: [string, string][] = [
+  ['No estimate published', 'No estimate published (State · BRFSS): the state survey has no estimate for this measure.'],
+  [NO_STATE, `${NO_STATE}: the state survey did not publish this measure.`],
+  ['No age-adjusted estimate published', 'No age-adjusted estimate published (State · BRFSS): the state survey publishes only the crude figure for this measure.'],
+  ['No crude estimate published', 'No crude estimate published (State · BRFSS): the state survey publishes only the age-adjusted figure for this measure.'],
 ];
 
 export function tableNotes(input: {
@@ -39,6 +46,7 @@ export function tableNotes(input: {
   const { level, fips, stateName, items } = input;
   const county = level === 'county';
   const shown = new Set<string>();
+  const shownState = new Set<string>();
   const ranks = new Set<number>();
   let cmp = false, pos = false, yr = false;
 
@@ -55,7 +63,7 @@ export function tableNotes(input: {
       // The state's sentence is explained only when a state row says it; a page with no state row has nothing to explain.
       if (county && stateRow) {
         const s = stateSentence(stateRow, adj);
-        if (s) shown.add(s);
+        if (s) shownState.add(s);
       }
     }
   }
@@ -75,7 +83,10 @@ export function tableNotes(input: {
   return {
     marked,
     key: cmp,
-    general: EXPLAIN.filter(([s]) => shown.has(s)).map(([s, why]) => `${s}: ${why}`),
+    general: [
+      ...EXPLAIN.filter(([s]) => shown.has(s)).map(([s, why]) => `${s}: ${why}`),
+      ...EXPLAIN_STATE.filter(([s]) => shownState.has(s)).map(([, note]) => note),
+    ],
     source: county ? 'Source: CDC PLACES, county modeled estimates; BRFSS, state survey estimates.' : 'Source: BRFSS, state survey estimates; CDC PLACES, US benchmark.',
   };
 }
