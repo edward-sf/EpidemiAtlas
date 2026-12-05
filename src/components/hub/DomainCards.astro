@@ -1,7 +1,7 @@
 ---
 // Named "cards" in the plan; set as a ruled list, as the Statistical Abstract would.
 import { loadCatalog } from '../../lib/data';
-import { pct } from '../../lib/format';
+import { pct, yearList } from '../../lib/format';
 import { exploreUrl } from '../../lib/links';
 
 const { domains, measures } = loadCatalog();
@@ -10,11 +10,12 @@ const items = domains.map((d) => {
   const flagships = own.filter((m) => m.default_flagship);
   return { name: d.name, count: own.length, shown: flagships.length ? flagships : own.slice(0, 1) };
 });
+const years = yearList(items.flatMap((d) => d.shown.map((m) => m.data_year)));
 ---
 
 <section class="domains" aria-labelledby="domains-h">
   <h2 id="domains-h">Explore by health domain</h2>
-  <p class="note">Beside each domain: its number of indicators, and the US value of its headline measures (age-adjusted, US · CDC PLACES).</p>
+  <p class="note">Beside each domain: its number of indicators, and the US value of its headline measures (age-adjusted, {years} survey, US · CDC PLACES).</p>
   <ul>
     {items.map((d) => (
       <li>

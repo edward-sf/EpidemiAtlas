@@ -6,8 +6,8 @@ import LocatorState from '../../../components/atlas/LocatorState.astro';
 import NchsBar from '../../../components/atlas/NchsBar.astro';
 import FilterTable from '../../../components/atlas/FilterTable.astro';
 import Provenance from '../../../components/atlas/Provenance.astro';
-import { loadCatalog, loadStates } from '../../../lib/data';
-import { area, int, NCHS_NAMES, pct } from '../../../lib/format';
+import { loadCatalog, loadCounties, loadStates } from '../../../lib/data';
+import { area, int, NCHS_NAMES, pct, yearList } from '../../../lib/format';
 import { countyUrl, exploreUrl, stateUrl } from '../../../lib/links';
 import type { StateFile } from '../../../lib/types';
 
@@ -29,6 +29,11 @@ const contents = [
   { href: '#counties', text: `Table ${catalog.domains.length + 1}. Counties` },
   { href: '#sources', text: 'Sources and citation' },
 ];
+
+const flagshipIds = new Set(flagships.map((m) => m.id));
+const countyYears = yearList(Object.values(loadCounties(state.fips).counties).flatMap((c) =>
+  c.indicators.filter((r) => flagshipIds.has(r.measure_id) && r.status === 'ok' && r.data_year !== null).map((r) => r.data_year!)));
+const anyMissing = state.counties.some((c) => flagships.some((m) => c.flagship[m.id] == null));
 
 const callouts = flagships.flatMap((m) => {
   const valued = state.counties.filter((c) => c.flagship[m.id] != null).sort((a, b) => b.flagship[m.id]! - a.flagship[m.id]!);
@@ -74,6 +79,7 @@ const callouts = flagships.flatMap((m) => {
 
       <section id="counties" aria-labelledby="counties-h">
         <h2 id="counties-h">Counties</h2>
+        {callouts.length > 0 && <p class="callouts-h">Highest and lowest county values, age-adjusted, modeled estimates · CDC PLACES; not affected by the estimate switch above.</p>}
         {callouts.length > 0 && (
           <dl class="callouts">
             {callouts.map((c) => (
@@ -88,12 +94,15 @@ const callouts = flagships.flatMap((m) => {
           <div class="tbl">
             <div class="scroll" role="region" tabindex="0" aria-label={`Table ${catalog.domains.length + 1}. Counties`}>
               <table aria-labelledby="counties-cap">
-                <caption><span class="cap" id="counties-cap"><span class="tn">Table {catalog.domains.length + 1}.</span> Counties</span></caption>
+                <caption>
+                  <span class="cap" id="counties-cap"><span class="tn">Table {catalog.domains.length + 1}.</span> Counties</span>
+                  <span class="headnote">[Age-adjusted, modeled estimates · CDC PLACES, {countyYears} survey. Not affected by the estimate switch above.]</span>
+                </caption>
                 <thead>
                   <tr>
                     <th scope="col" data-sort="text">County</th>
                     <th scope="col" data-sort="num">Population</th>
-                    <th scope="col" data-sort="num">Urban–rural class</th>
+                    <th scope="col" data-sort="num" class="txt">Urban–rural class</th>
                     {flagships.map((m) => <th scope="col" data-sort="num">{m.short_name}</th>)}
                   </tr>
                 </thead>
@@ -102,7 +111,7 @@ const callouts = flagships.flatMap((m) => {
                     <tr>
                       <th scope="row" data-v={c.namelsad}><a href={countyUrl(state.slug, c.slug)}>{c.namelsad}</a></th>
                       <td data-v={c.pop} class="num">{int(c.pop)}</td>
-                      <td data-v={c.nchs}>{NCHS_NAMES[c.nchs]}</td>
+                      <td data-v={c.nchs} class="txt">{NCHS_NAMES[c.nchs]}</td>
                       {flagships.map((m) => {
                         const v = c.flagship[m.id];
                         return v == null ? <td data-v="" class="none">No estimate published</td> : <td data-v={v} class="num">{pct(v)}</td>;
@@ -112,7 +121,10 @@ const callouts = flagships.flatMap((m) => {
                 </tbody>
               </table>
             </div>
-            <p class="notes">Age-adjusted, modeled estimates · CDC PLACES</p>
+            <div class="notes">
+              {anyMissing && <p>No estimate published: CDC PLACES has no estimate for this county and measure.</p>}
+              <p>Source: CDC PLACES, county modeled estimates.</p>
+            </div>
           </div>
         </FilterTable>
       </section>
@@ -126,6 +138,9 @@ const callouts = flagships.flatMap((m) => {
   .head :global(.nchs) { margin-bottom: var(--space-2); } /* grid items do not collapse margins: keeps the 22px gap to the switch */
   #counties { margin-top: var(--space-6); }
   #counties h2 { margin-bottom: var(--space-3); }
+  .callouts-h { font-size: 15px; margin-bottom: var(--space-1); }
+  .tbl .txt { text-align: left; }
+  #counties td.none { text-align: right; } /* a missing figure sits where its column's figures do */
   .callouts { margin-bottom: var(--space-4); font-size: 16px; }
   .callouts div { display: flex; flex-wrap: wrap; column-gap: 0.5em; }
   .callouts dt { font-weight: 700; }

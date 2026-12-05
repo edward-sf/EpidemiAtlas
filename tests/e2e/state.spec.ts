@@ -95,6 +95,15 @@ test('Virginia: US benchmark value and table notes', async ({ page }) => {
   await expect(page.locator('.tbl').first().locator('.notes')).toContainText('Source: BRFSS, state survey estimates; CDC PLACES, US benchmark.');
 });
 
+test('headnotes name the population exception and the counties table its year', async ({ page }) => {
+  await page.goto('/atlas/virginia');
+  await expect(page.locator('.tbl.ind').first().locator('.headnote')).toContainText('except where “About this measure” names another group');
+  await page.goto('/atlas/kentucky');
+  const head = page.getByRole('table', { name: 'Counties' }).locator('.headnote');
+  await expect(head).toContainText('2022');
+  await expect(head).toContainText('Not affected by the estimate switch above.');
+});
+
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`a11y ${colorScheme}: state pages`, async ({ browser }) => {
     // axe needs a page from an explicit context, not browser.newPage().

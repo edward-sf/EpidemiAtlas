@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { loadCatalog, loadStates } from '../../lib/data';
-import { int, pct, REGIONS } from '../../lib/format';
+import { int, pct, REGIONS, yearList } from '../../lib/format';
 import { stateUrl } from '../../lib/links';
 
 const flagships = loadCatalog().measures.filter((m) => m.default_flagship);
@@ -11,10 +11,11 @@ const regions = REGIONS.map((r) => ({
   states: states.filter((s) => s.census_region === r.id).sort((a, b) => a.name.localeCompare(b.name)),
 })).filter((r) => r.states.length);
 
+const row = (s: (typeof states)[number], id: string) => s.indicators.find((i) => i.measure_id === id);
 // Age-adjusted value only from an ok row that holds one.
 const value = (s: (typeof states)[number], id: string) => {
-  const row = s.indicators.find((i) => i.measure_id === id);
-  return row?.status === 'ok' ? row.aa?.value ?? null : null;
+  const r = row(s, id);
+  return r?.status === 'ok' ? r.aa?.value ?? null : null;
 };
 ---
 
@@ -25,13 +26,18 @@ const value = (s: (typeof states)[number], id: string) => {
 
   {regions.map((r, i) => {
     const gaps = r.states.some((s) => flagships.some((m) => value(s, m.id) == null));
+    const shown = r.states.flatMap((s) => flagships.flatMap((m) => (value(s, m.id) == null ? [] : [row(s, m.id)!])));
+    const current = yearList(shown.filter((x) => !x.backfilled).map((x) => x.data_year!));
+    // One numbered note per earlier survey year in this table. The cell's mark is plain text, not a link:
+    // the state's name stays the row's only link.
+    const earlier = [...new Set(shown.filter((x) => x.backfilled).map((x) => x.data_year!))].sort();
     return (
       <div class="tbl">
         <div class="scroll" role="region" tabindex="0" aria-label={`Table ${i + 1}. ${r.name}`}>
           <table aria-labelledby={`region-${r.id}`}>
             <caption>
               <span class="cap" id={`region-${r.id}`}><span class="tn">Table {i + 1}.</span> {r.name}</span>
-              <span class="headnote">[Age-adjusted survey estimates · BRFSS]</span>
+              <span class="headnote">[Age-adjusted survey estimates · BRFSS, {current} survey unless marked.]</span>
             </caption>
             <thead>
               <tr>
@@ -49,7 +55,9 @@ const value = (s: (typeof states)[number], id: string) => {
                   <td class="num">{s.county_count}</td>
                   {flagships.map((m) => {
                     const v = value(s, m.id);
-                    return v == null ? <td><span aria-hidden="true">—</span><span class="vh">not published</span></td> : <td class="num">{pct(v)}</td>;
+                    const x = row(s, m.id)!;
+                    const mk = v != null && x.backfilled ? earlier.indexOf(x.data_year!) + 1 : 0;
+                    return v == null ? <td class="fl"><span aria-hidden="true">—</span><span class="vh">not published</span></td> : <td class="num fl">{pct(v)}{mk > 0 && <sup><span class="vh"> note </span>{mk}</sup>}</td>;
                   })}
                 </tr>
               ))}
@@ -57,6 +65,7 @@ const value = (s: (typeof states)[number], id: string) => {
           </table>
         </div>
         <div class="notes">
+          {earlier.map((y, k) => <p><sup>{k + 1}</sup> Earlier survey year ({y}).</p>)}
           {gaps && <p>— Not published by the state survey.</p>}
           <p>Source: BRFSS, state survey estimates; US Census Bureau, population.</p>
         </div>
@@ -69,4 +78,7 @@ const value = (s: (typeof states)[number], id: string) => {
   .lead { font-size: 18px; }
   .find { margin: var(--space-3) 0 var(--space-5); }
   .btn { cursor: pointer; }
+  /* A note mark hangs in the cell's right padding, so marked and unmarked figures stay aligned. */
+  .tbl td.fl { padding-right: 0.6em; }
+  .tbl td.fl sup { display: inline-block; width: 0; }
 </style>

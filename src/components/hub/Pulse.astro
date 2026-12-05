@@ -23,14 +23,14 @@ const mapName = (name: string) => `County map of ${name}, age-adjusted`;
     <div class="pick" role="group" aria-labelledby="pick-l">
       <span id="pick-l">Measure</span>
       {flagships.map((m) => (
-        <button type="button" aria-pressed={m === first ? 'true' : 'false'} data-id={m.id} data-name={m.name} data-polarity={m.polarity}>{m.short_name}</button>
+        <button type="button" aria-pressed={m === first ? 'true' : 'false'} data-id={m.id} data-name={m.name} data-polarity={m.polarity} data-year={m.data_year}>{m.short_name}</button>
       ))}
     </div>
     <div class="grid">
       <div class="map">
         <figure>
           <canvas role="img" aria-label={mapName(first.name)}></canvas>
-          <figcaption>Figure 1. <span class="cap-name">{first.name}</span> by county, age-adjusted. Modeled Estimate · CDC PLACES.</figcaption>
+          <figcaption>Figure 1. <span class="cap-name">{first.name}</span> by county, age-adjusted, <span class="cap-year">{first.data_year}</span> survey. Modeled Estimate · CDC PLACES.</figcaption>
         </figure>
         <p class="status" role="status"></p>
       </div>
@@ -38,7 +38,7 @@ const mapName = (name: string) => `County map of ${name}, age-adjusted`;
         {flagships.map((m) => (
           <div class="block" data-id={m.id} data-on={m === first ? '' : undefined}>
             <h3>{m.name}</h3>
-            <p>US · CDC PLACES <span class="num">{pct(m.us.aa[0])}</span>, age-adjusted.</p>
+            <p>US · CDC PLACES <span class="num">{pct(m.us.aa[0])}</span>, age-adjusted, {m.data_year} survey.</p>
             {m.s && <p>County range <span class="num">{pct(m.s.min)}–{pct(m.s.max)}</span>, median <span class="num">{pct(m.s.median)}</span> (age-adjusted, <span class="num">{int(m.s.n_valid)}</span> counties)</p>}
             {m.classes && (
               <>
@@ -161,6 +161,7 @@ const mapName = (name: string) => `County map of ${name}, age-adjusted`;
       const name = this.#button.dataset.name!;
       this.#canvas.setAttribute('aria-label', `County map of ${name}, age-adjusted`);
       this.querySelector('.cap-name')!.textContent = name;
+      this.querySelector('.cap-year')!.textContent = this.#button.dataset.year!;
       if (this.#started) void this.#load();
     }
 

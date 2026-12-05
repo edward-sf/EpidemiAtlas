@@ -28,6 +28,15 @@ test('directory: notes, search button', async ({ page }) => {
   await expect(page.getByRole('dialog')).toBeVisible();
 });
 
+test('directory marks earlier survey years', async ({ page }) => {
+  await page.goto('/atlas');
+  // Population, Counties, then the flagship measures; Diagnosed Diabetes is the first.
+  const cell = page.getByRole('table', { name: 'South' }).getByRole('row', { name: /Kentucky/ }).getByRole('cell').nth(2);
+  await expect(cell.locator('sup')).toHaveText(' note 1');
+  await expect(page.locator('.tbl').filter({ has: page.getByRole('table', { name: 'South' }) }).locator('.notes')).toContainText('Earlier survey year (2022).');
+  await expect(page.locator('.tbl').filter({ has: page.getByRole('table', { name: 'Northeast' }) }).locator('.notes')).not.toContainText('Earlier survey year');
+});
+
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`a11y ${colorScheme}: atlas directory`, async ({ browser }) => {
     const page = await (await browser.newContext({ colorScheme })).newPage();
