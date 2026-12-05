@@ -46,6 +46,7 @@ jobs:
           key: raw-${{ hashFiles('pipeline/config/sources.yaml') }}
       - run: uv run pipeline fetch
       - run: uv run pipeline build
+      - run: uv run pytest -m real
       - uses: actions/setup-node@v6
         with:
           node-version: 24
