@@ -1,0 +1,59 @@
+import { expect, test } from 'vitest';
+import { stateSentence, tableNotes } from '../../src/lib/table-notes';
+import type { IndicatorRow, Measure, ModeStats } from '../../src/lib/types';
+
+const measure = { id: 'stroke', polarity: 'adverse' } as Measure;
+const stats = (value: number | null, n_ranked: number | null = 51): ModeStats =>
+  ({ value, lo: value, hi: value, rank: value === null ? null : 3, n_ranked: value === null ? null : n_ranked, pct: value === null ? null : 40, vs_us: value === null ? null : 'above' });
+const ok = (aa: number | null, cr: number | null, more: Partial<IndicatorRow> = {}): IndicatorRow =>
+  ({ measure_id: 'stroke', status: 'ok', data_year: 2023, backfilled: false, aa: stats(aa), cr: stats(cr), ...more });
+const gone = (status: 'missing' | 'not_published'): IndicatorRow =>
+  ({ measure_id: 'stroke', status, data_year: null, backfilled: false, aa: null, cr: null });
+const county = (items: { row?: IndicatorRow; stateRow?: IndicatorRow }[]) =>
+  tableNotes({ level: 'county', fips: '32003', stateName: 'Nevada', items: items.map((i) => ({ measure, ...i })) });
+const NOT_PUBLISHED = 'No state survey estimate published: the state survey did not publish this measure.';
+const COUNTY_SOURCE = 'Source: CDC PLACES, county modeled estimates; BRFSS, state survey estimates.';
+
+test('state table where every row ranks among 51', () => {
+  const n = tableNotes({ level: 'state', fips: '51', stateName: 'Virginia', items: [{ measure, row: ok(3.1, 3.4) }, { measure, row: ok(5, 6) }] });
+  expect(n.marked.find((m) => m.col === 'rank')!.text)
+    .toBe('Rank among the 51 jurisdictions with an estimate (the states and the District of Columbia); 1st is the highest value.');
+  const mixed = tableNotes({ level: 'state', fips: '51', stateName: 'Virginia', items: [{ measure, row: ok(3.1, 3.4) }, { measure, row: { ...ok(5, 6), aa: stats(5, 50) } }] });
+  expect(mixed.marked.find((m) => m.col === 'rank')!.text)
+    .toBe('Rank among jurisdictions with an estimate (the states and the District of Columbia); 1st is the highest value.');
+  expect(n.source).toBe('Source: BRFSS, state survey estimates; CDC PLACES, US benchmark.');
+});
+
+test('county table whose state withholds the age-adjusted value (Nevada stroke)', () => {
+  const stateRow = ok(null, 3.8);
+  expect(stateSentence(stateRow, 'aa')).toBe('No age-adjusted estimate published');
+  expect(stateSentence(stateRow, 'cr')).toBeNull();
+  expect(stateSentence(undefined, 'aa')).toBe('No state survey estimate published');
+  const n = county([{ row: ok(3.5, 3.9), stateRow }]);
+  expect(n.general).toEqual(['No age-adjusted estimate published: only the crude figure is published for this place and measure.']);
+  expect(n.general).not.toContain(NOT_PUBLISHED);
+  expect(county([{ row: ok(3.5, null) }]).general).toEqual(['No crude estimate published: only the age-adjusted figure is published for this place and measure.']);
+});
+
+test('county table whose state row is not published', () => {
+  const n = county([{ row: ok(3.5, 3.9), stateRow: gone('not_published') }]);
+  expect(stateSentence(gone('not_published'), 'aa')).toBe('No state survey estimate published');
+  expect(n.general).toEqual([NOT_PUBLISHED]);
+});
+
+test('county table with every row missing (Loving County)', () => {
+  const n = county([{ row: gone('missing'), stateRow: ok(3, 3) }, { row: gone('missing'), stateRow: gone('not_published') }, {}]);
+  expect(n.marked).toEqual([]);
+  expect(n.key).toBe(false);
+  expect(n.general).toEqual(['No estimate published: CDC PLACES has no estimate for this place and measure.']);
+  expect(n.source).toBe(COUNTY_SOURCE);
+});
+
+test('one backfilled row adds the earlier-survey-year note', () => {
+  const n = county([{ row: ok(3.5, 3.9, { backfilled: true, data_year: 2022 }), stateRow: ok(3, 3) }, { row: ok(4, 4), stateRow: ok(3, 3) }]);
+  expect(n.marked.map((m) => m.col)).toEqual(['cmp', 'rank', 'pos', 'yr']);
+  expect(n.marked.at(-1)!.text).toMatch(/^Earlier survey year: /);
+  expect(n.key).toBe(true);
+  expect(n.general).toEqual([]);
+  expect(county([{ row: ok(4, 4), stateRow: ok(3, 3) }]).marked.map((m) => m.col)).toEqual(['cmp', 'rank', 'pos']);
+});

@@ -122,6 +122,11 @@ test('phone: Measure and Estimate fit at rest, and the table says it continues',
   await expect(page.getByText('This table continues sideways').first()).toBeVisible();
 });
 
+test('headnote names the population exception', async ({ page }) => {
+  await page.goto('/atlas/kentucky/fayette-county');
+  await expect(page.locator('.tbl.ind').first().locator('.headnote')).toContainText('except where “About this measure” names another group');
+});
+
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`a11y ${colorScheme}: county pages`, async ({ browser }) => {
     // axe needs a page from an explicit context, not browser.newPage().

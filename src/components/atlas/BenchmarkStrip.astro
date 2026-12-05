@@ -6,15 +6,17 @@ interface Props {
   domain: [number, number];
   focus: { label: string; value: number; lo: number; hi: number };
   state?: { value: number };
+  /** The state row's own sentence for this mode when it has no value. */
+  stateEmpty?: string;
   us: { value: number };
   /** County rows name the state benchmark in the key, with its value or the missing sentence. */
   showState?: boolean;
 }
 
-const { domain, focus, state, us, showState = false } = Astro.props;
+const { domain, focus, state, stateEmpty = 'No state survey estimate published', us, showState = false } = Astro.props;
 const W = 132;
 const PAD = 6;
-const x = (v: number) => PAD + (stripX(v, domain) / 100) * (W - 2 * PAD);
+const x = (v: number) => Math.round((PAD + (stripX(v, domain) / 100) * (W - 2 * PAD)) * 10) / 10;
 const STATE_LABEL = 'State · BRFSS';
 
 const label = [
@@ -36,7 +38,7 @@ const label = [
     {showState && (state ? (
       <span><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path class="st" d="M5 0l5 5-5 5-5-5z" /></svg>{STATE_LABEL}{' '}<span class="num">{pct(state.value)}</span></span>
     ) : (
-      <span>{STATE_LABEL}: No state survey estimate published</span>
+      <span>{STATE_LABEL}: {stateEmpty}</span>
     ))}
     <span><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><line class="us" x1="5" x2="5" y1="0" y2="10" /></svg>{ESTIMATE_LABEL.us}{' '}<span class="num">{pct(us.value)}</span></span>
   </span>
