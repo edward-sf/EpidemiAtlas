@@ -4,7 +4,8 @@ import { countyUrl, exploreUrl, stateUrl } from './links';
 export interface PlaceHit { fips: string; label: string; sublabel: string; href: string }
 export interface MeasureHit { id: string; label: string; href: string }
 
-const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+// Apostrophes are dropped, not spaced, so "obrien" finds O'Brien.
+const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
 /** 0 equals, 1 prefix, 2 word prefix, 3 substring, 9 no match. Plain string ops only. */
 function tier(q: string, ...names: string[]): number {
@@ -39,7 +40,7 @@ export function buildSearcher(index: SearchIndex) {
     }
     hits = [];
     for (const x of places) {
-      if (inState && !(x.abbr === inState || stateNames.get(x.abbr)?.startsWith(inState))) continue;
+      if (inState && (stateNames.has(inState) ? x.abbr !== inState : !stateNames.get(x.abbr)?.startsWith(inState))) continue;
       const t = x.state && q.length === 2 && x.abbr === q ? 0 : tier(q, x.name, x.lsad);
       if (t < 9) hits.push({ p: x, t });
     }

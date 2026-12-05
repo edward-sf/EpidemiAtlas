@@ -40,3 +40,39 @@ describe('search', () => {
     expect(() => buildSearcher(orphan)('jefferson, va')).not.toThrow();
   });
 });
+
+describe('state after a comma', () => {
+  const P = (fips: string, name: string, lsad: string, abbr: string, slug: string, pop: number): SearchIndex['places'][number] =>
+    [fips, name, lsad, abbr, slug, pop, fips.length === 2 ? null : 1];
+  const synth = buildSearcher({
+    ...index,
+    places: [
+      P('17', 'Illinois', 'Illinois', 'IL', 'illinois', 12_000_000),
+      P('26', 'Michigan', 'Michigan', 'MI', 'michigan', 10_000_000),
+      P('29', 'Missouri', 'Missouri', 'MO', 'missouri', 6_000_000),
+      P('24', 'Maryland', 'Maryland', 'MD', 'maryland', 6_000_000),
+      P('17031', 'Cook', 'Cook County', 'IL', 'cook-county', 5_000_000),
+      P('26075', 'Jackson', 'Jackson County', 'MI', 'jackson-county', 160_000),
+      P('29095', 'Jackson', 'Jackson County', 'MO', 'jackson-county', 700_000),
+      P('24033', "Prince George's", "Prince George's County", 'MD', 'prince-georges-county', 950_000),
+      P('19141', "O'Brien", "O'Brien County", 'IL', 'obrien-county', 14_000),
+    ],
+  });
+  const f = (q: string) => synth(q).places.map((p) => p.fips);
+  it('matches a state abbreviation exactly', () => {
+    expect(f('Jackson, MI')).toEqual(['26075']);
+    expect(f('jackson, mo')).toEqual(['29095']);
+    expect(synth('Jackson, MI').places[0].href).toBe('/atlas/michigan/jackson-county');
+    expect(f('Cook, IL')).toEqual(['17031']);
+    expect(f('Cook, MI')).toEqual([]);
+  });
+  it('otherwise matches a state-name prefix', () => {
+    expect(f('Jackson, mis')).toEqual(['29095']);
+    expect(f('Jackson, m')).toEqual(['29095', '26075']);
+    expect(f('Cook, ill')).toEqual(['17031']);
+  });
+  it('ignores apostrophes', () => {
+    for (const q of ['prince georges', "Prince George's", 'Prince George’s County']) expect(f(q)).toEqual(['24033']);
+    for (const q of ['obrien', "O'Brien", 'O’Brien']) expect(f(q)).toEqual(['19141']);
+  });
+});
