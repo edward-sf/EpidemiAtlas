@@ -8,9 +8,11 @@ const DATA_ROOT = process.env.DATA_ROOT ?? 'fixtures/mini';
 
 if (!existsSync(DIST)) throw new Error('dist/ not found: run a build first (npm run build:fixture, or DATA_ROOT=. npm run build).');
 
-const { states, counties } = JSON.parse(
-  readFileSync(join(DATA_ROOT, 'public/data/catalog.json'), 'utf8'),
-).counts as { states: number; counties: number };
+const catalog = JSON.parse(readFileSync(join(DATA_ROOT, 'public/data/catalog.json'), 'utf8')) as {
+  synthetic: boolean;
+  counts: { states: number; counties: number };
+};
+const { states, counties } = catalog.counts;
 
 function walk(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -93,6 +95,11 @@ describe('build acceptance', () => {
     console.log(`/atlas sitemap entries: ${atlasLocs.length}`);
     expect(atlasLocs).toHaveLength(1 + states + counties);
     expect(atlasLocs.filter((p) => !resolves(p))).toEqual([]);
+  });
+
+  test('the synthetic-data notice appears on every page exactly when the data is synthetic', () => {
+    const wrong = htmlFiles.filter((f) => read(f).includes('Synthetic test data') !== catalog.synthetic);
+    expect(wrong.map((f) => relative(DIST, f))).toEqual([]);
   });
 
   test('robots.txt points at the sitemap', () => {

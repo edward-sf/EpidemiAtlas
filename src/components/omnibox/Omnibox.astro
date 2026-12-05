@@ -44,6 +44,7 @@
   }
   #omnibox[open] { display: flex; flex-direction: column; }
   #omnibox::backdrop {
+    background: color-mix(in srgb, var(--text-primary) 55%, transparent); /* without light-dark() */
     background: light-dark(
       color-mix(in srgb, var(--text-primary) 55%, transparent),
       color-mix(in srgb, var(--bg-canvas) 75%, transparent)

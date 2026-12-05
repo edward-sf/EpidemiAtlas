@@ -7,6 +7,8 @@ test('number formatters', () => {
   expect(ci(12.5, 15.5)).toBe('95% CI 12.5–15.5');
   expect(int(8715698)).toBe('8,715,698');
   expect(area(567.6)).toBe('567.6 sq mi');
+  expect(area(571051.64)).toBe('571,051.6 sq mi');
+  expect(area(68.0)).toBe('68.0 sq mi');
 });
 test('ordinal', () => {
   expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 101, 111].map(ordinal)).toEqual(

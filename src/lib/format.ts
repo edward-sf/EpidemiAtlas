@@ -3,7 +3,7 @@ import type { Peer } from './types';
 export const pct = (n: number) => `${n.toFixed(1)}%`;
 export const ci = (lo: number, hi: number) => `95% CI ${lo.toFixed(1)}–${hi.toFixed(1)}`;
 export const int = (n: number) => n.toLocaleString('en-US');
-export const area = (n: number) => `${n.toFixed(1)} sq mi`;
+export const area = (n: number) => `${n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} sq mi`;
 
 export function ordinal(n: number): string {
   const r100 = n % 100;

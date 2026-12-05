@@ -26,6 +26,22 @@
   --gutter: clamp(16px, 4vw, var(--space-6));
 }
 
+/* Browsers without light-dark() (Safari before 17.5) get the light scheme. A plain declaration placed before the
+   light-dark() one would not do it: a custom property keeps any value, so the later one always wins and then fails. */
+@supports not (color: light-dark(#000, #fff)) {
+  :root {
+    color-scheme: light;
+    --bg-canvas: #ffffff;
+    --bg-surface: #f4f4f2;
+    --text-primary: #1a1a1a;
+    --text-muted: #595959;
+    --border-subtle: #8c8c8c;
+    --accent-primary: #0e5a6b;
+    --tone-favorable: #0868ac;
+    --tone-unfavorable: #c2410c;
+  }
+}
+
 [data-density='read'] {
   --row-pad: 6px;
   --measure: 68ch;

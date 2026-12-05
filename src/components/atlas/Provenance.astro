@@ -24,7 +24,7 @@ const { places_us_row_derivation: usNote, places_us_row_derivation_url: usUrl } 
   <ul>
     <li>CDC PLACES: {s.places_primary.label} release{ds(s.places_primary.dataset_id ?? '')}; earlier survey years from the {s.places_backfill.label} release{ds(s.places_backfill.dataset_id ?? '')}.</li>
     <li>BRFSS Prevalence &amp; Trends Data: crude estimates{ds(s.brfss_crude.dataset_id)}; age-adjusted estimates{ds(s.brfss_age_adjusted.dataset_id)}.</li>
-    <li>Population: US Census Bureau population estimates, {s.popest.label} vintage. Urban–rural classes: NCHS, {s.nchs.label}. Boundaries: {s.boundaries.label}.</li>
+    <li>Population: US Census Bureau population estimates, {s.popest.label}. Urban–rural classes: NCHS, {s.nchs.label}. Boundaries: {s.boundaries.label}.</li>
   </ul>
   <p>US benchmark: {usNote}{usUrl && <> <a href={usUrl}>About the US figures</a></>}</p>
   {rows.some((r) => r.backfilled) && (

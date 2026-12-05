@@ -93,7 +93,7 @@ npm ci
 | :--- | :--- |
 | `npm run dev` | Local development server on real data. Run the pipeline's `fetch` and `build` first. |
 | `DATA_ROOT=fixtures/mini npm run dev` | The same, on the synthetic fixture. No pipeline needed. |
-| `npm run build` | Builds the site into `dist/` from real data. `SITE_URL` sets the public address used in canonical links, the sitemap and citations (default `http://localhost:8787`). |
+| `npm run build` | Builds the site into `dist/` from real data. `SITE_URL` sets the public address written into the citation on every page, the sitemap and `robots.txt` (default `http://localhost:8787`). It must be the address the Worker is actually served on; `wrangler.jsonc` sets no route or custom domain yet. |
 | `npm run build:fixture` | Builds the site into `dist/` from the fixture. |
 | `npx wrangler dev --port 8787` | Serves `dist/` the way Cloudflare will, at http://localhost:8787. |
 
@@ -123,11 +123,9 @@ CI (`.github/workflows/site.yml`) runs all four on the fixture for every push an
 **Open checks.** The build, the browser tests and a scripted keyboard, 200% zoom and phone-width pass on real pages are done. Still open:
 
 - A VoiceOver pass on a scorecard row and a benchmark strip (a screen reader pass needs a person).
-- Land areas print without thousands separators (`Land area 109860.4 sq mi`), unlike populations.
 - On a state page, "Figure 2" (the urban–rural bar, in the page head) comes before "Figure 1" (the locator, in the rail) in reading order, and on narrow screens on the page too.
 - On the District of Columbia's county-equivalent page the locator caption reads "District of Columbia within District of Columbia."
-- On a county where every estimate is missing (Loving County, Texas), the notes under each table still explain ranks and the benchmark strip's marks, which that table does not show. The notes could be left out when no row has a figure.
-- The real `dist/` is about 510 MB (about 160 KB per page; Texas is the largest at 284 KB). It is within Cloudflare's per-file and file-count limits, but makes each deploy upload slow. What makes pages this large has not been measured.
+- The real `dist/` is about 510 MB (about 160 KB per page; Texas is the largest at 284 KB). It is within Cloudflare's per-file and file-count limits, but makes each deploy upload slow. A median county page is about 152 KB of HTML (about 19 KB gzipped), about 72% of it the table rows.
 - Focus rings were checked by their computed outline or stroke, not by looking at whether something around them cuts them off. One case was checked by eye: on Kent County, Rhode Island, a focused locator link to a county in another state shows its 3px focus stroke, cut only where the shape itself leaves the map frame. A full visual pass of focus rings on real pages is still to do.
 
 ---
