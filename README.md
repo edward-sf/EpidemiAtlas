@@ -16,6 +16,16 @@ EpidemiAtlas pairs two bidirectionally linked surfaces:
    - **Canonical Profiles**: Dedicated, linkable reference pages for all **50 US states + DC (51 pages)** and **~3,144 counties / county equivalents**.
    - **Complete Local Context**: Synthesizes every tracked indicator for a jurisdiction with **Age-Adjusted** and **Crude** prevalence, 95% confidence intervals, three-tier benchmarks (*County* vs. *State* vs. *US*), lightweight SVG locator maps with clickable bordering counties, and ready-to-cite source provenance.
 
+### Planned
+
+Three more ways to use the same figures are planned. None has code yet.
+
+- **Ask**: a question box. It answers from EpidemiAtlas's data and CDC's methodology documents only, and code checks every figure against the data before it is shown.
+- **An MCP server**: the same lookups offered to AI assistants, so a figure reaches the assistant with its rate type, interval, data year and estimate type attached.
+- **Derived features**: similar counties (the nearest health profiles anywhere in the country), honest comparisons (higher, lower, or cannot tell apart, with a plausible range on each rank) and a described map view turned into an Explorer address.
+
+Anything EpidemiAtlas derives itself is labeled `Computed by EpidemiAtlas`, never as CDC data, and each of these features will publish a measurement of how well it works.
+
 ---
 
 ## Phased Data Roadmap
@@ -32,7 +42,7 @@ EpidemiAtlas pairs two bidirectionally linked surfaces:
 
 ## Project Status & Documentation
 
-EpidemiAtlas is building toward **v1.0**. Two legs are in this repository: the offline data pipeline (Leg 1) and the website's Hub and Jurisdiction Atlas (Leg 2), a Factbook page for every state, DC and county. The Data Explorer is the next leg; `/explore` is a placeholder page until then. Nothing is deployed yet.
+EpidemiAtlas is building toward **v1.0**. Two parts are built: the offline data pipeline (Leg 1) and the website's Hub and Jurisdiction Atlas (Leg 2), a Factbook page for every state, DC and county. Merges to `main` deploy the site to [epidemiatlas.org](https://epidemiatlas.org). The Data Explorer is part of v1.0 and is not built yet; `/explore` is a placeholder page that says so. The question box, the MCP server and the derived features under Planned above have no code yet.
 
 - **[Product Brief (`BRIEF.md`)](./BRIEF.md)**: Full product vision, target personas, V1 scope, Dual-View cartographic principles, sequenced data & capability roadmaps, and risk mitigations.
 - **[v1.0 Design Spec](./docs/specs/2026-12-03-epidemiatlas-v1-design.md)**: Architecture, data rules and file contracts for the release.
@@ -93,7 +103,7 @@ npm ci
 | :--- | :--- |
 | `npm run dev` | Local development server on real data. Run the pipeline's `fetch` and `build` first. |
 | `DATA_ROOT=fixtures/mini npm run dev` | The same, on the synthetic fixture. No pipeline needed. |
-| `npm run build` | Builds the site into `dist/` from real data. `SITE_URL` sets the public address written into the citation on every page, the sitemap and `robots.txt` (default `http://localhost:8787`). It must be the address the Worker is actually served on; `wrangler.jsonc` sets no route or custom domain yet. |
+| `npm run build` | Builds the site into `dist/` from real data. `SITE_URL` sets the public address written into the citation on every page, the sitemap and `robots.txt` (default `http://localhost:8787`). It must be the address the Worker is actually served on, which `wrangler.jsonc` sets to `epidemiatlas.org`. |
 | `npm run build:fixture` | Builds the site into `dist/` from the fixture. |
 | `npx wrangler dev --port 8787` | Serves `dist/` the way Cloudflare will, at http://localhost:8787. |
 

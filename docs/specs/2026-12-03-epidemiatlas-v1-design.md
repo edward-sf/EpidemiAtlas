@@ -307,3 +307,14 @@ The 2026-12-03 draft was reviewed against CDC's live datasets on `data.cdc.gov`.
 | 10 | "Rank X of N", badge "when 95% CI overlaps" | Rank direction ambiguous across polarities; badge rule underspecified | "Xth highest of N"; explicit badge rule and percentile formula (5.3) |
 
 **Still open, deliberately**: which tile-serving option is primary at launch and the production domain (decided with Subsystem 3); whether to adopt PLACES 2026 when CDC publishes it.
+
+---
+
+## 9. Direction Note — 2026-12-07
+
+This spec remains the approved design for v1.0 and is otherwise unchanged. These points are recorded so the open items in Section 8 are not read as still open.
+
+- **Production domain**: `https://epidemiatlas.org`, served as a Workers custom domain. Decided ahead of Subsystem 3.
+- **Deployment**: the deploy workflow runs on merges to `main` as well as by hand. Section 5.7 named GitHub Actions without fixing the trigger.
+- **The Data Explorer** stays in v1.0 as specified in 5.5.
+- **Later work**: a question box, an MCP server for AI assistants and a small set of derived features are planned beyond this spec. Each gets its own design spec. None changes a v1.0 data contract here, and where a later document and this spec disagree about v1.0, this spec wins.

@@ -182,6 +182,7 @@ This world refuses the product dashboard (cards, headline-figure tiles, a sales 
 **Fixed constraints** (not design choices; do not trade them away):
 
 - Exact UI labels come from the implementation plan. Do not rename "Data Explorer", "Jurisdiction Atlas", "Search places and indicators", "Estimate type", "Age-adjusted", "Crude", "Compared with US", "About this measure", "Copy Citation", "No estimate published" and the like.
+- Source labels are never blurred. `Modeled Estimate · CDC PLACES` and `Survey Estimate · BRFSS` are in use; anything the product derives itself (nothing yet) is labeled `Computed by EpidemiAtlas`.
 - WCAG 2.1 AA in both schemes.
 - Every page reads in full without JavaScript. Script only adds search, table filter and sort, and copy-to-clipboard.
 - Script on a Factbook page stays under 25 KB gzipped.
