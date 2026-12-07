@@ -43,12 +43,12 @@ Every jurisdiction has one canonical, linkable page that shows every tracked ind
 - Age-adjusted is the default for comparing places; crude is offered for sizing local caseload.
 - Factbook pages are static, load under 25 KB of script (gzipped), and work without JavaScript for reading.
 - Stack and data contracts are fixed by `docs/specs/2026-12-03-epidemiatlas-v1-design.md` (Astro, static output on Cloudflare Workers Static Assets).
-- **Undecided:** the production URL.
+- Production URL: `https://epidemiatlas.org`.
 
 ## Brand Commitments
 
 - **Publisher:** an independent project by an individual, with no institutional affiliation. The site says so, and says it is not a government source.
-- **Name:** "EpidemiAtlas" is provisional and may change. The identity must not depend on the name's letters, initials or a wordplay on it.
+- **Name:** "EpidemiAtlas". Alternatives were weighed on 2026-12-07 and the name was kept. The identity must not depend on the name's letters, initials or a wordplay on it.
 - No logo, colors or typeface exist yet.
 - Surface names in use: "Data Explorer", "Jurisdiction Atlas", "Factbook".
 

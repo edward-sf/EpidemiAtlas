@@ -1,7 +1,16 @@
 name: Deploy
 
-# Manual only: builds the real data and the site, checks both, then deploys to Cloudflare.
+# Builds the real data and the site, checks both, then deploys to Cloudflare.
+# Runs on every merge to main that can change the site, and by hand from the Actions tab.
 on:
+  push:
+    branches: [main]
+    paths-ignore: # none of these reach the built site
+      - "**.md"
+      - "docs/**"
+      - "tests/**"
+      - "fixtures/**"
+      - "tools/**"
   workflow_dispatch:
 
 permissions:
