@@ -1,5 +1,7 @@
 # EpidemiAtlas — Product Brief
 
+> Direction update, 2026-12-07: Section 11 lists what has changed since this brief was written.
+
 ## 1. Executive Summary
 
 **EpidemiAtlas** is a US-based public health data explorer and jurisdiction factbook built for civic and public health practitioners. It unifies fragmented federal and state public health datasets into two tightly linked experiences:
@@ -164,3 +166,16 @@ With V1 product scope, audience, data sequencing, and cartographic strategy lock
 
 1. **Visual & Interaction Design (`/impeccable` -> `DESIGN.md`)**: Establish the visual direction, typography, accessible choropleth color tokens, light/dark theming, Dual-View transition choreography, and page layouts across both **The Explorer** (`Operate` surface) and **The Atlas Factbooks** (`Read` surface).
 2. **Technical Architecture & Implementation Plan (`/plan`)**: Define the application framework, pre-harmonized data ingestion pipeline (CDC PLACES + US Census 50-state/DC FIPS spine), dual geometry pipeline (`TopoJSON` for Albers + `PMTiles` for the contextual basemap + static SVG locators), and routing/build strategy for the ~3,195 Atlas Factbook pages.
+
+---
+
+## 11. Direction Update (2026-12-07)
+
+This brief is kept as written. Four things have changed since.
+
+1. **A third way in.** Beside the Explorer (measure first) and the Atlas (place first), a question box, Ask, answers from the product's data and CDC's methodology documents. An MCP server offers the same lookups to AI assistants. This adds a fourth audience to Section 3: people working through an assistant, who need the figures to arrive with their caveats.
+2. **Derived features.** Similar counties, honest comparisons between places, and a described map view turned into an Explorer address. Each is labeled `Computed by EpidemiAtlas`, is computed ahead of time where possible, and ships with a public measurement of how well it works. Predictions, causal explanations, a single health score and filled-in missing values stay out.
+3. **The Explorer stays in V1.0.** It is not built yet. Its place in the build order is set when its plan is written.
+4. **Name and address.** The name EpidemiAtlas was reviewed and kept. The site is published at `https://epidemiatlas.org`.
+
+Sections 7 and 10 predate this. Section 7 still describes the map and export work only, and both tracks in Section 10 are complete for the pipeline, the Hub and the Atlas.

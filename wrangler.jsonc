@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "epidemiatlas",
+  "compatibility_date": "2026-12-01",
+  // Every citation names this host, so it is the only address the site is served at.
+  "routes": [{ "pattern": "epidemiatlas.org", "custom_domain": true }],
+  "workers_dev": false,
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "observability": { "enabled": true, "traces": { "enabled": true } }
+}

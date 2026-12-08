@@ -1,0 +1,81 @@
+---
+// Wraps a slotted <table> (one header row): a filter box on the first cell's text, a row count, and sortable <th data-sort="text|num"> columns.
+interface Props {
+  label: string;
+}
+
+const { label } = Astro.props;
+---
+
+<ea-table>
+  <p class="filter">
+    <input type="search" aria-label={`Filter ${label}`} placeholder={`Filter ${label}`} autocomplete="off" />
+    <span role="status" aria-label="Table results"></span>
+  </p>
+  <slot />
+</ea-table>
+
+<style>
+  .filter { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); margin: 0 0 var(--space-3); max-width: none; }
+  input {
+    font: inherit;
+    font-size: 16px;
+    color: var(--text-primary);
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: 0;
+    padding: 4px 8px;
+    width: min(18rem, 100%);
+  }
+  input::placeholder { color: var(--text-muted); }
+  [role='status'] { font-size: 15px; color: var(--text-muted); }
+</style>
+
+<script>
+  class EaTable extends HTMLElement {
+    connectedCallback() {
+      const table = this.querySelector('table')!;
+      const body = table.tBodies[0];
+      const rows = [...body.rows];
+      const input = this.querySelector('input')!;
+      const status = this.querySelector('[role="status"]')!;
+      const show = () => {
+        const q = input.value.trim().toLowerCase();
+        let n = 0;
+        for (const r of rows) {
+          const hit = r.cells[0].textContent!.toLowerCase().includes(q);
+          r.hidden = !hit;
+          if (hit) n++;
+        }
+        status.textContent = `Showing ${n} of ${rows.length}`;
+      };
+      input.addEventListener('input', show);
+      show();
+
+      const ths = [...table.querySelectorAll<HTMLTableCellElement>('th[data-sort]')];
+      for (const th of ths) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.append(...th.childNodes);
+        th.append(btn);
+        btn.addEventListener('click', () => {
+          const asc = th.getAttribute('aria-sort') !== 'ascending';
+          for (const o of ths) o.removeAttribute('aria-sort');
+          th.setAttribute('aria-sort', asc ? 'ascending' : 'descending');
+          const col = th.cellIndex; // shortcut: assumes a single header row; add column mapping if a table gets spanner heads
+          const num = th.dataset.sort === 'num';
+          const key = (r: HTMLTableRowElement) => r.cells[col].dataset.v ?? '';
+          rows.sort((a, b) => {
+            const x = key(a), y = key(b);
+            if (x === '' || y === '') return (x === '') === (y === '') ? 0 : x === '' ? 1 : -1; // empty last either way
+            const d = num ? Number(x) - Number(y) : x.localeCompare(y);
+            return asc ? d : -d;
+          });
+          body.append(...rows);
+        });
+      }
+    }
+  }
+
+  customElements.define('ea-table', EaTable);
+</script>

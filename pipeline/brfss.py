@@ -5,7 +5,7 @@ from pathlib import Path
 import polars as pl
 
 from pipeline.config import Config
-from pipeline.errors import DataIntegrityError
+from pipeline.errors import ConfigError, DataIntegrityError
 from pipeline.model import OBS_COLUMNS
 from pipeline.places import OBS_SCHEMA, check_range, parse_number, parse_year, read_string_table
 
@@ -94,6 +94,19 @@ def load_brfss(
         "cr": _parse(Path(raw_dir) / brfss["crude"]["filename"], measure_by_question, abbreviations),
     }
     fallback = int(brfss["max_fallback_years"])
+    # A year outside brfss.years is never downloaded, so the look-back would stop short without saying so.
+    needed = {
+        year
+        for m in cfg.measures
+        if m.brfss is not None
+        for year in range(headline_year[m.id] - fallback, headline_year[m.id] + 1)
+    }
+    absent = sorted(needed - {int(year) for year in brfss["years"]})
+    if absent:
+        raise ConfigError(
+            f"brfss.years in sources.yaml lacks {', '.join(map(str, absent))}: with max_fallback_years "
+            f"{fallback}, a state figure may come from those survey years, so they must be downloaded"
+        )
     _check_headline_coverage(cfg, by_mode, abbreviations, headline_year)
 
     rows = []

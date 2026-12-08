@@ -1,0 +1,237 @@
+---
+// Site-wide search dialog. Markup, styles and script live here; matching is in src/lib/search.ts.
+---
+
+<dialog id="omnibox" aria-label="Search places and indicators">
+  <div class="ob-bar">
+    <input
+      id="omnibox-input"
+      type="text"
+      role="combobox"
+      aria-label="Search places and indicators"
+      aria-autocomplete="list"
+      aria-controls="omnibox-list"
+      aria-expanded="false"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      placeholder="Fairfax, VA · 51059 · BMI"
+    />
+    <button type="button" id="omnibox-close">Close</button>
+  </div>
+  <div id="omnibox-list" role="listbox" aria-label="Results" hidden>
+    <div role="group" aria-labelledby="omnibox-places-label" hidden>
+      <p id="omnibox-places-label" class="ob-group">Places</p>
+    </div>
+    <div role="group" aria-labelledby="omnibox-measures-label" hidden>
+      <p id="omnibox-measures-label" class="ob-group">Indicators</p>
+    </div>
+  </div>
+  <p id="omnibox-error" role="alert" hidden>Search is unavailable right now. <a href="/atlas">Browse the Atlas</a></p>
+  <p id="omnibox-status" role="status" aria-label="Search results"></p>
+</dialog>
+
+<style is:global>
+  #omnibox {
+    width: min(640px, calc(100vw - 2 * var(--gutter)));
+    max-height: calc(100dvh - 2 * var(--space-5));
+    margin: var(--space-5) auto auto;
+    padding: 0;
+    border: 1px solid var(--text-primary);
+    border-radius: 0;
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+  }
+  #omnibox[open] { display: flex; flex-direction: column; }
+  #omnibox::backdrop {
+    background: color-mix(in srgb, var(--text-primary) 55%, transparent); /* without light-dark() */
+    background: light-dark(
+      color-mix(in srgb, var(--text-primary) 55%, transparent),
+      color-mix(in srgb, var(--bg-canvas) 75%, transparent)
+    );
+  }
+  .ob-bar { display: flex; align-items: baseline; gap: var(--space-3); padding: var(--space-3); border-bottom: 4px double var(--accent-primary); }
+  #omnibox-input {
+    flex: 1;
+    min-width: 0;
+    font: 400 20px var(--font-sans);
+    color: var(--text-primary);
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--border-subtle);
+    border-radius: 0;
+    padding: var(--space-1) 0;
+  }
+  #omnibox-input::placeholder { color: var(--text-muted); font-style: italic; opacity: 1; }
+  #omnibox-input:focus-visible { outline-offset: 4px; }
+  #omnibox-close {
+    font: 400 15px var(--font-sans);
+    color: var(--accent-primary);
+    background: none;
+    border: 1px solid var(--accent-primary);
+    border-radius: 0;
+    padding: 4px 10px;
+    cursor: pointer;
+  }
+  #omnibox-close:hover { background: var(--accent-primary); color: var(--bg-canvas); }
+  #omnibox-list { overflow-y: auto; padding: 0 var(--space-3); }
+  .ob-group {
+    margin-top: var(--space-3);
+    padding-bottom: var(--space-1);
+    border-bottom: 1px solid var(--text-primary);
+    font-style: italic;
+    color: var(--text-muted);
+  }
+  #omnibox [role='option'] {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: var(--space-3);
+    padding: var(--row-pad) var(--space-2);
+    border-left: 3px solid transparent;
+    border-bottom: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+    text-decoration: none;
+  }
+  #omnibox [role='option'][aria-selected='true'] {
+    background: var(--bg-surface);
+    border-left-color: var(--accent-primary);
+    font-weight: 700;
+  }
+  #omnibox [role='option'] small { font-size: 15px; font-weight: 400; color: var(--text-muted); }
+  #omnibox-error { padding: var(--space-3); }
+  #omnibox-status { padding: var(--space-2) var(--space-3); font-size: 15px; font-style: italic; color: var(--text-muted); }
+  #omnibox-status:empty { display: none; }
+</style>
+
+<script>
+  import { buildSearcher } from '../../lib/search';
+
+  type Searcher = ReturnType<typeof buildSearcher>;
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const dialog = $<HTMLDialogElement>('omnibox');
+  const input = $<HTMLInputElement>('omnibox-input');
+  const list = $('omnibox-list');
+  const error = $('omnibox-error');
+  const status = $('omnibox-status');
+  const [placesGroup, measuresGroup] = Array.from(list.querySelectorAll<HTMLElement>('[role=group]'));
+
+  let ready: Promise<Searcher> | null = null;
+  let opener: Element | null = null;
+  let active = -1;
+  let seq = 0;
+  let resolved = false;
+  let pendingEnter = false;
+
+  const options = () => Array.from(list.querySelectorAll<HTMLAnchorElement>('[role=option]'));
+
+  function setActive(i: number) {
+    const opts = options();
+    active = i;
+    opts.forEach((o, j) => o.setAttribute('aria-selected', String(j === i)));
+    if (opts[i]) {
+      input.setAttribute('aria-activedescendant', opts[i].id);
+      opts[i].scrollIntoView({ block: 'nearest' });
+    } else input.removeAttribute('aria-activedescendant');
+  }
+
+  function fill(group: HTMLElement, items: { label: string; sub?: string; href: string }[], idBase: string) {
+    group.querySelectorAll('[role=option]').forEach((n) => n.remove());
+    group.hidden = !items.length;
+    items.forEach((it, i) => {
+      const a = document.createElement('a');
+      a.setAttribute('role', 'option');
+      a.id = `${idBase}-${i}`;
+      a.href = it.href;
+      a.setAttribute('aria-selected', 'false');
+      a.append(it.label);
+      if (it.sub) {
+        const s = document.createElement('small');
+        s.textContent = it.sub;
+        a.append(s);
+      }
+      group.append(a);
+    });
+  }
+
+  async function run() {
+    const mine = ++seq;
+    const q = input.value;
+    if (!q.trim()) pendingEnter = false;
+    if (!resolved && q.trim()) status.textContent = 'Loading search…';
+    let search: Searcher;
+    try {
+      search = await load();
+    } catch {
+      pendingEnter = false;
+      if (mine === seq) status.textContent = '';
+      return;
+    }
+    if (mine !== seq) return;
+    const r = search(q);
+    fill(placesGroup, r.places.map((p) => ({ label: p.label, sub: p.sublabel, href: p.href })), 'ob-place');
+    fill(measuresGroup, r.measures, 'ob-measure');
+    const n = r.places.length + r.measures.length;
+    list.hidden = !n;
+    input.setAttribute('aria-expanded', String(!!n));
+    setActive(-1);
+    const p = r.places.length, m = r.measures.length;
+    if (pendingEnter) {
+      pendingEnter = false;
+      const first = options()[0];
+      if (first) location.assign(first.href);
+    }
+    status.textContent = q.trim() ? `${p} ${p === 1 ? 'place' : 'places'}, ${m} ${m === 1 ? 'indicator' : 'indicators'}` : '';
+  }
+
+  // Fetched once, on first open; a failed fetch is retried on the next open.
+  function load(): Promise<Searcher> {
+    ready ??= fetch('/data/search-index.json', { signal: AbortSignal.timeout(10000) })
+      .then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      })
+      .then((ix) => ((resolved = true), buildSearcher(ix)))
+      .catch((e) => {
+        ready = null;
+        error.hidden = false;
+        throw e;
+      });
+    return ready;
+  }
+
+  function open() {
+    if (dialog.open) return;
+    opener = document.activeElement;
+    error.hidden = true;
+    dialog.showModal();
+    input.select();
+    load().then(run, () => {});
+  }
+
+  document.querySelectorAll('#omnibox-open,[data-omnibox-open]').forEach((el) => el.addEventListener('click', open));
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      dialog.open ? dialog.close() : open();
+    }
+  });
+  $('omnibox-close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+  dialog.addEventListener('close', () => {
+    pendingEnter = false;
+    (opener as HTMLElement | null)?.focus?.();
+  });
+  input.addEventListener('input', run);
+  input.addEventListener('keydown', (e) => {
+    const n = options().length;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (n) setActive(e.key === 'ArrowDown' ? (active + 1) % n : active <= 0 ? n - 1 : active - 1);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (n) location.assign(options()[Math.max(active, 0)].href);
+      else if (input.value.trim() && !resolved) pendingEnter = true;
+    }
+  });
+</script>

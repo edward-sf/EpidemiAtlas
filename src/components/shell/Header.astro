@@ -1,0 +1,15 @@
+---
+const path = Astro.url.pathname;
+const sections = [
+  { href: '/explore', label: 'Data Explorer', active: path === '/explore' },
+  { href: '/atlas', label: 'Jurisdiction Atlas', active: path === '/atlas' || path.startsWith('/atlas/') },
+];
+---
+
+<header class="run">
+  <a class="brand" href="/">EpidemiAtlas</a>
+  <nav aria-label="Sections">
+    {sections.map((s) => <a href={s.href} aria-current={s.active ? 'page' : undefined}>{s.label}</a>)}
+  </nav>
+  <button type="button" id="omnibox-open">Search places and indicators</button>
+</header>
