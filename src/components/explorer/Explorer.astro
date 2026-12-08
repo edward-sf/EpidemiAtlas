@@ -1,6 +1,7 @@
 ---
 // The Data Explorer. The address is the only state: every control change builds a new address,
 // the address is canonicalized, and the page redraws from it. Design: docs/specs/2026-12-07-data-explorer-design.md.
+import { missingDataFill, missingHatch } from '../../lib/color-scales';
 import { loadCatalog, loadStates } from '../../lib/data';
 import { defaultMetric } from '../../lib/explore/url';
 import { NCHS_NAMES } from '../../lib/format';
@@ -78,7 +79,26 @@ const presets = [
     <p class="status" role="status"></p>
 
     <div class="grid">
-      <figure class="map"></figure>
+      <figure class="map" style={`--miss:${missingDataFill};--hatch:${missingHatch}`}>
+        <svg role="img" aria-label="Map">
+          <defs>
+            <!-- No estimate: the same 8px hatch over grey as the Hub's map. The script keeps the tile 8px under any zoom. -->
+            <pattern id="ea-hatch" width="8" height="8" patternUnits="userSpaceOnUse">
+              <rect width="8" height="8" fill={missingDataFill} />
+              <path d="M0 8L8 0M-2 2L2-2M6 10L10 6" stroke={missingHatch} stroke-width="1" />
+            </pattern>
+          </defs>
+          <g class="counties"></g>
+          <g class="states"></g>
+          <path class="borders"></path>
+          <path class="halo"></path>
+          <path class="sel"></path>
+        </svg>
+        <p class="readout" aria-hidden="true"></p>
+        <ul class="key"></ul>
+        <p class="key-src"></p>
+        <figcaption></figcaption>
+      </figure>
       <div class="side">
         <section class="panel" aria-label="Selected place"></section>
         <div class="tbl">
@@ -150,6 +170,30 @@ const presets = [
     ea-explorer .grid { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-4); }
   }
 
+  ea-explorer .map { border-top: 1px solid var(--border-subtle); padding-top: var(--space-3); }
+  ea-explorer .map svg { display: block; width: 100%; aspect-ratio: 1015 / 593; }
+  /* Strokes keep their width when a state is framed. A place is clickable across its whole shape, filled or not. */
+  ea-explorer .map path { vector-effect: non-scaling-stroke; }
+  /* A place takes its fill from its fill attribute, which any fill declared here would override. */
+  ea-explorer .map path[data-fips] { stroke: var(--bg-canvas); stroke-width: 0.5px; pointer-events: all; cursor: pointer; }
+  ea-explorer .map :is(.borders, .halo, .sel) { fill: none; pointer-events: none; }
+  ea-explorer .map path[data-fill='out'] { stroke: var(--border-subtle); }
+  ea-explorer .map .borders { stroke: var(--text-primary); stroke-width: 1px; }
+  ea-explorer .map .halo { stroke: var(--bg-canvas); stroke-width: 5px; stroke-linejoin: round; }
+  ea-explorer .map .sel { stroke: var(--accent-primary); stroke-width: 2.5px; stroke-linejoin: round; }
+  ea-explorer .readout { font-size: 15px; min-height: 1lh; margin-top: var(--space-2); max-width: none; }
+  ea-explorer .key { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 2px var(--space-3); font-size: 15px; margin-top: var(--space-1); }
+  ea-explorer .key li { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  ea-explorer .sw { flex: none; width: 14px; height: 14px; outline: 1px solid color-mix(in srgb, var(--border-subtle) 60%, transparent); outline-offset: -1px; }
+  ea-explorer .sw.none { background: repeating-linear-gradient(135deg, var(--hatch) 0 1px, var(--miss) 1px 5.66px); }
+  ea-explorer .sw.out { outline-color: var(--border-subtle); }
+  ea-explorer .key-src { font-size: 15px; color: var(--text-muted); max-width: none; }
+  ea-explorer figcaption { font-size: 14px; font-style: italic; margin-top: 6px; }
+  @media (min-width: 861px) {
+    /* The map stays in view beside a long table, and scrolls on its own in a short window. */
+    ea-explorer .map { position: sticky; top: var(--space-3); max-height: calc(100vh - 2 * var(--space-3)); overflow-y: auto; }
+  }
+
   ea-explorer .tbl { margin-bottom: 0; }
   ea-explorer .tbl .txt { text-align: left; }
   /* The class name may take two lines, so the place name keeps its width in a narrow column. */
@@ -177,15 +221,30 @@ const presets = [
 </style>
 
 <script>
-  import { tableRows, tableTitle, pageTitle, statusLine, type Sort, type TableRow } from '../../lib/explore/text';
+  import { feature, mesh } from 'topojson-client';
+  import type { GeometryCollection, Topology } from 'topojson-specification';
+  import type { MultiPolygon, Polygon, Position } from 'geojson';
+  import { rampFor } from '../../lib/color-scales';
+  import { caption, legend, mapLabel, pageTitle, readout, statusLine, tableRows, tableTitle, type Sort, type TableRow } from '../../lib/explore/text';
   import { exploreHref, parseExplore, urlContext, type ExploreState, type Range, type UrlContext } from '../../lib/explore/url';
-  import { places, type ExploreData, type Place } from '../../lib/explore/view';
+  import { mapView, places, type ExploreData, type Place } from '../../lib/explore/view';
   import { int, ordinal } from '../../lib/format';
   import { ESTIMATE_LABEL, NO_ESTIMATE } from '../../lib/indicators';
   import type { Catalog, JurisdictionsFile, Measure, MetricFile } from '../../lib/types';
 
+  type Topo = Topology<{ counties: GeometryCollection; states: GeometryCollection; state_borders: GeometryCollection }>;
+  const SVG = 'http://www.w3.org/2000/svg';
+  /** Margin around a framed state, as a share of its width and height. */
+  const FRAME = 0.08;
+
+  // Coordinates are already projected (Albers USA frame). One decimal is about the file's own resolution.
+  const ring = (points: Position[]) => `M${points.map(([x, y]) => `${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`).join('L')}`;
+  const shape = (g: Polygon | MultiPolygon) =>
+    (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).flat().map((r) => `${ring(r)}Z`).join('');
+
   /** Table rows drawn before "Show all". Keeps a change of measure inside the speed budget. */
   const PAGE = 50;
+  const SLACK = 10;
   const BAD_RANGE = 'From must be lower than To, and both between 0 and 100.';
   const TABLE_NO = 'Table 1. ';
 
@@ -237,6 +296,11 @@ const presets = [
     #all = false;
     #tableKey = '';
     #marked = false;
+    #byFips = new Map<string, Place>();
+    /** Each place's path on the map. */
+    #paths = new Map<string, SVGPathElement>();
+    #whole = '';
+    #data?: ExploreData;
 
     #one<T extends Element = HTMLElement>(selector: string) { return this.querySelector<T>(selector)!; }
     #all$<T extends Element = HTMLElement>(selector: string) { return [...this.querySelectorAll<T>(selector)]; }
@@ -249,9 +313,10 @@ const presets = [
     async #boot() {
       this.dataset.state = 'loading';
       try {
-        const [catalog, jurisdictions] = await Promise.all([
+        const [catalog, jurisdictions, topo] = await Promise.all([
           getJson<Catalog>('/data/catalog.json'),
           getJson<JurisdictionsFile>('/data/geo/jurisdictions.json'),
+          getJson<Topo>('/data/geo/us-albers.topo.json'),
         ]);
         const build = document.body.dataset.buildId;
         if (catalog.build_id !== build || jurisdictions.build_id !== build || jurisdictions.jurisdiction_count !== jurisdictions.rows.length) {
@@ -259,6 +324,8 @@ const presets = [
         }
         this.#measures = new Map(catalog.measures.map((m) => [m.id, m]));
         this.#places = places(jurisdictions);
+        this.#byFips = new Map(this.#places.map((p) => [p.fips, p]));
+        this.#buildMap(topo);
         this.#ctx = urlContext(catalog.measures, jurisdictions);
       } catch (e) {
         this.#refuse(e);
@@ -327,16 +394,109 @@ const presets = [
     }
 
     #clear() {
+      this.#data = undefined;
       this.#tableKey = '';
       this.#one('tbody').replaceChildren();
       this.#one('.all').hidden = true;
       this.#one('.status').textContent = '';
+      // No old colour may sit under a new caption.
+      for (const path of this.#paths.values()) this.#paint(path, 'out', '');
+      for (const selector of ['.readout', '.key', '.key-src', 'figcaption']) this.#one(selector).replaceChildren();
+    }
+
+    /** One path per county and per state, once. A draw only changes fills. */
+    #buildMap(topo: Topo) {
+      const { counties, states, state_borders } = topo.objects;
+      if (counties.geometries.length + states.geometries.length !== this.#places.length) throw new Error('map: data from another build');
+      const svg = this.#one<SVGSVGElement>('.map svg');
+      const [x0, y0, x1, y1] = topo.bbox as number[];
+      this.#whole = `${x0} ${y0} ${x1 - x0} ${y1 - y0}`;
+      svg.style.aspectRatio = `${x1 - x0} / ${y1 - y0}`;
+      svg.setAttribute('viewBox', this.#whole);
+      for (const [name, object] of [['counties', counties], ['states', states]] as const) {
+        const group = document.createDocumentFragment();
+        for (const f of feature(topo, object).features) {
+          const path = document.createElementNS(SVG, 'path');
+          path.setAttribute('d', shape(f.geometry as Polygon | MultiPolygon));
+          path.dataset.fips = String(f.id);
+          path.dataset.fill = 'out';
+          this.#paths.set(String(f.id), path);
+          group.append(path);
+        }
+        this.#one(`.map .${name}`).replaceChildren(group);
+      }
+      this.#one('.map .borders').setAttribute('d', mesh(topo, state_borders).coordinates.map(ring).join(''));
+      new ResizeObserver(() => this.#scaleHatch()).observe(svg);
+    }
+
+    #paint(path: SVGPathElement, fill: string, color: string) {
+      if (path.dataset.fill === fill && path.getAttribute('fill') === color) return;
+      path.dataset.fill = fill;
+      if (color) path.setAttribute('fill', color);
+      else path.removeAttribute('fill');
+    }
+
+    /** The hatch tile stays 8 CSS pixels however far a state is zoomed. */
+    #scaleHatch() {
+      const svg = this.#one<SVGSVGElement>('.map svg');
+      const [, , w, h] = (svg.getAttribute('viewBox') ?? '').split(' ').map(Number);
+      if (!svg.clientWidth || !svg.clientHeight || !w || !h) return;
+      const unitsPerPixel = Math.max(w / svg.clientWidth, h / svg.clientHeight);
+      this.#one('#ea-hatch').setAttribute('patternTransform', `scale(${unitsPerPixel})`);
+    }
+
+    #map(state: ExploreState, data: ExploreData) {
+      const svg = this.#one<SVGSVGElement>('.map svg');
+      const view = mapView(state, data);
+      const ramp = rampFor(data.measure.polarity);
+      for (const [fips, fill] of view.fills) {
+        const path = this.#paths.get(fips);
+        if (path) this.#paint(path, String(fill), fill === 'out' ? 'none' : fill === 'none' ? 'url(#ea-hatch)' : ramp[fill]);
+      }
+      this.#one('.map .counties').toggleAttribute('hidden', state.level !== 'county');
+      this.#one('.map .states').toggleAttribute('hidden', state.level !== 'state');
+
+      const scope = state.state ? this.#places.find((p) => p.level === 'state' && p.stateAbbr === state.state) : undefined;
+      const [x, y, w, h] = scope?.albers ?? [0, 0, 0, 0];
+      const box = scope ? `${x - FRAME * w} ${y - FRAME * h} ${(1 + 2 * FRAME) * w} ${(1 + 2 * FRAME) * h}` : this.#whole;
+      if (svg.getAttribute('viewBox') !== box) {
+        svg.setAttribute('viewBox', box);
+        this.#scaleHatch();
+      }
+      svg.setAttribute('aria-label', mapLabel(state, data));
+
+      const d = (state.fips && this.#paths.get(state.fips)?.getAttribute('d')) || '';
+      for (const selector of ['.map .halo', '.map .sel']) {
+        if (d) this.#one(selector).setAttribute('d', d);
+        else this.#one(selector).removeAttribute('d');
+      }
+
+      const key = legend(state, data, view);
+      const item = (swatch: HTMLElement, text: string, num = false) => {
+        const li = el('li');
+        li.append(swatch, el('span', num ? 'num' : undefined, text));
+        return li;
+      };
+      const classes = (key?.classes ?? []).map((c) => {
+        const swatch = el('span', 'sw');
+        swatch.style.background = c.color;
+        return item(swatch, c.range, true);
+      });
+      this.#one('.key').replaceChildren(
+        ...classes,
+        item(el('span', 'sw none'), NO_ESTIMATE),
+        ...(key?.showOut ? [item(el('span', 'sw out'), 'Not in this view')] : []),
+      );
+      this.#one('.key-src').textContent = key?.source ?? '';
+      this.#one('.map figcaption').textContent = caption(state, data);
     }
 
     #render(state: ExploreState, file: MetricFile) {
       const data: ExploreData = { measure: this.#measures.get(state.metric)!, places: this.#places, metric: file };
       document.title = pageTitle(state, data);
+      this.#data = data;
       this.#one('.status').textContent = statusLine(state, data);
+      this.#map(state, data);
       this.#table(state, data);
       this.dataset.state = 'drawn';
       if (!this.#marked) {
@@ -352,7 +512,8 @@ const presets = [
         this.#tableKey = key;
         const county = state.level === 'county';
         const rows = tableRows(state, data, this.#sort);
-        const shown = this.#all ? rows : rows.slice(0, PAGE);
+        // A list only a little over the page (the 51 states) is shown whole: a button for one more row helps nobody.
+        const shown = this.#all || rows.length <= PAGE + SLACK ? rows : rows.slice(0, PAGE);
         const year = data.metric.data_year;
         this.#one('.cap-name').textContent = tableTitle(state, data).slice(TABLE_NO.length);
         this.#one('.headnote').textContent =
@@ -462,12 +623,19 @@ const presets = [
         this.#all = true;
         this.#redrawTable(s, PAGE);
       });
-      this.#one('tbody').addEventListener('click', (e) => {
-        const name = (e.target as Element).closest<HTMLButtonElement>('button[data-fips]');
-        if (!name || !this.#state) return;
-        // Pressing the selected place again clears the selection.
-        this.#go({ ...this.#state, fips: name.dataset.fips === this.#state.fips ? null : name.dataset.fips! });
+      // A place is chosen the same way from the table and from the map. Choosing the selected place again clears it.
+      const pick = (e: Event) => {
+        const fips = (e.target as Element).closest<HTMLElement | SVGElement>('[data-fips]')?.dataset.fips;
+        if (fips && this.#ctx && this.#state) this.#go({ ...this.#state, fips: fips === this.#state.fips ? null : fips });
+      };
+      this.#one('tbody').addEventListener('click', pick);
+      const svg = this.#one<SVGSVGElement>('.map svg');
+      svg.addEventListener('click', pick);
+      svg.addEventListener('pointermove', (e) => {
+        const place = this.#byFips.get((e.target as Element).closest<SVGElement>('[data-fips]')?.dataset.fips ?? '');
+        this.#one('.readout').textContent = place && this.#data && this.#state ? readout(this.#data, place, this.#state.adj) : '';
       });
+      svg.addEventListener('pointerleave', () => { this.#one('.readout').textContent = ''; });
     }
 
     #redrawTable(s: ExploreState, focusRow?: number) {

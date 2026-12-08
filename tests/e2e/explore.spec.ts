@@ -20,7 +20,7 @@ test('bare address is rewritten and the default view shows', async ({ page }) =>
   await expect(ex.locator('tbody tr').last()).toContainText('Earlier survey year (2022)');
   await expect(ex.getByRole('columnheader', { name: 'Diabetes' })).toHaveAttribute('aria-sort', 'descending');
   await expect(page.getByLabel('Measure')).toHaveValue('diabetes');
-  await expect(page.getByLabel('Age-adjusted')).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Age-adjusted' })).toBeChecked();
   await expect(page.getByLabel('Counties', { exact: true })).toBeChecked();
 });
 
@@ -285,4 +285,169 @@ test('the controls cannot be used until the page can act on them', async ({ page
   await expect(page.getByLabel('Measure')).toBeEnabled();
   await page.getByLabel('Measure').selectOption('obesity');
   await expect(page).toHaveURL('/explore?metric=obesity');
+});
+
+// The map
+
+const county = (page: Page, fips: string) => page.locator(`ea-explorer .counties path[data-fips="${fips}"]`);
+const viewBox = async (page: Page) => (await page.locator('ea-explorer figure.map svg').getAttribute('viewBox'))!.split(' ').map(Number);
+
+test('the map colours each county by its class', async ({ page }) => {
+  await page.goto('/explore?metric=diabetes');
+  const map = page.locator('ea-explorer figure.map');
+  await expect(page.locator('ea-explorer')).toHaveAttribute('data-state', 'drawn');
+  await expect(map.getByRole('img')).toHaveAccessibleName('County map of Diagnosed Diabetes, age-adjusted');
+  for (const [fips, fill] of Object.entries({ '51600': '4', '51013': '3', '09170': '2', '11001': '1', '21067': '0' }))
+    await expect(map.locator(`.counties path[data-fips="${fips}"]`)).toHaveAttribute('data-fill', fill);
+  await expect(county(page, '51600')).toHaveAttribute('fill', '#b30000');
+  await expect(county(page, '21067')).toHaveAttribute('fill', '#fef0d9');
+  // The colour must be what is painted, not only what the attribute says.
+  await expect(county(page, '51600')).toHaveCSS('fill', 'rgb(179, 0, 0)');
+  await expect(map.locator('.counties path')).toHaveCount(8);
+  await expect(map.locator('figcaption')).toHaveText('Figure 1. Diagnosed Diabetes by county, age-adjusted, 2023 survey; 2 counties use an earlier survey year. Modeled Estimate · CDC PLACES.');
+  await expect(map).toContainText('Classes: quintiles of US counties');
+  await expect(map).toContainText('9.8%–13.8%');
+  await expect(map.locator('.key li')).toHaveText(['9.8%–13.8%', '13.8%–14.2%', '14.2%–15.9%', '15.9%–18.9%', '18.9%–19.3%', 'No estimate published']);
+});
+
+test('a measure where higher is better uses the other ramp', async ({ page }) => {
+  await page.goto('/explore?metric=routine-checkup');
+  await drawn(page);
+  const fills = await page.locator('ea-explorer .counties path').evaluateAll((ps) => ps.map((p) => p.getAttribute('fill')));
+  expect(fills).toHaveLength(8);
+  expect(fills.every((f) => ['#f0f9e8', '#bae4bc', '#7bccc4', '#43a2ca', '#0868ac'].includes(f!))).toBe(true);
+  expect(fills).toContain('#0868ac');
+});
+
+test('a filter leaves outlines, and the legend explains them', async ({ page }) => {
+  await page.goto('/explore?metric=diabetes');
+  const map = page.locator('ea-explorer figure.map');
+  await drawn(page);
+  await expect(map.getByText('Not in this view')).toBeHidden();
+  await page.getByLabel('Large central metro').check();
+  await expect(page).toHaveURL('/explore?metric=diabetes&nchs=1');
+  await expect(county(page, '51600')).toHaveAttribute('data-fill', 'out');
+  await expect(county(page, '51600')).toHaveAttribute('fill', 'none');
+  await expect(county(page, '51600')).toHaveCSS('fill', 'none');
+  await expect(county(page, '51013')).toHaveAttribute('data-fill', '3'); // a filter never changes a class
+  await expect(map.getByText('Not in this view')).toBeVisible();
+});
+
+test('no estimate is hatched, never a ramp colour', async ({ page }) => {
+  await page.goto('/explore?metric=stroke');
+  await drawn(page);
+  await expect(county(page, '09170')).toHaveAttribute('data-fill', 'none');
+  await expect(county(page, '09170')).toHaveAttribute('fill', 'url(#ea-hatch)');
+  await expect(county(page, '09170')).toHaveCSS('fill', /ea-hatch/);
+  await expect(page.locator('ea-explorer #ea-hatch')).toHaveCount(1);
+  // With a range, a place with no value is outside it: an outline, not a hatch.
+  await page.goto('/explore?metric=stroke&range=v0_100');
+  await drawn(page);
+  await expect(county(page, '09170')).toHaveAttribute('data-fill', 'out');
+});
+
+test('a state scope frames the state', async ({ page }) => {
+  await page.goto('/explore?metric=diabetes');
+  await drawn(page);
+  const whole = await viewBox(page);
+  await stateSelect(page).selectOption('KY');
+  await expect(page).toHaveURL('/explore?metric=diabetes&state=KY');
+  await expect(county(page, '51600')).toHaveAttribute('data-fill', 'out');
+  const ky = await viewBox(page);
+  expect(ky).not.toEqual(whole);
+  // The frame is far smaller than the whole map and holds Kentucky's own box, [675.5, 301.5, 29.4, 10.1], with a margin.
+  expect(ky[2]).toBeLessThan(whole[2] / 4);
+  expect(ky[3]).toBeLessThan(whole[3] / 4);
+  expect(ky[0]).toBeLessThan(675.5);
+  expect(ky[1]).toBeLessThan(301.5);
+  expect(ky[0] + ky[2]).toBeGreaterThan(675.5 + 29.4);
+  expect(ky[1] + ky[3]).toBeGreaterThan(301.5 + 10.1);
+  await expect(county(page, '21067')).toHaveAttribute('data-fill', '0');
+  await expect(county(page, '21111')).toHaveAttribute('data-fill', '2');
+  await expect(page.locator('ea-explorer figure.map figcaption')).toContainText('by county in Kentucky');
+  await stateSelect(page).selectOption('');
+  expect(await viewBox(page)).toEqual(whole);
+});
+
+test('state level draws states, not counties', async ({ page }) => {
+  await page.goto('/explore?metric=diabetes&level=state');
+  const map = page.locator('ea-explorer figure.map');
+  await drawn(page);
+  await expect(map.locator('.states')).toBeVisible();
+  await expect(map.locator('.counties')).toBeHidden();
+  expect(await map.locator('.states path').evaluateAll((ps) => ps.map((p) => `${p.getAttribute('data-fips')}:${p.getAttribute('data-fill')}`)))
+    .toEqual(['09:1', '11:3', '21:0', '51:4']);
+  await expect(map.getByRole('img')).toHaveAccessibleName('State map of Diagnosed Diabetes, age-adjusted');
+  await expect(map.locator('figcaption')).toHaveText(/Survey Estimate · BRFSS\.$/);
+  await expect(map).toContainText('Classes: quintiles of states');
+});
+
+test('clicking a county selects it, including the two whose outlines touch themselves', async ({ page }) => {
+  await page.goto('/explore?metric=diabetes&state=VA');
+  await drawn(page);
+  await expect(page.locator('path.sel')).not.toHaveAttribute('d', /^M/);
+  await page.locator('.counties path[data-fips="51013"]').click({ force: true });
+  await expect(page).toHaveURL('/explore?metric=diabetes&state=VA&fips=51013');
+  await page.goto('/explore?metric=diabetes&state=DC');
+  await drawn(page);
+  await page.locator('.counties path[data-fips="11001"]').click({ force: true });
+  await expect(page).toHaveURL('/explore?metric=diabetes&state=DC&fips=11001');
+  await expect(page.locator('path.sel')).toHaveAttribute('d', /^M/);
+  expect(await page.locator('path.sel').getAttribute('d')).toBe(await county(page, '11001').getAttribute('d'));
+});
+
+test('a county left as an outline can still be clicked', async ({ page }) => {
+  await page.goto('/explore?metric=diabetes&nchs=3');
+  await drawn(page);
+  await expect(county(page, '51059')).toHaveAttribute('data-fill', 'out');
+  await county(page, '51059').click({ force: true });
+  await expect(page).toHaveURL('/explore?metric=diabetes&nchs=3&fips=51059');
+});
+
+test('clicking a state selects it at state level', async ({ page }) => {
+  await page.goto('/explore?metric=diabetes&level=state');
+  await drawn(page);
+  await page.locator('.states path[data-fips="51"]').click({ force: true });
+  await expect(page).toHaveURL('/explore?metric=diabetes&level=state&fips=51');
+});
+
+test('the readout names the place under the pointer', async ({ page }) => {
+  await page.goto('/explore?metric=diabetes&state=VA');
+  await drawn(page);
+  const readout = page.locator('ea-explorer .readout');
+  await expect(readout).toHaveText('');
+  await county(page, '51600').hover({ force: true });
+  await expect(readout).toHaveText('Fairfax city, VA · 19.3% · population 25,144');
+  await expect(readout).toHaveAttribute('aria-hidden', 'true');
+  await page.getByRole('heading', { level: 1 }).hover();
+  await expect(readout).toHaveText('');
+});
+
+test('the map is cleared while another measure loads', async ({ page }) => {
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  await page.route('**/data/metrics/obesity.json', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/explore?metric=diabetes');
+  const ex = page.locator('ea-explorer');
+  await drawn(page);
+  await page.getByLabel('Measure').selectOption('obesity');
+  await expect(ex).toHaveAttribute('data-state', 'loading');
+  expect(await ex.locator('.counties path').evaluateAll((ps) => ps.map((p) => p.getAttribute('data-fill')))).toEqual(Array(8).fill('out'));
+  await expect(ex.locator('figcaption')).toHaveText('');
+  await expect(ex.locator('.key li')).toHaveCount(0);
+  release();
+  await drawn(page);
+  await expect(ex.locator('figcaption')).toContainText('Adult Obesity');
+  expect(await ex.locator('.counties path[data-fill="out"]').count()).toBe(0);
+});
+
+test('refuses when the map file fails to load', async ({ page }) => {
+  await page.route('**/data/geo/us-albers.topo.json', (route) => route.fulfill({ status: 404 }));
+  await page.goto('/explore');
+  const ex = page.locator('ea-explorer');
+  await expect(ex).toHaveAttribute('data-state', 'refused');
+  await expect(ex.getByRole('status')).toHaveText('The map could not be loaded. Every figure is in the Jurisdiction Atlas.');
 });
