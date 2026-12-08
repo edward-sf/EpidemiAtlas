@@ -5,7 +5,7 @@ test('Virginia: header, scorecard, counties', async ({ page }) => {
   expect((await page.goto('/atlas/virginia'))?.status()).toBe(200);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Virginia');
   await expect(page.getByRole('img', { name: 'Location of Virginia within the United States' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Explore Virginia on Map' })).toHaveAttribute('href', '/explore?state=VA');
+  await expect(page.getByRole('link', { name: 'Explore Virginia on Map' })).toHaveAttribute('href', '/explore?metric=diabetes&state=VA');
   const row = page.getByRole('row', { name: /Diagnosed Diabetes/ });
   await expect(row).toContainText('15.1%');
   await expect(row).toContainText('95% CI 14.1–16.1');

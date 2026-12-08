@@ -7,6 +7,7 @@ import NchsBar from '../../../components/atlas/NchsBar.astro';
 import FilterTable from '../../../components/atlas/FilterTable.astro';
 import Provenance from '../../../components/atlas/Provenance.astro';
 import { loadCatalog, loadCounties, loadStates } from '../../../lib/data';
+import { defaultMetric } from '../../../lib/explore/url';
 import { area, int, NCHS_NAMES, pct, yearList } from '../../../lib/format';
 import { countyUrl, exploreUrl, stateUrl } from '../../../lib/links';
 import type { StateFile } from '../../../lib/types';
@@ -63,7 +64,7 @@ const callouts = flagships.flatMap((m) => {
         <ol>{contents.map((c) => <li><a href={c.href}>{c.text}</a></li>)}</ol>
       </nav>
       <LocatorState name={state.name} locator={state.locator} />
-      <p><a href={exploreUrl({ state: state.abbr })}>Explore {state.name} on Map<svg class="arrow" viewBox="0 0 12 10" width="12" height="10" aria-hidden="true"><path d="M1 5h9.5M6.5 1l4 4-4 4" /></svg></a></p>
+      <p><a href={exploreUrl({ metric: defaultMetric(catalog.measures), state: state.abbr })}>Explore {state.name} on Map<svg class="arrow" viewBox="0 0 12 10" width="12" height="10" aria-hidden="true"><path d="M1 5h9.5M6.5 1l4 4-4 4" /></svg></a></p>
     </aside>
 
     <div class="body">

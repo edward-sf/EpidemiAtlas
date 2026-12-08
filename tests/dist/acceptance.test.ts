@@ -2,16 +2,16 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, test } from 'vitest';
+import { exploreHref, parseExplore, urlContext } from '../../src/lib/explore/url';
+import type { Catalog, JurisdictionsFile } from '../../src/lib/types';
 
 const DIST = 'dist';
 const DATA_ROOT = process.env.DATA_ROOT ?? 'fixtures/mini';
 
 if (!existsSync(DIST)) throw new Error('dist/ not found: run a build first (npm run build:fixture, or DATA_ROOT=. npm run build).');
 
-const catalog = JSON.parse(readFileSync(join(DATA_ROOT, 'public/data/catalog.json'), 'utf8')) as {
-  synthetic: boolean;
-  counts: { states: number; counties: number };
-};
+const catalog = JSON.parse(readFileSync(join(DATA_ROOT, 'public/data/catalog.json'), 'utf8')) as Catalog;
+const jurisdictions = JSON.parse(readFileSync(join(DATA_ROOT, 'public/data/geo/jurisdictions.json'), 'utf8')) as JurisdictionsFile;
 const { states, counties } = catalog.counts;
 
 function walk(dir: string): string[] {
@@ -85,6 +85,16 @@ describe('build acceptance', () => {
     console.log(`internal links checked: ${checked}`);
     expect(checked).toBeGreaterThan(0);
     expect(broken).toEqual([]);
+  });
+
+  test('every link to the Explorer is canonical', () => {
+    const ctx = urlContext(catalog.measures, jurisdictions);
+    const hrefs = htmlFiles.flatMap((f) =>
+      [...read(f).matchAll(/\bhref=["']?(\/explore[^"'\s>]*)/g)].map((m) => m[1].replaceAll('&amp;', '&')),
+    );
+    expect(hrefs.length).toBeGreaterThan(0);
+    // The bare /explore is the running head's section link, and nothing else.
+    expect([...new Set(hrefs.filter((h) => h !== '/explore' && exploreHref(parseExplore(h, ctx)) !== h))]).toEqual([]);
   });
 
   test('every /atlas URL in the sitemap resolves', () => {
