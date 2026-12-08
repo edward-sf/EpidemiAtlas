@@ -277,7 +277,7 @@ The family is self-hosted as four variable files (roman and italic, latin and la
 - **Body:** the estimate switch, the tables (56px between them), then closing sections (peers, sources and citation) each capped at `--measure` and separated by 56px.
 - **860px and below:** one column in source order: head, rail, body, 22px apart. The locator is capped at 260px wide.
 
-**Explorer (`/explore`).** Source order, which is also the phone order: the `h1`, the controls, the status line, then a two-column grid of `minmax(0, 6fr)` and `minmax(0, 5fr)`, 56px apart, aligned at the top. The left column is the map figure; the right column is the place panel and then the table. From 861px the map figure is sticky 14px from the top, so it stays in view beside a long table, and scrolls on its own if taller than the window. At 860px and below the grid is one column, 22px apart: map, panel, table. The controls are two wrapping baseline rows (measure, estimate type, level; then state, urban–rural class, range), 32px between controls and 8px between rows, and simply wrap on a phone.
+**Explorer (`/explore`).** Source order, which is also the phone order: the `h1`, the controls, the status line, then a two-column grid of `minmax(0, 6fr)` and `minmax(0, 5fr)`, 56px apart, aligned at the top. The left column is the map figure; the right column is the place panel and then the table. In a window at least 861px wide and 520px tall the map figure is sticky 14px from the top, so it stays in view beside a long table; the map's height is capped (`100vh - 16rem`) so the legend and caption fit the window too, and nothing scrolls inside the figure. At 860px and below the grid is one column, 22px apart: map, panel, table. The controls are two wrapping baseline rows (measure, estimate type, level; then state, urban–rural class, range), 32px between controls and 8px between rows, and simply wrap on a phone.
 
 **Spacing scale.** 4, 8, 14, 22, 32, 56px (`--space-1` to `--space-6`). Row padding is 6px at read density and 3px at operate density (`data-density` on `html`; only the Explorer uses operate). Rhythm is tight inside a table and generous between tables.
 
@@ -384,13 +384,15 @@ The rail's contents list is the lighter form: no rules, 3px between items, links
 
 ### Explorer controls
 
-Native controls with a visible label to the left of each, 16px. A `select` and a number input are square, 1px hairline border, paper background, ink text, padding 3px 6px, like the filter input. Checkboxes are native, 15px, with `accent-color` petrol and the label to the right; a group of them is a `fieldset` whose legend sits on the same line. All controls are disabled until the page has its data. Under the controls a 15px grey status line states the result in words ("Showing 16 of 159 counties in Georgia.") and is a live region. A control that does not apply (urban–rural class and percentile ranges at state level) is hidden, not greyed.
+Native controls with a visible label to the left of each, 16px. A `select` and a number input are square, 1px hairline border, paper background, ink text, padding 3px 6px, like the filter input. Checkboxes are native, 15px, with `accent-color` petrol and the label to the right; a group of them is a `fieldset` whose legend sits on the same line. All controls are disabled until the page has its data. Under the controls a 15px grey status line states the result in words ("Showing 16 of 159 counties in Georgia.") and is a live region; while a file loads it reads "Loading the map and its figures.", and that sentence is in the page before any script runs. A From and To pair that is not a range is refused in one italic 15px sentence beside the fields when Enter is pressed or focus leaves the pair; focus is never pulled back. A control that does not apply (urban–rural class and percentile ranges at state level) is hidden, not greyed.
 
 ### Explorer map figure
 
-An inline SVG of real boundaries on the Albers frame, above a hairline, with one `path` per place. It is one image with a label naming the measure, estimate type and scope; its shapes are not focusable, and the table is the keyboard path to every place.
+An inline SVG of real boundaries on the Albers frame, under a hairline, with one `path` per place. It is one image with a label naming the measure, estimate type and scope; its shapes are not focusable, and the table is the keyboard path to every place.
 
 - **A place has one of three states, which must not be confused.** *Has a value and is inside the scope and filters:* a ramp fill with a 0.5px paper outline. *No estimate:* the hatch over grey. *Outside the scope or filter:* no fill, a 0.5px grey hairline outline only.
+- **Loading or refused:** every place is an outline (`fill="none"`, never a missing fill, which paints black), the legend and caption are empty, and while loading the image is marked busy. No name of the previous measure stays on the page.
+- **Pointer:** a place that can be selected shows the pointer cursor; a county outside the state in scope does not, and a click on it does nothing.
 - **State borders** are 1px ink, drawn over the places. Strokes keep their width when a state is framed, and the hatch tile stays 8px.
 - **Selected place:** its outline again, drawn last: a 2.5px petrol stroke over a 5px paper halo, no fill.
 - **A state scope** frames the map on the state's bounds with an 8% margin; other states' counties stay as outlines.
@@ -404,7 +406,7 @@ Opened by a 2px ink rule and closed by a 1px ink rule, with no box or tint. An `
 
 ### Explorer table
 
-The statistical table as a plain listing: caption "Table 1. Counties in Georgia", a bracketed headnote, sortable heads, a source line. The row header is a button that selects the place: it looks like a link, and when pressed it is bold ink with a 2px petrol underline, like the switch's checked option. The value cell carries the interval and any "Earlier survey year" line under the figure; rows are top-aligned. The urban–rural class cell may wrap to two lines. The first 50 rows are drawn, followed by a "Show all N" button; a list of 60 or fewer is shown whole. An empty result is one sentence in the notes: "No place is inside this filter."
+The statistical table as a plain listing: caption "Table 1. Counties in Georgia", a bracketed headnote, sortable heads, a source line. The row header is a button that selects the place: it looks like a link, and when pressed it is bold ink with a 2px petrol underline, like the switch's checked option. The value cell carries the interval and any "Earlier survey year" line under the figure; rows are top-aligned. The urban–rural class cell may wrap to two lines. The first 50 rows are drawn, followed by a "Show all N" button; a list of 60 or fewer is shown whole. "Show all" lasts until the list changes (another measure, estimate type, scope or filter), then the table is back to 50 rows. An empty result is one sentence in the notes: "No place is inside this filter."
 
 ### Search dialog
 

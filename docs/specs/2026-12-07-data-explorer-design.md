@@ -86,7 +86,7 @@ Applied in this order. The result of canonicalizing a canonical address is itsel
 ### 4.3 Ranges
 
 - `q<lo>_<hi>`: whole numbers, `0 <= lo < hi <= 100`. A county is inside when `lo <= percentile < hi`, using the national percentile of the active estimate type (`aa_pct` or `cr_pct`). `q90_100` is the top tenth. `q0_100` means no filter and is not written. County level only.
-- `v<lo>_<hi>`: numbers from 0 to 100 with at most one decimal place, `lo < hi`. A place is inside when `lo <= value <= hi`. Written without a trailing `.0` (`v12.5_20`). Extra decimals are rounded to one place before the other checks.
+- `v<lo>_<hi>`: numbers from 0 to 100 with at most one decimal place, `lo < hi`. A place is inside when `lo <= value <= hi`. Written without a trailing `.0` (`v12.5_20`). Extra decimals are rounded to one place before the other checks. The rounding is half up on the digits as written (`12.45` becomes `12.5`, `0.25` becomes `0.3`), not on a binary float, so every implementation rounds alike. **Author.**
 - A place with no value in the active estimate type is outside every range.
 
 The percentile is national even inside a state scope: `state=GA&range=q90_100` shows Georgia's counties that are in the top tenth of all US counties. The control's wording says so (Section 6.1).

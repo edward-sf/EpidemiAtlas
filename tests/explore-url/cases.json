@@ -42,5 +42,16 @@
   {"name": "county fips at state level", "in": "/explore?metric=diabetes&level=state&fips=51013", "out": "/explore?metric=diabetes&level=state"},
   {"name": "fips outside the scope", "in": "/explore?metric=diabetes&state=VA&fips=21067", "out": "/explore?metric=diabetes&state=VA"},
   {"name": "scope wins, then state fips fails", "in": "/explore?metric=diabetes&level=state&state=KY&fips=21", "out": "/explore?metric=diabetes&state=KY"},
-  {"name": "fips survives a filter", "in": "/explore?metric=diabetes&nchs=3&fips=51013", "out": "/explore?metric=diabetes&nchs=3&fips=51013"}
+  {"name": "fips survives a filter", "in": "/explore?metric=diabetes&nchs=3&fips=51013", "out": "/explore?metric=diabetes&nchs=3&fips=51013"},
+  {"name": "an encoded key is not a key", "in": "/explore?%6Detric=obesity", "out": "/explore?metric=diabetes"},
+  {"name": "a plus sign is not a space", "in": "/explore?metric=diabetes&nchs=+1&state=+VA", "out": "/explore?metric=diabetes"},
+  {"name": "a trailing newline is not ignored", "in": "/explore?metric=diabetes&range=q90_100%0A", "out": "/explore?metric=diabetes"},
+  {"name": "digits are ASCII only", "in": "/explore?metric=diabetes&range=q%D9%A9%D9%A0_%D9%A1%D9%A0%D9%A0&nchs=%D9%A1", "out": "/explore?metric=diabetes"},
+  {"name": "first of a repeated key, even when it is invalid", "in": "/explore?metric=nope&metric=obesity", "out": "/explore?metric=diabetes"},
+  {"name": "a semicolon does not separate", "in": "/explore?metric=obesity;adj=crude", "out": "/explore?metric=diabetes"},
+  {"name": "v with an exponent", "in": "/explore?metric=diabetes&range=v1e1_20", "out": "/explore?metric=diabetes"},
+  {"name": "v without a leading digit", "in": "/explore?metric=diabetes&range=v.5_2", "out": "/explore?metric=diabetes"},
+  {"name": "v rounds up to an empty span", "in": "/explore?metric=diabetes&range=v99.95_100", "out": "/explore?metric=diabetes"},
+  {"name": "v rounds up past 100", "in": "/explore?metric=diabetes&range=v0_100.05", "out": "/explore?metric=diabetes"},
+  {"name": "a fragment is not part of the address", "in": "/explore?metric=obesity&state=VA#main", "out": "/explore?metric=obesity&state=VA"}
 ]

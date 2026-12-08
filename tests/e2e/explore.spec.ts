@@ -155,15 +155,40 @@ test('value range', async ({ page }) => {
   await expect(ex.locator('tbody tr')).toHaveCount(4);
 });
 
-test('a value range that is not a range is refused in place, and the address stays', async ({ page }) => {
+test('a value range that is not a range is refused in words, and the address stays', async ({ page }) => {
   await page.goto('/explore?metric=diabetes&range=v14_18.8');
   await drawn(page);
   const from = page.getByLabel('From');
   await from.fill('30');
   await from.press('Enter');
   await expect(page).toHaveURL('/explore?metric=diabetes&range=v14_18.8');
-  expect(await from.evaluate((el: HTMLInputElement) => el.validationMessage)).toBe('From must be lower than To, and both between 0 and 100.');
+  await expect(page.locator('ea-explorer .range-err')).toHaveText('From must be lower than To, and both between 0 and 100.');
+  await expect(from).toHaveAttribute('aria-invalid', 'true');
   await expect(rangeSelect(page)).toHaveValue('v');
+  await from.fill('15');
+  await from.press('Enter');
+  await expect(page).toHaveURL('/explore?metric=diabetes&range=v15_18.8');
+  await expect(page.locator('ea-explorer .range-err')).toBeHidden();
+  await expect(from).not.toHaveAttribute('aria-invalid', 'true');
+});
+
+test('both ends of a value range can be changed one after the other', async ({ page }) => {
+  await page.goto('/explore?metric=diabetes&range=v9_20');
+  await drawn(page);
+  // 25 is above the old To, so the pair is not a range until To is changed as well.
+  await page.getByLabel('From').fill('25');
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('To', { exact: true })).toBeFocused();
+  await expect(page.locator('ea-explorer .range-err')).toBeHidden();
+  await expect(page).toHaveURL('/explore?metric=diabetes&range=v9_20');
+  await page.getByLabel('To', { exact: true }).fill('30');
+  await page.keyboard.press('Tab');
+  await expect(page).toHaveURL('/explore?metric=diabetes&range=v25_30');
+  // Leaving the pair while it is not a range says so.
+  await page.getByLabel('From').fill('40');
+  await rangeSelect(page).focus();
+  await expect(page.locator('ea-explorer .range-err')).toHaveText('From must be lower than To, and both between 0 and 100.');
+  await expect(page).toHaveURL('/explore?metric=diabetes&range=v25_30');
 });
 
 test('an unusual percentile range in the address shows as its own option', async ({ page }) => {
@@ -250,6 +275,8 @@ test('refuses data from another build', async ({ page }) => {
   await expect(ex.getByRole('status')).toHaveText('The map could not be loaded. Every figure is in the Jurisdiction Atlas.');
   await expect(ex.getByRole('status').getByRole('link', { name: 'Jurisdiction Atlas' })).toHaveAttribute('href', '/atlas');
   await expect(ex.locator('tbody tr')).toHaveCount(0);
+  expect(await ex.locator('.counties path').evaluateAll((ps) => ps.map((p) => getComputedStyle(p).fill))).toEqual(Array(8).fill('none'));
+  await expect(ex.locator('.map svg')).not.toHaveAttribute('aria-busy', 'true');
 });
 
 test('refuses a file with the wrong jurisdiction count, and a file that fails to load', async ({ page }) => {
@@ -267,6 +294,35 @@ test('refuses a file with the wrong jurisdiction count, and a file that fails to
   await expect(ex.getByRole('status')).toHaveText('Showing 8 counties.');
   await page.getByLabel('Measure').selectOption('obesity');
   await expect(ex).toHaveAttribute('data-state', 'refused');
+  // The page says what it could not load, and nothing still names Smoking.
+  await expect(page).toHaveTitle('Adult Obesity · Data Explorer · EpidemiAtlas');
+  await expect(ex.locator('.headnote')).toHaveText('');
+  await expect(ex.getByRole('columnheader', { name: 'Smoking' })).toHaveCount(0);
+  expect(await ex.locator('.counties path').evaluateAll((ps) => ps.map((p) => getComputedStyle(p).fill))).toEqual(Array(8).fill('none'));
+});
+
+test('the first load shows outlines and says it is loading', async ({ page }) => {
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  await page.route('**/data/metrics/diabetes.json', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/explore');
+  const ex = page.locator('ea-explorer');
+  await expect(ex.locator('.counties path')).toHaveCount(8);
+  await expect(ex).toHaveAttribute('data-state', 'loading');
+  expect(await ex.locator('.map path[data-fips]').evaluateAll((ps) => ps.map((p) => getComputedStyle(p).fill))).toEqual(Array(12).fill('none'));
+  await expect(ex.getByRole('status')).toHaveText('Loading the map and its figures.');
+  release();
+  await drawn(page);
+  await expect(ex.getByRole('status')).toHaveText('Showing 8 counties.');
+});
+
+test('before the script runs the status line already says the page is loading', async ({ page }) => {
+  await page.route('**/_astro/Explorer*.js', (route) => route.abort());
+  await page.goto('/explore');
+  await expect(page.locator('ea-explorer').getByRole('status')).toHaveText('Loading the map and its figures.');
 });
 
 test('without JavaScript the page points to the Atlas', async ({ browser }) => {
@@ -412,6 +468,18 @@ test('a county left as an outline can still be clicked', async ({ page }) => {
   await expect(page).toHaveURL('/explore?metric=diabetes&nchs=3&fips=51059');
 });
 
+test('a click on a county outside the state in scope changes nothing', async ({ page }) => {
+  await page.goto('/explore?metric=diabetes&state=VA&fips=51013');
+  await drawn(page);
+  const entries = await page.evaluate(() => history.length);
+  await county(page, '11001').click({ force: true }); // the District, an outline inside Virginia's frame
+  await expect(page).toHaveURL('/explore?metric=diabetes&state=VA&fips=51013');
+  await expect(panelOf(page).getByRole('heading')).toHaveText('Arlington County, Virginia');
+  expect(await page.evaluate(() => history.length)).toBe(entries);
+  await expect(county(page, '11001')).toHaveCSS('cursor', 'default');
+  await expect(county(page, '51059')).toHaveCSS('cursor', 'pointer');
+});
+
 test('clicking a state selects it at state level', async ({ page }) => {
   await page.goto('/explore?metric=diabetes&level=state');
   await drawn(page);
@@ -444,10 +512,21 @@ test('the map is cleared while another measure loads', async ({ page }) => {
   await page.getByLabel('Measure').selectOption('obesity');
   await expect(ex).toHaveAttribute('data-state', 'loading');
   expect(await ex.locator('.counties path').evaluateAll((ps) => ps.map((p) => p.getAttribute('data-fill')))).toEqual(Array(8).fill('out'));
+  // Cleared means outlines: a path with no fill at all paints black.
+  expect(await ex.locator('.counties path').evaluateAll((ps) => ps.map((p) => getComputedStyle(p).fill))).toEqual(Array(8).fill('none'));
+  await expect(ex.getByRole('status')).toHaveText('Loading the map and its figures.');
+  // Nothing still names the measure that was showing.
+  await expect(page).toHaveTitle('Adult Obesity · Data Explorer · EpidemiAtlas');
+  await expect(ex.getByRole('img')).toHaveAccessibleName('County map of Adult Obesity, age-adjusted');
+  await expect(ex.locator('.map svg')).toHaveAttribute('aria-busy', 'true');
+  await expect(ex.getByRole('columnheader', { name: 'Obesity' })).toBeVisible();
+  await expect(ex.locator('.headnote')).toHaveText('');
   await expect(ex.locator('figcaption')).toHaveText('');
   await expect(ex.locator('.key li')).toHaveCount(0);
   release();
   await drawn(page);
+  await expect(ex.locator('.map svg')).not.toHaveAttribute('aria-busy', 'true');
+  await expect(ex.locator('.headnote')).toContainText('Adult Obesity');
   await expect(ex.locator('figcaption')).toContainText('Adult Obesity');
   expect(await ex.locator('.counties path[data-fill="out"]').count()).toBe(0);
 });
@@ -639,6 +718,32 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`a11y ${colorScheme}: the Explorer in a short window`, async ({ browser }) => {
+    const page = await (await browser.newContext({ colorScheme, viewport: { width: 1000, height: 420 } })).newPage();
+    for (const path of ['/explore?metric=diabetes', '/explore?metric=diabetes&state=KY&fips=21111']) {
+      await page.goto(path);
+      await expect(page.locator('ea-explorer')).toHaveAttribute('data-state', 'drawn');
+      await expectNoA11yViolations(page);
+    }
+  });
+}
+
+test('the map figure never becomes a scroller of its own', async ({ page }) => {
+  for (const size of [{ width: 1000, height: 420 }, { width: 1280, height: 600 }, { width: 1600, height: 900 }]) {
+    await page.setViewportSize(size);
+    await page.goto('/explore?metric=diabetes&state=VA');
+    await drawn(page);
+    const figure = page.locator('ea-explorer figure.map');
+    expect(await figure.evaluate((f) => f.scrollHeight - f.clientHeight), JSON.stringify(size)).toBeLessThanOrEqual(0);
+    await expect(figure).toHaveCSS('overflow-y', 'visible');
+    // When it stays in view beside the table, all of it fits in the window.
+    if (await figure.evaluate((f) => getComputedStyle(f).position === 'sticky')) {
+      expect((await figure.boundingBox())!.height, JSON.stringify(size)).toBeLessThanOrEqual(size.height);
+    }
+  }
+});
+
 test('the whole flow works from the keyboard', async ({ page }) => {
   await page.goto('/explore?metric=diabetes');
   await drawn(page);
@@ -703,6 +808,9 @@ test('the whole flow works from the keyboard', async ({ page }) => {
   expect(await ring()).toBe('solid 2px');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL('/explore?metric=stroke&adj=crude&state=VA&nchs=1');
+  // The button is gone; the keyboard is on the panel's heading, and it shows.
+  await expect(panelOf(page).getByRole('heading')).toBeFocused();
+  expect(await ring()).toBe('solid 2px');
 });
 
 test('at phone width the page is one column and nothing overflows sideways except the table wrapper', async ({ page }) => {

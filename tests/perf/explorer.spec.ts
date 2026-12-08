@@ -52,6 +52,23 @@ test('the Explorer meets its speed budgets on a real build', async ({ page, requ
       for (const entry of list.getEntries()) if (entry.name === 'click') clicks.push(entry.duration);
     }).observe({ type: 'event', durationThreshold: 16 } as PerformanceObserverInit);
   });
+  // Prove the timing is observed at all before trusting a small number: a click that blocks for 60 ms must be reported as one.
+  expect(await page.evaluate(() => PerformanceObserver.supportedEntryTypes.includes('event'))).toBe(true);
+  await page.evaluate(() => {
+    const probe = document.createElement('button');
+    probe.id = 'perf-probe';
+    probe.textContent = 'probe';
+    probe.style.cssText = 'position:fixed;top:0;left:0;z-index:9';
+    probe.addEventListener('click', () => { const t = performance.now(); while (performance.now() - t < 60); });
+    document.body.append(probe);
+  });
+  await page.locator('#perf-probe').click();
+  await page.waitForTimeout(300);
+  const probe = await page.evaluate(() => (window as unknown as { clicks: number[] }).clicks);
+  expect(probe, 'a 60 ms click was observed once').toHaveLength(1);
+  expect(probe[0]).toBeGreaterThanOrEqual(56);
+  await page.evaluate(() => document.getElementById('perf-probe')!.remove());
+
   const recolour = await timeClicks(page, (i) => page.getByLabel(i % 2 === 0 ? 'Crude' : 'Age-adjusted').click());
   await expect(page).toHaveURL('/explore?metric=diabetes');
   const filter = await timeClicks(page, () => page.getByLabel('Micropolitan').click());
@@ -71,6 +88,11 @@ test('the Explorer meets its speed budgets on a real build', async ({ page, requ
   await expect(rows).toHaveCount(50);
   await page.getByRole('button', { name: `Show all ${catalog.counts.counties.toLocaleString('en-US')}` }).click();
   await expect(rows).toHaveCount(catalog.counts.counties);
+  // "Show all" is for that list only: the next change of view is back to 50 rows, so it stays inside the repaint budget.
+  await page.getByLabel('Crude').click();
+  await expect(page).toHaveURL('/explore?metric=diabetes&adj=crude');
+  await expect(rows).toHaveCount(50);
+  await expect(page.getByRole('button', { name: `Show all ${catalog.counts.counties.toLocaleString('en-US')}` })).toBeVisible();
 
   expect(median(first), lines[0]).toBeLessThan(FIRST_MAP_MS);
   expect(median(recolour), lines[1]).toBeLessThan(REPAINT_MS);

@@ -50,7 +50,10 @@ export function indicatorRow(d: ExploreData, p: Place): IndicatorRow {
   return { measure_id: d.measure.id, status, data_year: d.metric.data_year + offset, backfilled: offset !== 0, aa: mode('aa'), cr: mode('cr') };
 }
 
-const stateName = (d: ExploreData, abbr: string) => d.places.find((p) => p.level === 'state' && p.stateAbbr === abbr)?.name ?? abbr;
+/** What a title or label needs: these read no figures, so they can be written while a measure's file is still loading. */
+export type Named = Pick<ExploreData, 'measure' | 'places'>;
+
+const stateName = (d: Named, abbr: string) => d.places.find((p) => p.level === 'state' && p.stateAbbr === abbr)?.name ?? abbr;
 const placeLabel = (p: Place) => (p.level === 'county' ? `${p.namelsad}, ${p.stateAbbr}` : p.name);
 
 export interface TableRow {
@@ -94,7 +97,7 @@ export function tableRows(s: ExploreState, d: ExploreData, sort: Sort = { key: '
   });
 }
 
-export function tableTitle(s: ExploreState, d: ExploreData): string {
+export function tableTitle(s: ExploreState, d: Named): string {
   if (s.level === 'state') return 'Table 1. States';
   return s.state ? `Table 1. Counties in ${stateName(d, s.state)}` : 'Table 1. US counties';
 }
@@ -123,11 +126,11 @@ export function caption(s: ExploreState, d: ExploreData): string {
   return `Figure 1. ${d.measure.name} ${by}, ${ADJ_WORD[s.adj]}, ${d.metric.data_year} survey${earlier}. ${ESTIMATE_LABEL[s.level]}.`;
 }
 
-export function mapLabel(s: ExploreState, d: ExploreData): string {
+export function mapLabel(s: ExploreState, d: Named): string {
   return `${s.level === 'state' ? 'State' : 'County'} map of ${d.measure.name}, ${ADJ_WORD[s.adj]}${s.state ? `, ${stateName(d, s.state)}` : ''}`;
 }
 
-export function pageTitle(s: ExploreState, d: ExploreData): string {
+export function pageTitle(s: ExploreState, d: Named): string {
   return `${d.measure.name}${s.state ? ` · ${stateName(d, s.state)}` : ''} · Data Explorer · EpidemiAtlas`;
 }
 

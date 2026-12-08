@@ -70,13 +70,15 @@ const presets = [
           </select>
         </span>
         <span class="vrange" hidden>
-          <label class="field"><span>From</span><input type="number" name="lo" min="0" max="100" step="0.1" inputmode="decimal" aria-describedby="ex-unit" autocomplete="off" /></label>
-          <label class="field"><span>To</span><input type="number" name="hi" min="0" max="100" step="0.1" inputmode="decimal" aria-describedby="ex-unit" autocomplete="off" /></label>
+          <label class="field"><span>From</span><input type="number" name="lo" min="0" max="100" step="0.1" inputmode="decimal" aria-describedby="ex-unit ex-range-err" autocomplete="off" /></label>
+          <label class="field"><span>To</span><input type="number" name="hi" min="0" max="100" step="0.1" inputmode="decimal" aria-describedby="ex-unit ex-range-err" autocomplete="off" /></label>
           <span class="vh" id="ex-unit">Percent, from 0 to 100.</span>
+          <span class="range-err" id="ex-range-err" role="alert" hidden>From must be lower than To, and both between 0 and 100.</span>
         </span>
       </div>
     </fieldset>
-    <p class="status" role="status"></p>
+    <!-- Says so until the script has drawn, and stays if the script never runs. -->
+    <p class="status" role="status">Loading the map and its figures.</p>
 
     <div class="grid">
       <figure class="map" style={`--miss:${missingDataFill};--hatch:${missingHatch}`}>
@@ -163,6 +165,7 @@ const presets = [
   ea-explorer .checks label { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; cursor: pointer; }
   ea-explorer input[type='checkbox'] { accent-color: var(--accent-primary); width: 15px; height: 15px; margin: 0; translate: 0 2px; cursor: pointer; }
   ea-explorer .why { font-size: 15px; font-style: italic; color: var(--text-muted); }
+  ea-explorer .range-err { font-size: 15px; font-style: italic; }
   ea-explorer .status { font-size: 15px; color: var(--text-muted); max-width: none; min-height: 1lh; margin-bottom: var(--space-4); }
 
   ea-explorer .grid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); column-gap: var(--space-6); align-items: start; }
@@ -178,6 +181,8 @@ const presets = [
   ea-explorer .map path[data-fips] { stroke: var(--bg-canvas); stroke-width: 0.5px; pointer-events: all; cursor: pointer; }
   ea-explorer .map :is(.borders, .halo, .sel) { fill: none; pointer-events: none; }
   ea-explorer .map path[data-fill='out'] { stroke: var(--border-subtle); }
+  /* A county outside the state in scope cannot be selected, so it does not invite a click. */
+  ea-explorer .map path[data-far] { cursor: default; }
   ea-explorer .map .borders { stroke: var(--text-primary); stroke-width: 1px; }
   ea-explorer .map .halo { stroke: var(--bg-canvas); stroke-width: 5px; stroke-linejoin: round; }
   ea-explorer .map .sel { stroke: var(--accent-primary); stroke-width: 2.5px; stroke-linejoin: round; }
@@ -189,15 +194,16 @@ const presets = [
   ea-explorer .sw.out { outline-color: var(--border-subtle); }
   ea-explorer .key-src { font-size: 15px; color: var(--text-muted); max-width: none; }
   ea-explorer figcaption { font-size: 14px; font-style: italic; margin-top: 6px; }
-  @media (min-width: 861px) {
-    /* The map stays in view beside a long table, and scrolls on its own in a short window. */
-    ea-explorer .map { position: sticky; top: var(--space-3); max-height: calc(100vh - 2 * var(--space-3)); overflow-y: auto; }
+  @media (min-width: 861px) and (min-height: 520px) {
+    /* The map stays in view beside a long table. Its height is capped so the legend and caption fit the window too:
+       a figure that scrolled on its own would be a region the keyboard cannot reach. */
+    ea-explorer .map { position: sticky; top: var(--space-3); }
+    ea-explorer .map svg { max-height: calc(100vh - 16rem); }
   }
 
   /* The panel: a heading, then facts and figures as terms and sentences. Rules and type, no box. */
   ea-explorer .panel { border-top: 2px solid var(--text-primary); border-bottom: 1px solid var(--text-primary); padding: var(--space-3) 0; margin-bottom: var(--space-5); font-size: 16px; }
   ea-explorer .panel h2 { margin-bottom: var(--space-1); }
-  ea-explorer .panel h2:focus { outline: none; }
   ea-explorer .panel p { max-width: none; }
   ea-explorer .panel > * + * { margin-top: var(--space-2); }
   ea-explorer .panel .note { font-style: italic; }
@@ -242,9 +248,9 @@ const presets = [
   import type { GeometryCollection, Topology } from 'topojson-specification';
   import type { MultiPolygon, Polygon, Position } from 'geojson';
   import { rampFor } from '../../lib/color-scales';
-  import { caption, indicatorRow, legend, mapLabel, pageTitle, readout, statusLine, tableRows, tableTitle, type Sort, type TableRow } from '../../lib/explore/text';
+  import { caption, indicatorRow, legend, mapLabel, pageTitle, readout, statusLine, tableRows, tableTitle, type Named, type Sort, type TableRow } from '../../lib/explore/text';
   import { exploreHref, parseExplore, urlContext, type ExploreState, type Range, type UrlContext } from '../../lib/explore/url';
-  import { adjKey, mapView, passes, places, type ExploreData, type Place } from '../../lib/explore/view';
+  import { adjKey, inScope, mapView, passes, places, type ExploreData, type Place } from '../../lib/explore/view';
   import { int, NCHS_NAMES, ordinal, pct } from '../../lib/format';
   import { BADGE_MARK, ESTIMATE_LABEL, modeView, NO_ESTIMATE, yearTag } from '../../lib/indicators';
   import { countyUrl, stateUrl } from '../../lib/links';
@@ -264,7 +270,7 @@ const presets = [
   /** Table rows drawn before "Show all". Keeps a change of measure inside the speed budget. */
   const PAGE = 50;
   const SLACK = 10;
-  const BAD_RANGE = 'From must be lower than To, and both between 0 and 100.';
+  const LOADING = 'Loading the map and its figures.';
   const TABLE_NO = 'Table 1. ';
 
   async function getJson<T>(url: string): Promise<T> {
@@ -353,6 +359,10 @@ const presets = [
     #sort: Sort = { key: 'value', dir: 'desc' };
     #all = false;
     #tableKey = '';
+    /** What decides which rows the table holds; "Show all" lasts until this changes. */
+    #rowsKey = '';
+    /** Level and scope the map's shapes were last marked for. */
+    #scopeKey = '';
     #marked = false;
     #byFips = new Map<string, Place>();
     /** Each place's path on the map. */
@@ -415,9 +425,12 @@ const presets = [
         this.#render(state, file);
         return;
       }
-      // Never leave one measure's figures under another's title while its file loads.
+      // Never leave one measure's figures, or its name, on the page while another's file loads.
       this.dataset.state = 'loading';
       this.#clear();
+      this.#name(state);
+      this.#one('.status').textContent = LOADING;
+      this.#one('.map svg').setAttribute('aria-busy', 'true');
       this.#load(state.metric).then(
         (loaded) => { if (seq === this.#seq) this.#render(state, loaded); },
         (e) => { if (seq === this.#seq) this.#refuse(e); },
@@ -442,9 +455,20 @@ const presets = [
       return pending;
     }
 
+    /** The title, map label, table title and column head for an address. They need no figures. */
+    #name(state: ExploreState) {
+      const measure = this.#measures.get(state.metric)!;
+      const named: Named = { measure, places: this.#places };
+      document.title = pageTitle(state, named);
+      this.#one('.map svg').setAttribute('aria-label', mapLabel(state, named));
+      this.#one('.cap-name').textContent = tableTitle(state, named).slice(TABLE_NO.length);
+      this.#one('[data-sort="value"]').textContent = measure.short_name;
+    }
+
     #refuse(e: unknown) {
       console.error(e);
       this.#clear();
+      this.#one('.map svg').removeAttribute('aria-busy');
       const atlas = el('a', undefined, 'Jurisdiction Atlas');
       atlas.href = '/atlas';
       this.#one('.status').replaceChildren('The map could not be loaded. Every figure is in the ', atlas, '.');
@@ -457,9 +481,9 @@ const presets = [
       this.#one('tbody').replaceChildren();
       this.#one('.all').hidden = true;
       this.#one('.status').textContent = '';
-      // No old colour may sit under a new caption.
-      for (const path of this.#paths.values()) this.#paint(path, 'out', '');
-      for (const selector of ['.readout', '.key', '.key-src', 'figcaption', '.panel']) this.#one(selector).replaceChildren();
+      // No old colour may sit under a new caption. Cleared means outlines: a path with no fill at all paints black.
+      for (const path of this.#paths.values()) this.#paint(path, 'out', 'none');
+      for (const selector of ['.readout', '.key', '.key-src', 'figcaption', '.panel', '.headnote']) this.#one(selector).replaceChildren();
     }
 
     /** One path per county and per state, once. A draw only changes fills. */
@@ -478,6 +502,7 @@ const presets = [
           path.setAttribute('d', shape(f.geometry as Polygon | MultiPolygon));
           path.dataset.fips = String(f.id);
           path.dataset.fill = 'out';
+          path.setAttribute('fill', 'none');
           this.#paths.set(String(f.id), path);
           group.append(path);
         }
@@ -490,8 +515,7 @@ const presets = [
     #paint(path: SVGPathElement, fill: string, color: string) {
       if (path.dataset.fill === fill && path.getAttribute('fill') === color) return;
       path.dataset.fill = fill;
-      if (color) path.setAttribute('fill', color);
-      else path.removeAttribute('fill');
+      path.setAttribute('fill', color);
     }
 
     /** The hatch tile stays 8 CSS pixels however far a state is zoomed. */
@@ -511,6 +535,12 @@ const presets = [
         const path = this.#paths.get(fips);
         if (path) this.#paint(path, String(fill), fill === 'out' ? 'none' : fill === 'none' ? 'url(#ea-hatch)' : ramp[fill]);
       }
+      const scopeKey = `${state.level} ${state.state}`;
+      if (scopeKey !== this.#scopeKey) {
+        this.#scopeKey = scopeKey;
+        for (const p of this.#places) this.#paths.get(p.fips)?.toggleAttribute('data-far', !inScope(p, state));
+      }
+      svg.removeAttribute('aria-busy');
       this.#one('.map .counties').toggleAttribute('hidden', state.level !== 'county');
       this.#one('.map .states').toggleAttribute('hidden', state.level !== 'state');
 
@@ -521,7 +551,6 @@ const presets = [
         svg.setAttribute('viewBox', box);
         this.#scaleHatch();
       }
-      svg.setAttribute('aria-label', mapLabel(state, data));
 
       const d = (state.fips && this.#paths.get(state.fips)?.getAttribute('d')) || '';
       for (const selector of ['.map .halo', '.map .sel']) {
@@ -551,7 +580,7 @@ const presets = [
 
     #render(state: ExploreState, file: MetricFile) {
       const data: ExploreData = { measure: this.#measures.get(state.metric)!, places: this.#places, metric: file };
-      document.title = pageTitle(state, data);
+      this.#name(state);
       this.#data = data;
       this.#one('.status').textContent = statusLine(state, data);
       this.#map(state, data);
@@ -653,7 +682,11 @@ const presets = [
 
     #table(state: ExploreState, data: ExploreData, focusRow?: number) {
       // The selected place does not change the rows, so selecting one leaves them, and the keyboard's place, alone.
-      const key = JSON.stringify([state.metric, state.adj, state.level, state.state, state.nchs, state.range, this.#sort, this.#all]);
+      const rowsKey = JSON.stringify([state.metric, state.adj, state.level, state.state, state.nchs, state.range]);
+      // "Show all" is for the list it was pressed on. Kept across changes, every repaint would rebuild thousands of rows.
+      if (rowsKey !== this.#rowsKey) this.#all = false;
+      this.#rowsKey = rowsKey;
+      const key = JSON.stringify([rowsKey, this.#sort, this.#all]);
       if (key !== this.#tableKey) {
         this.#tableKey = key;
         const county = state.level === 'county';
@@ -661,10 +694,8 @@ const presets = [
         // A list only a little over the page (the 51 states) is shown whole: a button for one more row helps nobody.
         const shown = this.#all || rows.length <= PAGE + SLACK ? rows : rows.slice(0, PAGE);
         const year = data.metric.data_year;
-        this.#one('.cap-name').textContent = tableTitle(state, data).slice(TABLE_NO.length);
         this.#one('.headnote').textContent =
           `[${data.measure.name}, percent, ${state.adj === 'age' ? 'age-adjusted' : 'crude'}, with its 95% confidence interval under each figure. ${ESTIMATE_LABEL[state.level]}, ${year} survey.]`;
-        this.#one('[data-sort="value"]').textContent = data.measure.short_name;
         for (const b of this.#all$<HTMLButtonElement>('thead button')) {
           const th = b.closest('th')!;
           if (b.dataset.sort === this.#sort.key) th.setAttribute('aria-sort', this.#sort.dir === 'asc' ? 'ascending' : 'descending');
@@ -723,16 +754,15 @@ const presets = [
       range.value = value;
       this.#one('.vrange').hidden = s.range?.kind !== 'v';
       for (const name of ['lo', 'hi'] as const) {
-        const input = this.#one<HTMLInputElement>(`input[name="${name}"]`);
-        input.setCustomValidity('');
-        input.value = s.range?.kind === 'v' ? String(s.range[name]) : '';
+        this.#one<HTMLInputElement>(`input[name="${name}"]`).value = s.range?.kind === 'v' ? String(s.range[name]) : '';
       }
+      this.#rangeError(false);
     }
 
     #wire() {
-      const on = (selector: string, type: string, handle: (target: HTMLInputElement & HTMLSelectElement, s: ExploreState) => void) => {
+      const on = (selector: string, type: string, handle: (target: HTMLInputElement & HTMLSelectElement, s: ExploreState, e: Event) => void) => {
         for (const node of this.#all$<HTMLInputElement & HTMLSelectElement>(selector)) {
-          node.addEventListener(type, () => { if (this.#ctx && this.#state) handle(node, this.#state); });
+          node.addEventListener(type, (e) => { if (this.#ctx && this.#state) handle(node, this.#state, e); });
         }
       };
       on('select[name="metric"]', 'change', (t, s) => this.#go({ ...s, metric: t.value }));
@@ -743,20 +773,19 @@ const presets = [
       on('input[name="nchs"]', 'change', (_, s) =>
         this.#go({ ...s, nchs: this.#all$<HTMLInputElement>('input[name="nchs"]:checked').map((c) => Number(c.value)) }));
       on('select[name="range"]', 'change', (t, s) => this.#go({ ...s, range: this.#rangeFor(t.value, s) }));
-      on('.vrange input', 'input', (t) => t.setCustomValidity(''));
-      on('.vrange input', 'change', (t, s) => {
-        const read = (name: string) => {
-          const raw = this.#one<HTMLInputElement>(`input[name="${name}"]`).value.trim();
-          return raw === '' ? NaN : Number(raw);
-        };
-        const next = parseExplore(exploreHref({ ...s, range: { kind: 'v', lo: read('lo'), hi: read('hi') } }), this.#ctx!);
-        // The grammar drops a range that is not one. Say so at the field instead of silently removing the filter.
-        if (next.range?.kind !== 'v') {
-          t.setCustomValidity(BAD_RANGE);
-          t.reportValidity();
-          return;
-        }
-        this.#go(next);
+      // The two ends are typed one after the other, so a pair that is not yet a range waits for its other half.
+      // It is refused in words only when Enter is pressed or the keyboard leaves the pair, and focus is never pulled back.
+      on('.vrange input', 'input', () => this.#rangeError(false));
+      on('.vrange input', 'change', (_, s) => {
+        const next = this.#typedRange(s);
+        if (next) this.#go(next);
+      });
+      on('.vrange input', 'keydown', (_, s, e) => {
+        if ((e as KeyboardEvent).key === 'Enter' && !this.#typedRange(s)) this.#rangeError(true);
+      });
+      this.#one('.vrange').addEventListener('focusout', (e) => {
+        const to = (e as FocusEvent).relatedTarget as Node | null;
+        if (this.#state && !this.#one('.vrange').contains(to) && !this.#typedRange(this.#state)) this.#rangeError(true);
       });
 
       on('thead button', 'click', (t, s) => {
@@ -770,9 +799,11 @@ const presets = [
         this.#redrawTable(s, PAGE);
       });
       // A place is chosen the same way from the table and from the map. Choosing the selected place again clears it.
+      // A place outside the scope cannot be selected: asking for it would only drop the selection there is.
       const pick = (e: Event) => {
-        const fips = (e.target as Element).closest<HTMLElement | SVGElement>('[data-fips]')?.dataset.fips;
-        if (fips && this.#ctx && this.#state) this.#go({ ...this.#state, fips: fips === this.#state.fips ? null : fips });
+        const place = this.#byFips.get((e.target as Element).closest<HTMLElement | SVGElement>('[data-fips]')?.dataset.fips ?? '');
+        const s = this.#state;
+        if (place && this.#ctx && s && inScope(place, s)) this.#go({ ...s, fips: place.fips === s.fips ? null : place.fips });
       };
       this.#one('tbody').addEventListener('click', pick);
       this.#one('.panel').addEventListener('click', (e) => {
@@ -791,6 +822,24 @@ const presets = [
         this.#one('.readout').textContent = place && this.#data && this.#state ? readout(this.#data, place, this.#state.adj) : '';
       });
       svg.addEventListener('pointerleave', () => { this.#one('.readout').textContent = ''; });
+    }
+
+    /** The state the From and To fields ask for, or null when they do not make a range the grammar accepts. */
+    #typedRange(s: ExploreState): ExploreState | null {
+      const read = (name: string) => {
+        const raw = this.#one<HTMLInputElement>(`input[name="${name}"]`).value.trim();
+        return raw === '' ? NaN : Number(raw);
+      };
+      const next = parseExplore(exploreHref({ ...s, range: { kind: 'v', lo: read('lo'), hi: read('hi') } }), this.#ctx!);
+      return next.range?.kind === 'v' ? next : null;
+    }
+
+    #rangeError(on: boolean) {
+      this.#one('.range-err').hidden = !on;
+      for (const input of this.#all$<HTMLInputElement>('.vrange input')) {
+        if (on) input.setAttribute('aria-invalid', 'true');
+        else input.removeAttribute('aria-invalid');
+      }
     }
 
     #redrawTable(s: ExploreState, focusRow?: number) {
