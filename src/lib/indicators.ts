@@ -13,6 +13,8 @@ export interface ModeView {
 
 export const ESTIMATE_LABEL = { county: 'Modeled Estimate · CDC PLACES', state: 'Survey Estimate · BRFSS', us: 'US · CDC PLACES' } as const;
 export const NO_ESTIMATE = 'No estimate published';
+/** Badge markers on a 10 by 10 box. The shape gives the direction (triangle up, triangle down, bar), so the badge never relies on color. */
+export const BADGE_MARK: Record<string, string> = { 'Above US': 'M1 8h8L5 1z', 'Below US': 'M1 2h8L5 9z', 'Similar to US': 'M1 4h8v2H1z' };
 export const earlierYear = (year: number) => `Earlier survey year (${year})`;
 
 const NONE: ModeView = { empty: null, value: null, ci: null, rank: null, percentile: null, badge: null };

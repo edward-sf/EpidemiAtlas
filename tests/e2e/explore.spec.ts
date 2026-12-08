@@ -451,3 +451,156 @@ test('refuses when the map file fails to load', async ({ page }) => {
   await expect(ex).toHaveAttribute('data-state', 'refused');
   await expect(ex.getByRole('status')).toHaveText('The map could not be loaded. Every figure is in the Jurisdiction Atlas.');
 });
+
+// The place panel
+
+const panelOf = (page: Page) => page.getByRole('region', { name: 'Selected place' });
+
+test('a link from a county Factbook opens the Explorer on that county', async ({ page }) => {
+  await page.goto('/atlas/kentucky/fayette-county');
+  await page.getByRole('row', { name: /Diagnosed Diabetes/ }).getByRole('link', { name: 'Map Diagnosed Diabetes' }).click();
+  await expect(page).toHaveURL('/explore?metric=diabetes&state=KY&fips=21067');
+  const panel = page.getByRole('region', { name: 'Selected place' });
+  await expect(panel.getByRole('heading')).toHaveText('Fayette County, Kentucky');
+  await expect(panel).toContainText('FIPS 21067.');
+  await expect(panel).toContainText('Population 320,154.');
+  await expect(panel).toContainText('Urban–rural class: Medium metro.');
+  await expect(panel).toContainText('9.8%');
+  await expect(panel).toContainText('95% CI 8.3–11.3');
+  await expect(panel).toContainText('2nd highest of 2');
+  await expect(panel).toContainText('Higher than 0% of US counties');
+  await expect(panel).toContainText('Below US');
+  await expect(panel).toContainText('US · CDC PLACES 14.0%');
+  await expect(panel).toContainText('Earlier survey year (2022)');
+  await expect(panel).toContainText('Modeled Estimate · CDC PLACES');
+  await expect(panel).toContainText('Survey Estimate · BRFSS');
+  await expect(panel).toContainText('10.1%'); // Kentucky's own figure, age-adjusted
+  await expect(panel).not.toContainText('Outside the current filter.');
+  await expect(panel.getByRole('link', { name: 'View full Factbook' })).toHaveAttribute('href', '/atlas/kentucky/fayette-county');
+  // The state is framed and the county outlined.
+  await expect(page.locator('path.sel')).toHaveAttribute('d', /^M/);
+  await expect(page.locator('ea-explorer figcaption')).toContainText('by county in Kentucky');
+});
+
+test('the panel leads with the active estimate type and shows the other', async ({ page }) => {
+  await page.goto('/explore?metric=diabetes&state=KY&fips=21067');
+  await drawn(page);
+  const terms = panelOf(page).locator('.est dt');
+  await expect(terms).toHaveText(['Age-adjusted', 'Crude']);
+  await expect(panelOf(page).locator('.est dd').first()).toContainText('9.8%');
+  await page.getByLabel('Crude').check();
+  await expect(page).toHaveURL('/explore?metric=diabetes&adj=crude&state=KY&fips=21067');
+  await expect(terms).toHaveText(['Crude', 'Age-adjusted']);
+  await expect(panelOf(page).locator('.est dd').first()).toContainText('10.8%');
+  await expect(panelOf(page).locator('.est dd').first()).toContainText('95% CI 9.3–12.3');
+  await expect(panelOf(page)).toContainText('US · CDC PLACES 15.0%');
+  await expect(panelOf(page)).toContainText('11.1%'); // Kentucky, crude
+});
+
+test('picking another state drops a county selected in the first', async ({ page }) => {
+  await page.goto('/explore?metric=diabetes&state=KY&fips=21067');
+  await drawn(page);
+  await page.getByLabel('State', { exact: true }).selectOption('VA');
+  await expect(page).toHaveURL('/explore?metric=diabetes&state=VA');
+  await expect(page.locator('path.sel')).not.toHaveAttribute('d', /^M/);
+  await expect(panelOf(page).getByRole('heading')).toHaveText('Diagnosed Diabetes');
+});
+
+test('a selected place outside the filter stays selected and says so', async ({ page }) => {
+  await page.goto('/explore?metric=diabetes&nchs=3&fips=51013');
+  await drawn(page);
+  await expect(page).toHaveURL('/explore?metric=diabetes&nchs=3&fips=51013');
+  await expect(panelOf(page).getByRole('heading')).toHaveText('Arlington County, Virginia');
+  await expect(panelOf(page)).toContainText('Outside the current filter.');
+  await expect(panelOf(page)).toContainText('18.8%');
+  await expect(page.locator('ea-explorer tbody').getByRole('button', { name: 'Arlington County, VA' })).toHaveCount(0);
+  await expect(page.locator('path.sel')).toHaveAttribute('d', /^M/);
+});
+
+test('selecting from the table, then clearing', async ({ page }) => {
+  await page.goto('/explore?metric=diabetes');
+  const ex = page.locator('ea-explorer');
+  await drawn(page);
+  await expect(panelOf(page).getByRole('button', { name: 'Clear selection' })).toHaveCount(0);
+  await ex.locator('tbody').getByRole('button', { name: 'Fairfax city, VA' }).click();
+  await expect(page).toHaveURL('/explore?metric=diabetes&fips=51600');
+  await expect(ex.locator('tbody').getByRole('button', { name: 'Fairfax city, VA' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(panelOf(page).getByRole('heading')).toHaveText('Fairfax city, Virginia');
+  await expect(panelOf(page)).toContainText('1st highest of 3');
+  await panelOf(page).getByRole('button', { name: 'Clear selection' }).click();
+  await expect(page).toHaveURL('/explore?metric=diabetes');
+  await expect(panelOf(page).getByRole('heading')).toHaveText('Diagnosed Diabetes');
+  // The button is gone, so the keyboard lands on the panel's heading, not at the top of the page.
+  await expect(panelOf(page).getByRole('heading')).toBeFocused();
+  await expect(ex.locator('tbody button[aria-pressed="true"]')).toHaveCount(0);
+});
+
+test('a state panel offers its counties', async ({ page }) => {
+  await page.goto('/explore?metric=diabetes&level=state&fips=21');
+  await drawn(page);
+  const panel = panelOf(page);
+  await expect(panel.getByRole('heading')).toHaveText('Kentucky');
+  await expect(panel).toContainText('FIPS 21.');
+  await expect(panel).toContainText('10.1%');
+  await expect(panel).toContainText('4th highest of 4');
+  await expect(panel).toContainText('Survey Estimate · BRFSS');
+  await expect(panel).toContainText('Earlier survey year (2022)');
+  await expect(panel).not.toContainText('US counties');
+  await expect(panel).not.toContainText('Urban–rural class');
+  await expect(panel.getByRole('link', { name: 'View full Factbook' })).toHaveAttribute('href', '/atlas/kentucky');
+  await panel.getByRole('button', { name: 'Show counties' }).click();
+  await expect(page).toHaveURL('/explore?metric=diabetes&state=KY');
+  await expect(page.locator('ea-explorer').getByRole('status')).toHaveText('Showing 2 counties in Kentucky.');
+});
+
+test('a county panel has no Show counties button', async ({ page }) => {
+  await page.goto('/explore?metric=diabetes&fips=51013');
+  await drawn(page);
+  await expect(panelOf(page).getByRole('button', { name: 'Clear selection' })).toBeVisible();
+  await expect(panelOf(page).getByRole('button', { name: 'Show counties' })).toHaveCount(0);
+});
+
+test('the District keeps its rank wording', async ({ page }) => {
+  await page.goto('/explore?metric=diabetes&state=DC&fips=11001');
+  await drawn(page);
+  await expect(panelOf(page).getByRole('heading')).toHaveText('District of Columbia');
+  await expect(panelOf(page)).toContainText('1 of 1 (District)');
+  await expect(panelOf(page)).not.toContainText('highest of');
+});
+
+test('a place with no estimate shows the sentence, no number', async ({ page }) => {
+  await page.goto('/explore?metric=stroke&fips=09170');
+  await drawn(page);
+  const panel = panelOf(page);
+  await expect(panel.getByRole('heading')).toHaveText('South Central Connecticut Planning Region, Connecticut');
+  await expect(panel.locator('.est')).toContainText('No estimate published');
+  await expect(panel.locator('.est')).not.toContainText('%');
+  await expect(panel).not.toContainText('highest of');
+  await expect(panel).not.toContainText('US counties');
+  await expect(panel).not.toContainText('Above US');
+  await expect(panel).not.toContainText('Below US');
+  await expect(panel).not.toContainText('Similar to US');
+  await expect(panel.getByRole('link', { name: 'View full Factbook' })).toBeVisible();
+});
+
+test('a county whose state survey has no figure says so', async ({ page }) => {
+  await page.goto('/explore?metric=short-sleep&fips=51013');
+  await drawn(page);
+  await expect(panelOf(page)).toContainText('No state survey estimate published');
+});
+
+test('with nothing selected the panel describes the measure', async ({ page }) => {
+  await page.goto('/explore?metric=diabetes');
+  await drawn(page);
+  const panel = panelOf(page);
+  await expect(panel.getByRole('heading')).toHaveText('Diagnosed Diabetes');
+  await expect(panel).toContainText('Adults who have ever been told by a health professional that they have diabetes');
+  await expect(panel).toContainText('Self-reported diagnosis from the BRFSS survey.');
+  await expect(panel).toContainText('US · CDC PLACES 14.0%');
+  await expect(panel).toContainText('County range 9.8%–19.3%, median 14.7% (age-adjusted, 8 counties)');
+  await page.getByLabel('States', { exact: true }).check();
+  await expect(panel).toContainText('State range 10.1%–15.1%, median 11.0% (age-adjusted, 4 states)');
+  await page.getByLabel('Crude').check();
+  await expect(panel).toContainText('US · CDC PLACES 15.0%');
+  await expect(panel).toContainText('State range 11.1%–16.1%, median 12.0% (crude, 4 states)');
+});

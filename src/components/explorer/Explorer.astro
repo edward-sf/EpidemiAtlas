@@ -194,6 +194,23 @@ const presets = [
     ea-explorer .map { position: sticky; top: var(--space-3); max-height: calc(100vh - 2 * var(--space-3)); overflow-y: auto; }
   }
 
+  /* The panel: a heading, then facts and figures as terms and sentences. Rules and type, no box. */
+  ea-explorer .panel { border-top: 2px solid var(--text-primary); border-bottom: 1px solid var(--text-primary); padding: var(--space-3) 0; margin-bottom: var(--space-5); font-size: 16px; }
+  ea-explorer .panel h2 { margin-bottom: var(--space-1); }
+  ea-explorer .panel h2:focus { outline: none; }
+  ea-explorer .panel p { max-width: none; }
+  ea-explorer .panel > * + * { margin-top: var(--space-2); }
+  ea-explorer .panel .note { font-style: italic; }
+  ea-explorer .panel dl > div { padding: 2px 0; }
+  ea-explorer .panel :is(dt, dd) { display: inline; margin: 0; }
+  ea-explorer .panel dt { font-weight: 700; }
+  ea-explorer .panel dt::after { content: ". "; }
+  ea-explorer .panel :is(.ci, .earlier, .none) { color: var(--text-muted); }
+  ea-explorer .panel :is(.earlier, .none) { font-style: italic; }
+  ea-explorer .panel .badge { display: inline; white-space: nowrap; }
+  ea-explorer .panel .acts { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); margin-top: var(--space-3); }
+  ea-explorer .panel .btn { font-size: 15px; padding: 4px 10px; }
+
   ea-explorer .tbl { margin-bottom: 0; }
   ea-explorer .tbl .txt { text-align: left; }
   /* The class name may take two lines, so the place name keeps its width in a narrow column. */
@@ -225,12 +242,14 @@ const presets = [
   import type { GeometryCollection, Topology } from 'topojson-specification';
   import type { MultiPolygon, Polygon, Position } from 'geojson';
   import { rampFor } from '../../lib/color-scales';
-  import { caption, legend, mapLabel, pageTitle, readout, statusLine, tableRows, tableTitle, type Sort, type TableRow } from '../../lib/explore/text';
+  import { caption, indicatorRow, legend, mapLabel, pageTitle, readout, statusLine, tableRows, tableTitle, type Sort, type TableRow } from '../../lib/explore/text';
   import { exploreHref, parseExplore, urlContext, type ExploreState, type Range, type UrlContext } from '../../lib/explore/url';
-  import { mapView, places, type ExploreData, type Place } from '../../lib/explore/view';
-  import { int, ordinal } from '../../lib/format';
-  import { ESTIMATE_LABEL, NO_ESTIMATE } from '../../lib/indicators';
-  import type { Catalog, JurisdictionsFile, Measure, MetricFile } from '../../lib/types';
+  import { adjKey, mapView, passes, places, type ExploreData, type Place } from '../../lib/explore/view';
+  import { int, NCHS_NAMES, ordinal, pct } from '../../lib/format';
+  import { BADGE_MARK, ESTIMATE_LABEL, modeView, NO_ESTIMATE, yearTag } from '../../lib/indicators';
+  import { countyUrl, stateUrl } from '../../lib/links';
+  import { stateSentence } from '../../lib/table-notes';
+  import type { Adj, Catalog, JurisdictionsFile, Measure, MetricFile } from '../../lib/types';
 
   type Topo = Topology<{ counties: GeometryCollection; states: GeometryCollection; state_borders: GeometryCollection }>;
   const SVG = 'http://www.w3.org/2000/svg';
@@ -259,6 +278,45 @@ const presets = [
     if (className) node.className = className;
     if (text !== undefined) node.textContent = text;
     return node;
+  }
+
+  /** A sentence built from strings and elements; a `num` span keeps figures tabular. */
+  const num = (text: string) => el('span', 'num', text);
+  function line(className: string | undefined, ...parts: (string | Node)[]): HTMLParagraphElement {
+    const p = el('p', className);
+    p.append(...parts);
+    return p;
+  }
+  /** Terms and their sentences: a bold term ending in a full stop, then its sentence on the same line. */
+  function terms(className: string, rows: [string, (string | Node)[]][]): HTMLDListElement {
+    const dl = el('dl', className);
+    for (const [term, parts] of rows) {
+      const div = el('div');
+      const dd = el('dd');
+      dd.append(...parts);
+      div.append(el('dt', undefined, term), dd);
+      dl.append(div);
+    }
+    return dl;
+  }
+  function badge(label: string, tone: string): HTMLElement {
+    const span = el('span', `badge ${tone}`);
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', '0 0 10 10');
+    svg.setAttribute('width', '9');
+    svg.setAttribute('height', '9');
+    svg.setAttribute('aria-hidden', 'true');
+    const mark = document.createElementNS(SVG, 'path');
+    mark.setAttribute('d', BADGE_MARK[label]);
+    svg.append(mark);
+    span.append(svg, label);
+    return span;
+  }
+  function button(text: string, act: string): HTMLButtonElement {
+    const b = el('button', 'btn', text);
+    b.type = 'button';
+    b.dataset.act = act;
+    return b;
   }
 
   function rowEl(r: TableRow, county: boolean): HTMLTableRowElement {
@@ -401,7 +459,7 @@ const presets = [
       this.#one('.status').textContent = '';
       // No old colour may sit under a new caption.
       for (const path of this.#paths.values()) this.#paint(path, 'out', '');
-      for (const selector of ['.readout', '.key', '.key-src', 'figcaption']) this.#one(selector).replaceChildren();
+      for (const selector of ['.readout', '.key', '.key-src', 'figcaption', '.panel']) this.#one(selector).replaceChildren();
     }
 
     /** One path per county and per state, once. A draw only changes fills. */
@@ -497,12 +555,99 @@ const presets = [
       this.#data = data;
       this.#one('.status').textContent = statusLine(state, data);
       this.#map(state, data);
+      this.#panel(state, data);
       this.#table(state, data);
       this.dataset.state = 'drawn';
       if (!this.#marked) {
         this.#marked = true;
         performance.mark('explorer-drawn');
       }
+    }
+
+    #panel(state: ExploreState, data: ExploreData) {
+      const place = state.fips ? this.#byFips.get(state.fips) : undefined;
+      const heading = el('h2');
+      // Focusable by script only: when a panel button removes itself, the keyboard lands here.
+      heading.tabIndex = -1;
+      const body = place ? this.#placePanel(state, data, place, heading) : this.#measurePanel(state, data, heading);
+      this.#one('.panel').replaceChildren(heading, ...body);
+    }
+
+    #stateOf(abbr: string) { return this.#places.find((p) => p.level === 'state' && p.stateAbbr === abbr); }
+
+    /** Nothing selected: what the measure is, the US figure, and the spread at the level shown. */
+    #measurePanel(state: ExploreState, data: ExploreData, heading: HTMLElement): HTMLElement[] {
+      const { measure, metric } = data;
+      const adj = adjKey(state.adj);
+      const word = state.adj === 'age' ? 'age-adjusted' : 'crude';
+      heading.textContent = measure.name;
+      const out = [
+        line(undefined, measure.description),
+        line(undefined, measure.methodology_note),
+        line(undefined, `${ESTIMATE_LABEL.us} `, num(pct(measure.us[adj][0])), `, ${word}, ${measure.data_year} survey.`),
+      ];
+      const s = metric.summary[state.level]?.[adj];
+      if (s) {
+        const [one, many] = state.level === 'state' ? ['State', 'states'] : ['County', 'counties'];
+        out.push(line(undefined, `${one} range `, num(`${pct(s.min)}–${pct(s.max)}`), ', median ', num(pct(s.median)), ` (${word}, `, num(int(s.n_valid)), ` ${many})`));
+      }
+      return out;
+    }
+
+    #placePanel(state: ExploreState, data: ExploreData, place: Place, heading: HTMLElement): HTMLElement[] {
+      const county = place.level === 'county';
+      const home = this.#stateOf(place.stateAbbr);
+      const active = adjKey(state.adj);
+      const row = indicatorRow(data, place);
+      const ctx = { level: place.level, polarity: data.measure.polarity, fips: place.fips };
+      heading.textContent = county && home && home.name !== place.namelsad ? `${place.namelsad}, ${home.name}` : place.name;
+
+      const facts = line(undefined, 'FIPS ', num(place.fips), '. Population ', num(int(place.pop)), '.');
+      if (county && place.nchs !== null) facts.append(` Urban–rural class: ${NCHS_NAMES[place.nchs]}.`);
+      const out: HTMLElement[] = [facts];
+      if (!passes(place, data.metric.rows[place.index], state)) out.push(line('note', 'Outside the current filter.'));
+
+      // Both estimate types, the active one first, each with its interval, source label and year.
+      const year = yearTag(row);
+      const estimate = (adj: Adj): [string, (string | Node)[]] => {
+        const v = modeView(row, adj, ctx);
+        const name = adj === 'aa' ? 'Age-adjusted' : 'Crude';
+        if (v.empty) return [name, [el('span', 'none', v.empty)]];
+        const parts: (string | Node)[] = [num(v.value!)];
+        if (v.ci) parts.push(' ', el('span', 'ci num', v.ci));
+        parts.push(`. ${ESTIMATE_LABEL[place.level]}${year ? `, ${year.year}` : ''}.`);
+        if (year?.earlier) parts.push(' ', el('span', 'earlier', `${year.earlier}.`));
+        return [name, parts];
+      };
+      const order: Adj[] = active === 'aa' ? ['aa', 'cr'] : ['cr', 'aa'];
+      out.push(terms('est', order.map(estimate)));
+
+      // Comparisons and position, for the active type only, and only when it has a figure.
+      const v = modeView(row, active, ctx);
+      if (!v.empty) {
+        const cmp: [string, (string | Node)[]][] = [];
+        if (v.badge) cmp.push(['Compared with US', [badge(v.badge.label, v.badge.tone), `. ${ESTIMATE_LABEL.us} `, num(pct(data.measure.us[active][0])), '.']]);
+        if (county && home) {
+          const stateRow = indicatorRow(data, home);
+          const none = stateSentence(stateRow, active);
+          cmp.push([home.name, none ? [el('span', 'none', none)] : [num(pct(stateRow[active]!.value!)), `. ${ESTIMATE_LABEL.state}.`]]);
+        }
+        if (v.rank) {
+          const among = place.fips === '11001' ? '' : county ? ` counties in ${home?.name ?? place.stateAbbr}` : ' states (DC included)';
+          cmp.push(['Rank', [`${v.rank}${among}.`]]);
+        }
+        if (v.percentile) cmp.push(['National position', [`${v.percentile}.`]]);
+        out.push(terms('cmp', cmp));
+      }
+
+      const acts = el('p', 'acts');
+      const factbook = el('a', undefined, 'View full Factbook');
+      factbook.href = county ? countyUrl(place.stateSlug, place.slug) : stateUrl(place.stateSlug);
+      acts.append(factbook);
+      if (!county) acts.append(button('Show counties', 'counties'));
+      acts.append(button('Clear selection', 'clear'));
+      out.push(acts);
+      return out;
     }
 
     #table(state: ExploreState, data: ExploreData, focusRow?: number) {
@@ -629,6 +774,15 @@ const presets = [
         if (fips && this.#ctx && this.#state) this.#go({ ...this.#state, fips: fips === this.#state.fips ? null : fips });
       };
       this.#one('tbody').addEventListener('click', pick);
+      this.#one('.panel').addEventListener('click', (e) => {
+        const act = (e.target as Element).closest<HTMLButtonElement>('button[data-act]')?.dataset.act;
+        const s = this.#state;
+        if (!act || !s || !this.#ctx) return;
+        // "Show counties" scopes to the selected state, which switches to county level.
+        const place = s.fips ? this.#byFips.get(s.fips) : undefined;
+        this.#go(act === 'counties' && place ? { ...s, state: place.stateAbbr, fips: null } : { ...s, fips: null });
+        this.#one('.panel h2').focus();
+      });
       const svg = this.#one<SVGSVGElement>('.map svg');
       svg.addEventListener('click', pick);
       svg.addEventListener('pointermove', (e) => {
