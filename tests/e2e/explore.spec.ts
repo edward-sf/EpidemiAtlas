@@ -22,6 +22,13 @@ test('bare address is rewritten and the default view shows', async ({ page }) =>
   await expect(ex.getByRole('columnheader', { name: 'Diabetes' })).toHaveAttribute('aria-sort', 'descending');
   await expect(page.getByLabel('Measure')).toHaveValue('diabetes');
   await expect(page.getByRole('radio', { name: 'Age-adjusted' })).toBeChecked();
+  // The speed measurement reads this mark: set once, after the first map has had a frame.
+  const marks = () => page.evaluate(() => performance.getEntriesByName('explorer-drawn').length);
+  await expect.poll(marks).toBe(1);
+  await page.getByLabel('Crude').check();
+  await expect(page).toHaveURL('/explore?metric=diabetes&adj=crude');
+  await page.waitForTimeout(100);
+  expect(await marks()).toBe(1);
   await expect(page.getByLabel('Counties', { exact: true })).toBeChecked();
 });
 

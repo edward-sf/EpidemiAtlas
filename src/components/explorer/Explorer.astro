@@ -560,7 +560,8 @@ const presets = [
       this.dataset.state = 'drawn';
       if (!this.#marked) {
         this.#marked = true;
-        performance.mark('explorer-drawn');
+        // For the speed measurement: after the frame that shows the first map, not merely after the DOM changed.
+        requestAnimationFrame(() => setTimeout(() => performance.mark('explorer-drawn')));
       }
     }
 
