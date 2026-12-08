@@ -177,3 +177,27 @@ export interface SearchIndex {
   places: SearchPlace[];
   measures: SearchMeasure[];
 }
+
+/** One row of geo/jurisdictions.json, positional: [fips, level, name, namelsad, state_abbr, slug, state_slug, pop, nchs, census_region, bbox, albers]. */
+export type JurisdictionRow = [string, 'state' | 'county', string, string, string, string, string, number, number | null, Region, number[], [number, number, number, number]];
+
+/** States first, then counties by FIPS. A row's position is also its row in every metrics file. */
+export interface JurisdictionsFile {
+  build_id: string;
+  jurisdiction_count: number;
+  columns: string[];
+  rows: JurisdictionRow[];
+}
+
+/** A runtime metrics row, positional: [aa_val, aa_lo, aa_hi, cr_val, cr_lo, cr_hi, aa_pct, cr_pct, aa_rank, cr_rank, yr_offset, status]. Status is 0 ok, 1 missing, 2 not published. */
+export type MetricRow = (number | null)[];
+
+/** One public/data/metrics/<id>.json: a row per jurisdiction, in jurisdictions.json order. */
+export interface MetricFile extends Omit<MetricHeader, 'earlier'> {
+  build_id: string;
+  jurisdiction_count: number;
+  measure_id: string;
+  data_year: number;
+  columns: string[];
+  rows: MetricRow[];
+}

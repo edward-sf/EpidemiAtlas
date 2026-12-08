@@ -1,6 +1,6 @@
 {
   "name": "epidemiatlas",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
@@ -8,7 +8,8 @@
     "check": "astro check",
     "test": "vitest run tests/unit",
     "test:dist": "vitest run tests/dist",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:perf": "playwright test -c playwright.perf.config.ts"
   },
   "license": "GPL-3.0-only",
   "type": "module",

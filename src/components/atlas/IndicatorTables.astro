@@ -1,7 +1,7 @@
 ---
 import BenchmarkStrip from './BenchmarkStrip.astro';
 import { loadCatalog, loadCounties, loadMetricHeaders, loadStates } from '../../lib/data';
-import { ESTIMATE_LABEL, modeView, stripDomain, yearTag } from '../../lib/indicators';
+import { BADGE_MARK, ESTIMATE_LABEL, modeView, stripDomain, yearTag } from '../../lib/indicators';
 import { exploreUrl } from '../../lib/links';
 import { stateSentence, tableNotes } from '../../lib/table-notes';
 import type { Adj, IndicatorRow, Measure } from '../../lib/types';
@@ -49,8 +49,6 @@ function strip(m: Measure, row: IndicatorRow, adj: Adj) {
   };
 }
 
-// Marker shape follows direction (triangle up, triangle down, bar), so the badge never relies on color.
-const MARK: Record<string, string> = { 'Above US': 'M1 8h8L5 1z', 'Below US': 'M1 2h8L5 9z', 'Similar to US': 'M1 4h8v2H1z' };
 
 const cols = county ? 'Compared with US, Rank, National position, Survey year, Map' : 'Compared with US, Rank, Survey year, Map';
 
@@ -139,7 +137,7 @@ const heads = [
                         <span data-adj={adj}>
                           {v.badge && (
                             <span class={`badge ${v.badge.tone}`}>
-                              <svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d={MARK[v.badge.label]} /></svg>{v.badge.label}
+                              <svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d={BADGE_MARK[v.badge.label]} /></svg>{v.badge.label}
                             </span>
                           )}
                           {strip && <BenchmarkStrip {...strip} showState={county} />}

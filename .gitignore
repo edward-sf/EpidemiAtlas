@@ -1,3 +1,14 @@
+# Local agent files: session state, worktrees and per-machine settings. Nothing here is shared.
+.claude/
+.gemini
+.superpowers/
+
+# Local skill files
+.impeccable
+
+# macOS
+.DS_Store
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
@@ -234,5 +245,7 @@ public/data/
 node_modules/
 .astro/
 .wrangler/
+# Wrangler's local secrets
+.dev.vars*
 test-results/
 playwright-report/

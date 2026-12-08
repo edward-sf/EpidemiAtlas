@@ -175,7 +175,7 @@ This brief is kept as written. Four things have changed since.
 
 1. **A third way in.** Beside the Explorer (measure first) and the Atlas (place first), a question box, Ask, answers from the product's data and CDC's methodology documents. An MCP server offers the same lookups to AI assistants. This adds a fourth audience to Section 3: people working through an assistant, who need the figures to arrive with their caveats.
 2. **Derived features.** Similar counties, honest comparisons between places, and a described map view turned into an Explorer address. Each is labeled `Computed by EpidemiAtlas`, is computed ahead of time where possible, and ships with a public measurement of how well it works. Predictions, causal explanations, a single health score and filled-in missing values stay out.
-3. **The Explorer stays in V1.0.** It is not built yet. Its place in the build order is set when its plan is written.
+3. **The Explorer is built first.** Its design is `docs/specs/2026-12-07-data-explorer-design.md`: an Albers map with a state scope and two filters. The zoomable street-level view, region scope, the diverging scale and the histogram are deferred.
 4. **Name and address.** The name EpidemiAtlas was reviewed and kept. The site is published at `https://epidemiatlas.org`.
 
 Sections 7 and 10 predate this. Section 7 still describes the map and export work only, and both tracks in Section 10 are complete for the pipeline, the Hub and the Atlas.

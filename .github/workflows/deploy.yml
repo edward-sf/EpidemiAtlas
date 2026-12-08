@@ -71,6 +71,10 @@ jobs:
         env:
           DATA_ROOT: . # the Vitest config defaults to the fixture
         run: npm run test:dist
+      - run: npx playwright install --with-deps chromium
+      # The Explorer's speed budgets, on the real build that is about to ship.
+      - name: Measure the Explorer
+        run: npm run test:perf
       - name: Deploy to Cloudflare
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

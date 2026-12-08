@@ -316,5 +316,5 @@ This spec remains the approved design for v1.0 and is otherwise unchanged. These
 
 - **Production domain**: `https://epidemiatlas.org`, served as a Workers custom domain. Decided ahead of Subsystem 3.
 - **Deployment**: the deploy workflow runs on merges to `main` as well as by hand. Section 5.7 named GitHub Actions without fixing the trigger.
-- **The Data Explorer** stays in v1.0 as specified in 5.5.
+- **The Data Explorer** stays in v1.0. Its design is now [`2026-12-07-data-explorer-design.md`](./2026-12-07-data-explorer-design.md), which replaces 5.5 "Surface 1", the Subsystem 3 line of 5.9 and artifact group 5.4 C for the first Explorer: an SVG Albers map with no zoomable view, tiles or R2 bucket. For the Explorer, that document wins over this one.
 - **Later work**: a question box, an MCP server for AI assistants and a small set of derived features are planned beyond this spec. Each gets its own design spec. None changes a v1.0 data contract here, and where a later document and this spec disagree about v1.0, this spec wins.

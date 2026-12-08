@@ -1,0 +1,861 @@
+---
+// The Data Explorer. The address is the only state: every control change builds a new address,
+// the address is canonicalized, and the page redraws from it. Design: docs/specs/2026-12-07-data-explorer-design.md.
+import { missingDataFill, missingHatch } from '../../lib/color-scales';
+import { loadCatalog, loadStates } from '../../lib/data';
+import { defaultMetric } from '../../lib/explore/url';
+import { NCHS_NAMES } from '../../lib/format';
+
+const catalog = loadCatalog();
+const byId = new Map(catalog.measures.map((m) => [m.id, m]));
+const first = byId.get(defaultMetric(catalog.measures))!;
+const states = [...loadStates()].sort((a, b) => a.name.localeCompare(b.name));
+// "Highest" and "lowest" describe the value and never judge it.
+const presets = [
+  { value: 'q90_100', text: 'Highest 10% of US counties' },
+  { value: 'q80_100', text: 'Highest 20% of US counties' },
+  { value: 'q0_20', text: 'Lowest 20% of US counties' },
+  { value: 'q0_10', text: 'Lowest 10% of US counties' },
+];
+---
+
+<ea-explorer data-state="idle">
+  <p class="noscript">The Data Explorer needs JavaScript. Every figure it shows is also in the <a href="/atlas">Jurisdiction Atlas</a>.</p>
+  <div class="ui">
+    <!-- Disabled until the script has the data: a choice made before then would be lost. -->
+    <fieldset class="controls" disabled>
+      <div class="row">
+        <span class="field">
+          <label for="ex-metric">Measure</label>
+          <select id="ex-metric" name="metric" autocomplete="off">
+            {catalog.domains.map((d) => (
+              <optgroup label={d.name}>
+                {d.measure_ids.map((id) => <option value={id} selected={id === first.id}>{byId.get(id)!.name}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </span>
+        <fieldset class="seg">
+          <legend>Estimate type</legend>
+          <label><input type="radio" name="ex-adj" value="age" checked autocomplete="off" /><span>Age-adjusted</span></label>
+          <label><input type="radio" name="ex-adj" value="crude" autocomplete="off" /><span>Crude</span></label>
+        </fieldset>
+        <fieldset class="seg">
+          <legend>Level</legend>
+          <label><input type="radio" name="ex-level" value="county" checked autocomplete="off" /><span>Counties</span></label>
+          <label><input type="radio" name="ex-level" value="state" aria-describedby="ex-why" autocomplete="off" /><span>States</span></label>
+          <span class="why" id="ex-why" hidden></span>
+        </fieldset>
+      </div>
+      <div class="row">
+        <span class="field">
+          <label for="ex-state">State</label>
+          <select id="ex-state" name="state" autocomplete="off">
+            <option value="">All states</option>
+            {states.map((s) => <option value={s.abbr}>{s.name}</option>)}
+          </select>
+        </span>
+        <fieldset class="checks">
+          <legend>Urban–rural class</legend>
+          {Object.entries(NCHS_NAMES).map(([code, name]) => (
+            <label><input type="checkbox" name="nchs" value={code} autocomplete="off" /><span>{name}</span></label>
+          ))}
+        </fieldset>
+        <span class="field">
+          <label for="ex-range">Range</label>
+          <select id="ex-range" name="range" autocomplete="off">
+            <option value="">All values</option>
+            {presets.map((p) => <option value={p.value}>{p.text}</option>)}
+            <option value="v">Value range</option>
+          </select>
+        </span>
+        <span class="vrange" hidden>
+          <label class="field"><span>From</span><input type="number" name="lo" min="0" max="100" step="0.1" inputmode="decimal" aria-describedby="ex-unit ex-range-err" autocomplete="off" /></label>
+          <label class="field"><span>To</span><input type="number" name="hi" min="0" max="100" step="0.1" inputmode="decimal" aria-describedby="ex-unit ex-range-err" autocomplete="off" /></label>
+          <span class="vh" id="ex-unit">Percent, from 0 to 100.</span>
+          <span class="range-err" id="ex-range-err" role="alert" hidden>From must be lower than To, and both between 0 and 100.</span>
+        </span>
+      </div>
+    </fieldset>
+    <!-- Says so until the script has drawn, and stays if the script never runs. -->
+    <p class="status" role="status">Loading the map and its figures.</p>
+
+    <div class="grid">
+      <figure class="map" style={`--miss:${missingDataFill};--hatch:${missingHatch}`}>
+        <svg role="img" aria-label="Map">
+          <defs>
+            <!-- No estimate: the same 8px hatch over grey as the Hub's map. The script keeps the tile 8px under any zoom. -->
+            <pattern id="ea-hatch" width="8" height="8" patternUnits="userSpaceOnUse">
+              <rect width="8" height="8" fill={missingDataFill} />
+              <path d="M0 8L8 0M-2 2L2-2M6 10L10 6" stroke={missingHatch} stroke-width="1" />
+            </pattern>
+          </defs>
+          <g class="counties"></g>
+          <g class="states"></g>
+          <path class="borders"></path>
+          <path class="halo"></path>
+          <path class="sel"></path>
+        </svg>
+        <p class="readout" aria-hidden="true"></p>
+        <ul class="key"></ul>
+        <p class="key-src"></p>
+        <figcaption></figcaption>
+      </figure>
+      <div class="side">
+        <section class="panel" aria-label="Selected place"></section>
+        <div class="tbl">
+          <div class="scroll" role="region" tabindex="0" aria-labelledby="ex-cap">
+            <table aria-labelledby="ex-cap">
+              <caption>
+                <span class="cap" id="ex-cap"><span class="tn">Table 1.</span> <span class="cap-name">US counties</span></span>
+                <span class="headnote"></span>
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col"><button type="button" data-sort="place">Place</button></th>
+                  <th scope="col" aria-sort="descending"><button type="button" data-sort="value">{first.short_name}</button></th>
+                  <th scope="col"><button type="button" data-sort="pop">Population</button></th>
+                  <th scope="col" class="c-nchs txt">Urban–rural class</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="all" hidden><button type="button" class="btn"></button></p>
+          <div class="notes">
+            <p class="n-empty" hidden>No place is inside this filter.</p>
+            <p class="n-none" hidden></p>
+            <p class="n-src"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</ea-explorer>
+
+<!-- Global, under the element's name: rows and options made by the script carry no scoped-style attribute. -->
+<style is:global>
+  ea-explorer { display: block; }
+  ea-explorer [hidden] { display: none !important; }
+  /* The one page that does not read without script: it says so and points to the Atlas. */
+  ea-explorer .noscript { display: none; }
+  @media (scripting: none) {
+    ea-explorer .noscript { display: block; }
+    ea-explorer .ui { display: none; }
+  }
+
+  ea-explorer .controls { border: 0; padding: 0; min-width: 0; font-size: 16px; margin-bottom: var(--space-3); }
+  ea-explorer .row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-5); }
+  ea-explorer .row + .row { margin-top: var(--space-2); }
+  ea-explorer .field { display: inline-flex; align-items: baseline; gap: var(--space-2); max-width: 100%; }
+  ea-explorer select,
+  ea-explorer input[type='number'] {
+    font: inherit;
+    color: var(--text-primary);
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: 0;
+    padding: 3px 6px;
+  }
+  ea-explorer select { min-width: 0; max-width: 100%; }
+  ea-explorer input[type='number'] { width: 5.5em; }
+  ea-explorer .vrange { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); }
+  ea-explorer .checks { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); border: 0; padding: 0; min-width: 0; }
+  ea-explorer .checks legend { float: left; padding: 0; }
+  ea-explorer .checks label { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; cursor: pointer; }
+  ea-explorer input[type='checkbox'] { accent-color: var(--accent-primary); width: 15px; height: 15px; margin: 0; translate: 0 2px; cursor: pointer; }
+  ea-explorer .why { font-size: 15px; font-style: italic; color: var(--text-muted); }
+  ea-explorer .range-err { font-size: 15px; font-style: italic; }
+  ea-explorer .status { font-size: 15px; color: var(--text-muted); max-width: none; min-height: 1lh; margin-bottom: var(--space-4); }
+
+  ea-explorer .grid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); column-gap: var(--space-6); align-items: start; }
+  @media (max-width: 860px) {
+    ea-explorer .grid { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-4); }
+  }
+
+  ea-explorer .map { border-top: 1px solid var(--border-subtle); padding-top: var(--space-3); }
+  ea-explorer .map svg { display: block; width: 100%; aspect-ratio: 1015 / 593; }
+  /* Strokes keep their width when a state is framed. A place is clickable across its whole shape, filled or not. */
+  ea-explorer .map path { vector-effect: non-scaling-stroke; }
+  /* A place takes its fill from its fill attribute, which any fill declared here would override. */
+  ea-explorer .map path[data-fips] { stroke: var(--bg-canvas); stroke-width: 0.5px; pointer-events: all; cursor: pointer; }
+  ea-explorer .map :is(.borders, .halo, .sel) { fill: none; pointer-events: none; }
+  ea-explorer .map path[data-fill='out'] { stroke: var(--border-subtle); }
+  /* A county outside the state in scope cannot be selected, so it does not invite a click. */
+  ea-explorer .map path[data-far] { cursor: default; }
+  ea-explorer .map .borders { stroke: var(--text-primary); stroke-width: 1px; }
+  ea-explorer .map .halo { stroke: var(--bg-canvas); stroke-width: 5px; stroke-linejoin: round; }
+  ea-explorer .map .sel { stroke: var(--accent-primary); stroke-width: 2.5px; stroke-linejoin: round; }
+  ea-explorer .readout { font-size: 15px; min-height: 1lh; margin-top: var(--space-2); max-width: none; }
+  ea-explorer .key { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 2px var(--space-3); font-size: 15px; margin-top: var(--space-1); }
+  ea-explorer .key li { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  ea-explorer .sw { flex: none; width: 14px; height: 14px; outline: 1px solid color-mix(in srgb, var(--border-subtle) 60%, transparent); outline-offset: -1px; }
+  ea-explorer .sw.none { background: repeating-linear-gradient(135deg, var(--hatch) 0 1px, var(--miss) 1px 5.66px); }
+  ea-explorer .sw.out { outline-color: var(--border-subtle); }
+  ea-explorer .key-src { font-size: 15px; color: var(--text-muted); max-width: none; }
+  ea-explorer figcaption { font-size: 14px; font-style: italic; margin-top: 6px; }
+  @media (min-width: 861px) and (min-height: 520px) {
+    /* The map stays in view beside a long table. Its height is capped so the legend and caption fit the window too:
+       a figure that scrolled on its own would be a region the keyboard cannot reach. */
+    ea-explorer .map { position: sticky; top: var(--space-3); }
+    ea-explorer .map svg { max-height: calc(100vh - 16rem); }
+  }
+
+  /* The panel: a heading, then facts and figures as terms and sentences. Rules and type, no box. */
+  ea-explorer .panel { border-top: 2px solid var(--text-primary); border-bottom: 1px solid var(--text-primary); padding: var(--space-3) 0; margin-bottom: var(--space-5); font-size: 16px; }
+  ea-explorer .panel h2 { margin-bottom: var(--space-1); }
+  ea-explorer .panel p { max-width: none; }
+  ea-explorer .panel > * + * { margin-top: var(--space-2); }
+  ea-explorer .panel .note { font-style: italic; }
+  ea-explorer .panel dl > div { padding: 2px 0; }
+  ea-explorer .panel :is(dt, dd) { display: inline; margin: 0; }
+  ea-explorer .panel dt { font-weight: 700; }
+  ea-explorer .panel dt::after { content: ". "; }
+  ea-explorer .panel :is(.ci, .earlier, .none) { color: var(--text-muted); }
+  ea-explorer .panel :is(.earlier, .none) { font-style: italic; }
+  ea-explorer .panel .badge { display: inline; white-space: nowrap; }
+  ea-explorer .panel .acts { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); margin-top: var(--space-3); }
+  ea-explorer .panel .btn { font-size: 15px; padding: 4px 10px; }
+
+  ea-explorer .tbl { margin-bottom: 0; }
+  ea-explorer .tbl .txt { text-align: left; }
+  /* The class name may take two lines, so the place name keeps its width in a narrow column. */
+  ea-explorer .tbl :is(th, td).txt { white-space: normal; width: 6.4em; }
+  /* A place button is an inline block, whose baseline is its last line; top alignment keeps the figure beside the first. */
+  ea-explorer .tbl tbody :is(th, td) { vertical-align: top; }
+  ea-explorer .tbl td.none { text-align: right; } /* a missing figure sits where its column's figures do */
+  /* A place name selects the place: it reads as a link until pressed, then as the estimate switch's checked option. */
+  ea-explorer tbody th button {
+    font: inherit;
+    color: var(--accent-primary);
+    background: none;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    text-align: left;
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.16em;
+  }
+  ea-explorer tbody th button:hover { text-decoration-thickness: 2px; }
+  ea-explorer tbody th button[aria-pressed='true'] { color: var(--text-primary); font-weight: 700; text-decoration: none; border-bottom: 2px solid var(--accent-primary); }
+  ea-explorer .all { margin-top: var(--space-3); }
+</style>
+
+<script>
+  import { feature, mesh } from 'topojson-client';
+  import type { GeometryCollection, Topology } from 'topojson-specification';
+  import type { MultiPolygon, Polygon, Position } from 'geojson';
+  import { rampFor } from '../../lib/color-scales';
+  import { caption, indicatorRow, legend, mapLabel, pageTitle, readout, statusLine, tableRows, tableTitle, type Named, type Sort, type TableRow } from '../../lib/explore/text';
+  import { exploreHref, parseExplore, urlContext, type ExploreState, type Range, type UrlContext } from '../../lib/explore/url';
+  import { adjKey, inScope, mapView, passes, places, type ExploreData, type Place } from '../../lib/explore/view';
+  import { int, NCHS_NAMES, ordinal, pct } from '../../lib/format';
+  import { BADGE_MARK, ESTIMATE_LABEL, modeView, NO_ESTIMATE, yearTag } from '../../lib/indicators';
+  import { countyUrl, stateUrl } from '../../lib/links';
+  import { stateSentence } from '../../lib/table-notes';
+  import type { Adj, Catalog, JurisdictionsFile, Measure, MetricFile } from '../../lib/types';
+
+  type Topo = Topology<{ counties: GeometryCollection; states: GeometryCollection; state_borders: GeometryCollection }>;
+  const SVG = 'http://www.w3.org/2000/svg';
+  /** Margin around a framed state, as a share of its width and height. */
+  const FRAME = 0.08;
+
+  // Coordinates are already projected (Albers USA frame). One decimal is about the file's own resolution.
+  const ring = (points: Position[]) => `M${points.map(([x, y]) => `${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`).join('L')}`;
+  const shape = (g: Polygon | MultiPolygon) =>
+    (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).flat().map((r) => `${ring(r)}Z`).join('');
+
+  /** Table rows drawn before "Show all". Keeps a change of measure inside the speed budget. */
+  const PAGE = 50;
+  const SLACK = 10;
+  const LOADING = 'Loading the map and its figures.';
+  const TABLE_NO = 'Table 1. ';
+
+  async function getJson<T>(url: string): Promise<T> {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+    return r.json() as Promise<T>;
+  }
+
+  function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  /** A sentence built from strings and elements; a `num` span keeps figures tabular. */
+  const num = (text: string) => el('span', 'num', text);
+  function line(className: string | undefined, ...parts: (string | Node)[]): HTMLParagraphElement {
+    const p = el('p', className);
+    p.append(...parts);
+    return p;
+  }
+  /** Terms and their sentences: a bold term ending in a full stop, then its sentence on the same line. */
+  function terms(className: string, rows: [string, (string | Node)[]][]): HTMLDListElement {
+    const dl = el('dl', className);
+    for (const [term, parts] of rows) {
+      const div = el('div');
+      const dd = el('dd');
+      dd.append(...parts);
+      div.append(el('dt', undefined, term), dd);
+      dl.append(div);
+    }
+    return dl;
+  }
+  function badge(label: string, tone: string): HTMLElement {
+    const span = el('span', `badge ${tone}`);
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', '0 0 10 10');
+    svg.setAttribute('width', '9');
+    svg.setAttribute('height', '9');
+    svg.setAttribute('aria-hidden', 'true');
+    const mark = document.createElementNS(SVG, 'path');
+    mark.setAttribute('d', BADGE_MARK[label]);
+    svg.append(mark);
+    span.append(svg, label);
+    return span;
+  }
+  function button(text: string, act: string): HTMLButtonElement {
+    const b = el('button', 'btn', text);
+    b.type = 'button';
+    b.dataset.act = act;
+    return b;
+  }
+
+  function rowEl(r: TableRow, county: boolean): HTMLTableRowElement {
+    const tr = el('tr');
+    const th = el('th');
+    th.scope = 'row';
+    const name = el('button', undefined, r.label);
+    name.type = 'button';
+    name.dataset.fips = r.fips;
+    name.setAttribute('aria-pressed', 'false');
+    th.append(name);
+    // A place with no value shows the sentence, never a number.
+    const value = r.value === null ? el('td', 'none', r.valueText) : el('td');
+    if (r.value !== null) {
+      value.append(el('span', 'v num', r.valueText));
+      if (r.ciText) value.append(el('span', 'ci', r.ciText));
+      if (r.earlier) value.append(el('span', 'earlier', r.earlier));
+    }
+    tr.append(th, value, el('td', 'num', int(r.pop)));
+    if (county) tr.append(el('td', 'txt', r.nchs ?? ''));
+    return tr;
+  }
+
+  class EaExplorer extends HTMLElement {
+    #ctx?: UrlContext;
+    #measures = new Map<string, Measure>();
+    #places: Place[] = [];
+    /** Measure files that loaded and belong to this build. */
+    #files = new Map<string, MetricFile>();
+    #pending = new Map<string, Promise<MetricFile>>();
+    #state?: ExploreState;
+    /** Counts every view shown, so a file that arrives late can tell it is no longer wanted. */
+    #seq = 0;
+    #sort: Sort = { key: 'value', dir: 'desc' };
+    #all = false;
+    #tableKey = '';
+    /** What decides which rows the table holds; "Show all" lasts until this changes. */
+    #rowsKey = '';
+    /** Level and scope the map's shapes were last marked for. */
+    #scopeKey = '';
+    #marked = false;
+    #byFips = new Map<string, Place>();
+    /** Each place's path on the map. */
+    #paths = new Map<string, SVGPathElement>();
+    #whole = '';
+    #data?: ExploreData;
+
+    #one<T extends Element = HTMLElement>(selector: string) { return this.querySelector<T>(selector)!; }
+    #all$<T extends Element = HTMLElement>(selector: string) { return [...this.querySelectorAll<T>(selector)]; }
+
+    connectedCallback() {
+      this.#wire();
+      void this.#boot();
+    }
+
+    async #boot() {
+      this.dataset.state = 'loading';
+      try {
+        const [catalog, jurisdictions, topo] = await Promise.all([
+          getJson<Catalog>('/data/catalog.json'),
+          getJson<JurisdictionsFile>('/data/geo/jurisdictions.json'),
+          getJson<Topo>('/data/geo/us-albers.topo.json'),
+        ]);
+        const build = document.body.dataset.buildId;
+        if (catalog.build_id !== build || jurisdictions.build_id !== build || jurisdictions.jurisdiction_count !== jurisdictions.rows.length) {
+          throw new Error('catalog or jurisdictions: data from another build');
+        }
+        this.#measures = new Map(catalog.measures.map((m) => [m.id, m]));
+        this.#places = places(jurisdictions);
+        this.#byFips = new Map(this.#places.map((p) => [p.fips, p]));
+        this.#buildMap(topo);
+        this.#ctx = urlContext(catalog.measures, jurisdictions);
+      } catch (e) {
+        this.#refuse(e);
+        return;
+      }
+      const here = location.pathname + location.search;
+      const state = parseExplore(here, this.#ctx);
+      // A typed or old address becomes its canonical form without adding a history entry.
+      if (exploreHref(state) !== here) history.replaceState(null, '', exploreHref(state) + location.hash);
+      addEventListener('popstate', () => this.#show(parseExplore(location.pathname + location.search, this.#ctx!)));
+      this.#one<HTMLFieldSetElement>('.controls').disabled = false;
+      this.#show(state);
+    }
+
+    /** The one path for a reader's change: serialize, parse back, push, draw from what was parsed. */
+    #go(next: ExploreState) {
+      const state = parseExplore(exploreHref(next), this.#ctx!);
+      const href = exploreHref(state);
+      if (href !== location.pathname + location.search) history.pushState(null, '', href);
+      this.#show(state);
+    }
+
+    #show(state: ExploreState) {
+      this.#state = state;
+      const seq = ++this.#seq;
+      this.#syncControls(state);
+      const file = this.#files.get(state.metric);
+      if (file) {
+        this.#render(state, file);
+        return;
+      }
+      // Never leave one measure's figures, or its name, on the page while another's file loads.
+      this.dataset.state = 'loading';
+      this.#clear();
+      this.#name(state);
+      this.#one('.status').textContent = LOADING;
+      this.#one('.map svg').setAttribute('aria-busy', 'true');
+      this.#load(state.metric).then(
+        (loaded) => { if (seq === this.#seq) this.#render(state, loaded); },
+        (e) => { if (seq === this.#seq) this.#refuse(e); },
+      );
+    }
+
+    #load(id: string): Promise<MetricFile> {
+      let pending = this.#pending.get(id);
+      if (!pending) {
+        pending = getJson<MetricFile>(`/data/metrics/${id}.json`).then((file) => {
+          // Rows are matched to places by position, so a file from another build would put figures on the wrong places.
+          const n = this.#places.length;
+          if (file.build_id !== document.body.dataset.buildId || file.jurisdiction_count !== n || file.rows.length !== n) {
+            throw new Error(`${id}: data from another build`);
+          }
+          this.#files.set(id, file);
+          return file;
+        });
+        pending.catch(() => this.#pending.delete(id));
+        this.#pending.set(id, pending);
+      }
+      return pending;
+    }
+
+    /** The title, map label, table title and column head for an address. They need no figures. */
+    #name(state: ExploreState) {
+      const measure = this.#measures.get(state.metric)!;
+      const named: Named = { measure, places: this.#places };
+      document.title = pageTitle(state, named);
+      this.#one('.map svg').setAttribute('aria-label', mapLabel(state, named));
+      this.#one('.cap-name').textContent = tableTitle(state, named).slice(TABLE_NO.length);
+      this.#one('[data-sort="value"]').textContent = measure.short_name;
+    }
+
+    #refuse(e: unknown) {
+      console.error(e);
+      this.#clear();
+      this.#one('.map svg').removeAttribute('aria-busy');
+      const atlas = el('a', undefined, 'Jurisdiction Atlas');
+      atlas.href = '/atlas';
+      this.#one('.status').replaceChildren('The map could not be loaded. Every figure is in the ', atlas, '.');
+      this.dataset.state = 'refused';
+    }
+
+    #clear() {
+      this.#data = undefined;
+      this.#tableKey = '';
+      this.#one('tbody').replaceChildren();
+      this.#one('.all').hidden = true;
+      this.#one('.status').textContent = '';
+      // No old colour may sit under a new caption. Cleared means outlines: a path with no fill at all paints black.
+      for (const path of this.#paths.values()) this.#paint(path, 'out', 'none');
+      for (const selector of ['.readout', '.key', '.key-src', 'figcaption', '.panel', '.headnote']) this.#one(selector).replaceChildren();
+    }
+
+    /** One path per county and per state, once. A draw only changes fills. */
+    #buildMap(topo: Topo) {
+      const { counties, states, state_borders } = topo.objects;
+      if (counties.geometries.length + states.geometries.length !== this.#places.length) throw new Error('map: data from another build');
+      const svg = this.#one<SVGSVGElement>('.map svg');
+      const [x0, y0, x1, y1] = topo.bbox as number[];
+      this.#whole = `${x0} ${y0} ${x1 - x0} ${y1 - y0}`;
+      svg.style.aspectRatio = `${x1 - x0} / ${y1 - y0}`;
+      svg.setAttribute('viewBox', this.#whole);
+      for (const [name, object] of [['counties', counties], ['states', states]] as const) {
+        const group = document.createDocumentFragment();
+        for (const f of feature(topo, object).features) {
+          const path = document.createElementNS(SVG, 'path');
+          path.setAttribute('d', shape(f.geometry as Polygon | MultiPolygon));
+          path.dataset.fips = String(f.id);
+          path.dataset.fill = 'out';
+          path.setAttribute('fill', 'none');
+          this.#paths.set(String(f.id), path);
+          group.append(path);
+        }
+        this.#one(`.map .${name}`).replaceChildren(group);
+      }
+      this.#one('.map .borders').setAttribute('d', mesh(topo, state_borders).coordinates.map(ring).join(''));
+      new ResizeObserver(() => this.#scaleHatch()).observe(svg);
+    }
+
+    #paint(path: SVGPathElement, fill: string, color: string) {
+      if (path.dataset.fill === fill && path.getAttribute('fill') === color) return;
+      path.dataset.fill = fill;
+      path.setAttribute('fill', color);
+    }
+
+    /** The hatch tile stays 8 CSS pixels however far a state is zoomed. */
+    #scaleHatch() {
+      const svg = this.#one<SVGSVGElement>('.map svg');
+      const [, , w, h] = (svg.getAttribute('viewBox') ?? '').split(' ').map(Number);
+      if (!svg.clientWidth || !svg.clientHeight || !w || !h) return;
+      const unitsPerPixel = Math.max(w / svg.clientWidth, h / svg.clientHeight);
+      this.#one('#ea-hatch').setAttribute('patternTransform', `scale(${unitsPerPixel})`);
+    }
+
+    #map(state: ExploreState, data: ExploreData) {
+      const svg = this.#one<SVGSVGElement>('.map svg');
+      const view = mapView(state, data);
+      const ramp = rampFor(data.measure.polarity);
+      for (const [fips, fill] of view.fills) {
+        const path = this.#paths.get(fips);
+        if (path) this.#paint(path, String(fill), fill === 'out' ? 'none' : fill === 'none' ? 'url(#ea-hatch)' : ramp[fill]);
+      }
+      const scopeKey = `${state.level} ${state.state}`;
+      if (scopeKey !== this.#scopeKey) {
+        this.#scopeKey = scopeKey;
+        for (const p of this.#places) this.#paths.get(p.fips)?.toggleAttribute('data-far', !inScope(p, state));
+      }
+      svg.removeAttribute('aria-busy');
+      this.#one('.map .counties').toggleAttribute('hidden', state.level !== 'county');
+      this.#one('.map .states').toggleAttribute('hidden', state.level !== 'state');
+
+      const scope = state.state ? this.#places.find((p) => p.level === 'state' && p.stateAbbr === state.state) : undefined;
+      const [x, y, w, h] = scope?.albers ?? [0, 0, 0, 0];
+      const box = scope ? `${x - FRAME * w} ${y - FRAME * h} ${(1 + 2 * FRAME) * w} ${(1 + 2 * FRAME) * h}` : this.#whole;
+      if (svg.getAttribute('viewBox') !== box) {
+        svg.setAttribute('viewBox', box);
+        this.#scaleHatch();
+      }
+
+      const d = (state.fips && this.#paths.get(state.fips)?.getAttribute('d')) || '';
+      for (const selector of ['.map .halo', '.map .sel']) {
+        if (d) this.#one(selector).setAttribute('d', d);
+        else this.#one(selector).removeAttribute('d');
+      }
+
+      const key = legend(state, data, view);
+      const item = (swatch: HTMLElement, text: string, num = false) => {
+        const li = el('li');
+        li.append(swatch, el('span', num ? 'num' : undefined, text));
+        return li;
+      };
+      const classes = (key?.classes ?? []).map((c) => {
+        const swatch = el('span', 'sw');
+        swatch.style.background = c.color;
+        return item(swatch, c.range, true);
+      });
+      this.#one('.key').replaceChildren(
+        ...classes,
+        item(el('span', 'sw none'), NO_ESTIMATE),
+        ...(key?.showOut ? [item(el('span', 'sw out'), 'Not in this view')] : []),
+      );
+      this.#one('.key-src').textContent = key?.source ?? '';
+      this.#one('.map figcaption').textContent = caption(state, data);
+    }
+
+    #render(state: ExploreState, file: MetricFile) {
+      const data: ExploreData = { measure: this.#measures.get(state.metric)!, places: this.#places, metric: file };
+      this.#name(state);
+      this.#data = data;
+      this.#one('.status').textContent = statusLine(state, data);
+      this.#map(state, data);
+      this.#panel(state, data);
+      this.#table(state, data);
+      this.dataset.state = 'drawn';
+      if (!this.#marked) {
+        this.#marked = true;
+        // For the speed measurement: after the frame that shows the first map, not merely after the DOM changed.
+        requestAnimationFrame(() => setTimeout(() => performance.mark('explorer-drawn')));
+      }
+    }
+
+    #panel(state: ExploreState, data: ExploreData) {
+      const place = state.fips ? this.#byFips.get(state.fips) : undefined;
+      const heading = el('h2');
+      // Focusable by script only: when a panel button removes itself, the keyboard lands here.
+      heading.tabIndex = -1;
+      const body = place ? this.#placePanel(state, data, place, heading) : this.#measurePanel(state, data, heading);
+      this.#one('.panel').replaceChildren(heading, ...body);
+    }
+
+    #stateOf(abbr: string) { return this.#places.find((p) => p.level === 'state' && p.stateAbbr === abbr); }
+
+    /** Nothing selected: what the measure is, the US figure, and the spread at the level shown. */
+    #measurePanel(state: ExploreState, data: ExploreData, heading: HTMLElement): HTMLElement[] {
+      const { measure, metric } = data;
+      const adj = adjKey(state.adj);
+      const word = state.adj === 'age' ? 'age-adjusted' : 'crude';
+      heading.textContent = measure.name;
+      const out = [
+        line(undefined, measure.description),
+        line(undefined, measure.methodology_note),
+        line(undefined, `${ESTIMATE_LABEL.us} `, num(pct(measure.us[adj][0])), `, ${word}, ${measure.data_year} survey.`),
+      ];
+      const s = metric.summary[state.level]?.[adj];
+      if (s) {
+        const [one, many] = state.level === 'state' ? ['State', 'states'] : ['County', 'counties'];
+        out.push(line(undefined, `${one} range `, num(`${pct(s.min)}–${pct(s.max)}`), ', median ', num(pct(s.median)), ` (${word}, `, num(int(s.n_valid)), ` ${many})`));
+      }
+      return out;
+    }
+
+    #placePanel(state: ExploreState, data: ExploreData, place: Place, heading: HTMLElement): HTMLElement[] {
+      const county = place.level === 'county';
+      const home = this.#stateOf(place.stateAbbr);
+      const active = adjKey(state.adj);
+      const row = indicatorRow(data, place);
+      const ctx = { level: place.level, polarity: data.measure.polarity, fips: place.fips };
+      heading.textContent = county && home && home.name !== place.namelsad ? `${place.namelsad}, ${home.name}` : place.name;
+
+      const facts = line(undefined, 'FIPS ', num(place.fips), '. Population ', num(int(place.pop)), '.');
+      if (county && place.nchs !== null) facts.append(` Urban–rural class: ${NCHS_NAMES[place.nchs]}.`);
+      const out: HTMLElement[] = [facts];
+      if (!passes(place, data.metric.rows[place.index], state)) out.push(line('note', 'Outside the current filter.'));
+
+      // Both estimate types, the active one first, each with its interval, source label and year.
+      const year = yearTag(row);
+      const estimate = (adj: Adj): [string, (string | Node)[]] => {
+        const v = modeView(row, adj, ctx);
+        const name = adj === 'aa' ? 'Age-adjusted' : 'Crude';
+        if (v.empty) return [name, [el('span', 'none', v.empty)]];
+        const parts: (string | Node)[] = [num(v.value!)];
+        if (v.ci) parts.push(' ', el('span', 'ci num', v.ci));
+        parts.push(`. ${ESTIMATE_LABEL[place.level]}${year ? `, ${year.year}` : ''}.`);
+        if (year?.earlier) parts.push(' ', el('span', 'earlier', `${year.earlier}.`));
+        return [name, parts];
+      };
+      const order: Adj[] = active === 'aa' ? ['aa', 'cr'] : ['cr', 'aa'];
+      out.push(terms('est', order.map(estimate)));
+
+      // Comparisons and position, for the active type only, and only when it has a figure.
+      const v = modeView(row, active, ctx);
+      if (!v.empty) {
+        const cmp: [string, (string | Node)[]][] = [];
+        if (v.badge) cmp.push(['Compared with US', [badge(v.badge.label, v.badge.tone), `. ${ESTIMATE_LABEL.us} `, num(pct(data.measure.us[active][0])), '.']]);
+        if (county && home) {
+          const stateRow = indicatorRow(data, home);
+          const none = stateSentence(stateRow, active);
+          cmp.push([home.name, none ? [el('span', 'none', none)] : [num(pct(stateRow[active]!.value!)), `. ${ESTIMATE_LABEL.state}.`]]);
+        }
+        if (v.rank) {
+          const among = place.fips === '11001' ? '' : county ? ` counties in ${home?.name ?? place.stateAbbr}` : ' states (DC included)';
+          cmp.push(['Rank', [`${v.rank}${among}.`]]);
+        }
+        if (v.percentile) cmp.push(['National position', [`${v.percentile}.`]]);
+        out.push(terms('cmp', cmp));
+      }
+
+      const acts = el('p', 'acts');
+      const factbook = el('a', undefined, 'View full Factbook');
+      factbook.href = county ? countyUrl(place.stateSlug, place.slug) : stateUrl(place.stateSlug);
+      acts.append(factbook);
+      if (!county) acts.append(button('Show counties', 'counties'));
+      acts.append(button('Clear selection', 'clear'));
+      out.push(acts);
+      return out;
+    }
+
+    #table(state: ExploreState, data: ExploreData, focusRow?: number) {
+      // The selected place does not change the rows, so selecting one leaves them, and the keyboard's place, alone.
+      const rowsKey = JSON.stringify([state.metric, state.adj, state.level, state.state, state.nchs, state.range]);
+      // "Show all" is for the list it was pressed on. Kept across changes, every repaint would rebuild thousands of rows.
+      if (rowsKey !== this.#rowsKey) this.#all = false;
+      this.#rowsKey = rowsKey;
+      const key = JSON.stringify([rowsKey, this.#sort, this.#all]);
+      if (key !== this.#tableKey) {
+        this.#tableKey = key;
+        const county = state.level === 'county';
+        const rows = tableRows(state, data, this.#sort);
+        // A list only a little over the page (the 51 states) is shown whole: a button for one more row helps nobody.
+        const shown = this.#all || rows.length <= PAGE + SLACK ? rows : rows.slice(0, PAGE);
+        const year = data.metric.data_year;
+        this.#one('.headnote').textContent =
+          `[${data.measure.name}, percent, ${state.adj === 'age' ? 'age-adjusted' : 'crude'}, with its 95% confidence interval under each figure. ${ESTIMATE_LABEL[state.level]}, ${year} survey.]`;
+        for (const b of this.#all$<HTMLButtonElement>('thead button')) {
+          const th = b.closest('th')!;
+          if (b.dataset.sort === this.#sort.key) th.setAttribute('aria-sort', this.#sort.dir === 'asc' ? 'ascending' : 'descending');
+          else th.removeAttribute('aria-sort');
+        }
+        this.#one('.c-nchs').hidden = !county;
+        const body = document.createDocumentFragment();
+        for (const r of shown) body.append(rowEl(r, county));
+        this.#one('tbody').replaceChildren(body);
+        const more = this.#one('.all');
+        more.hidden = shown.length === rows.length;
+        more.querySelector('button')!.textContent = `Show all ${int(rows.length)}`;
+        this.#one('.n-empty').hidden = rows.length > 0;
+        const none = this.#one('.n-none');
+        none.hidden = !shown.some((r) => r.value === null);
+        none.textContent = county
+          ? `${NO_ESTIMATE}: CDC PLACES has no estimate for this place and measure.`
+          : `${NO_ESTIMATE}: BRFSS has no ${state.adj === 'age' ? 'age-adjusted' : 'crude'} estimate for this state and measure.`;
+        this.#one('.n-src').textContent = county ? 'Source: CDC PLACES, county modeled estimates.' : 'Source: BRFSS, state survey estimates.';
+      }
+      for (const b of this.#all$<HTMLButtonElement>('tbody button')) b.setAttribute('aria-pressed', String(b.dataset.fips === state.fips));
+      if (focusRow !== undefined) this.#all$<HTMLButtonElement>('tbody button')[focusRow]?.focus();
+    }
+
+    /** Controls show the address, so Back and a rewritten address both appear in them. */
+    #syncControls(s: ExploreState) {
+      const measure = this.#measures.get(s.metric)!;
+      this.#one<HTMLSelectElement>('select[name="metric"]').value = s.metric;
+      for (const r of this.#all$<HTMLInputElement>('input[name="ex-adj"]')) r.checked = r.value === s.adj;
+      for (const r of this.#all$<HTMLInputElement>('input[name="ex-level"]')) r.checked = r.value === s.level;
+      this.#one<HTMLInputElement>('input[name="ex-level"][value="state"]').disabled = !measure.state_published;
+      const why = this.#one('.why');
+      why.hidden = measure.state_published;
+      why.textContent = measure.state_published ? '' : measure.state_not_published_reason ?? 'No state estimates are published for this measure.';
+      this.#one<HTMLSelectElement>('select[name="state"]').value = s.state ?? '';
+
+      const county = s.level === 'county';
+      this.#one('.checks').hidden = !county;
+      for (const c of this.#all$<HTMLInputElement>('input[name="nchs"]')) c.checked = s.nchs.includes(Number(c.value));
+
+      const range = this.#one<HTMLSelectElement>('select[name="range"]');
+      range.querySelector('option[data-custom]')?.remove();
+      // States have no percentile.
+      for (const o of range.options) if (o.value.startsWith('q')) o.hidden = o.disabled = !county;
+      let value = '';
+      if (s.range?.kind === 'v') value = 'v';
+      else if (s.range) {
+        value = `q${s.range.lo}_${s.range.hi}`;
+        if (![...range.options].some((o) => o.value === value)) {
+          const custom = el('option', undefined, `${ordinal(s.range.lo)} to ${ordinal(s.range.hi)} percentile of US counties`);
+          custom.value = value;
+          custom.dataset.custom = '';
+          range.options[range.options.length - 1].before(custom);
+        }
+      }
+      range.value = value;
+      this.#one('.vrange').hidden = s.range?.kind !== 'v';
+      for (const name of ['lo', 'hi'] as const) {
+        this.#one<HTMLInputElement>(`input[name="${name}"]`).value = s.range?.kind === 'v' ? String(s.range[name]) : '';
+      }
+      this.#rangeError(false);
+    }
+
+    #wire() {
+      const on = (selector: string, type: string, handle: (target: HTMLInputElement & HTMLSelectElement, s: ExploreState, e: Event) => void) => {
+        for (const node of this.#all$<HTMLInputElement & HTMLSelectElement>(selector)) {
+          node.addEventListener(type, (e) => { if (this.#ctx && this.#state) handle(node, this.#state, e); });
+        }
+      };
+      on('select[name="metric"]', 'change', (t, s) => this.#go({ ...s, metric: t.value }));
+      on('input[name="ex-adj"]', 'change', (t, s) => this.#go({ ...s, adj: t.value === 'crude' ? 'crude' : 'age' }));
+      // Asking for states from inside one state leaves that state: a state-level map of one state shows nothing.
+      on('input[name="ex-level"]', 'change', (t, s) => this.#go(t.value === 'state' ? { ...s, level: 'state', state: null } : { ...s, level: 'county' }));
+      on('select[name="state"]', 'change', (t, s) => this.#go({ ...s, state: t.value || null }));
+      on('input[name="nchs"]', 'change', (_, s) =>
+        this.#go({ ...s, nchs: this.#all$<HTMLInputElement>('input[name="nchs"]:checked').map((c) => Number(c.value)) }));
+      on('select[name="range"]', 'change', (t, s) => this.#go({ ...s, range: this.#rangeFor(t.value, s) }));
+      // The two ends are typed one after the other, so a pair that is not yet a range waits for its other half.
+      // It is refused in words only when Enter is pressed or the keyboard leaves the pair, and focus is never pulled back.
+      on('.vrange input', 'input', () => this.#rangeError(false));
+      on('.vrange input', 'change', (_, s) => {
+        const next = this.#typedRange(s);
+        if (next) this.#go(next);
+      });
+      on('.vrange input', 'keydown', (_, s, e) => {
+        if ((e as KeyboardEvent).key === 'Enter' && !this.#typedRange(s)) this.#rangeError(true);
+      });
+      this.#one('.vrange').addEventListener('focusout', (e) => {
+        const to = (e as FocusEvent).relatedTarget as Node | null;
+        if (this.#state && !this.#one('.vrange').contains(to) && !this.#typedRange(this.#state)) this.#rangeError(true);
+      });
+
+      on('thead button', 'click', (t, s) => {
+        const key = t.dataset.sort as Sort['key'];
+        const dir = this.#sort.key === key ? (this.#sort.dir === 'asc' ? 'desc' : 'asc') : key === 'place' ? 'asc' : 'desc';
+        this.#sort = { key, dir };
+        this.#redrawTable(s);
+      });
+      on('.all button', 'click', (_, s) => {
+        this.#all = true;
+        this.#redrawTable(s, PAGE);
+      });
+      // A place is chosen the same way from the table and from the map. Choosing the selected place again clears it.
+      // A place outside the scope cannot be selected: asking for it would only drop the selection there is.
+      const pick = (e: Event) => {
+        const place = this.#byFips.get((e.target as Element).closest<HTMLElement | SVGElement>('[data-fips]')?.dataset.fips ?? '');
+        const s = this.#state;
+        if (place && this.#ctx && s && inScope(place, s)) this.#go({ ...s, fips: place.fips === s.fips ? null : place.fips });
+      };
+      this.#one('tbody').addEventListener('click', pick);
+      this.#one('.panel').addEventListener('click', (e) => {
+        const act = (e.target as Element).closest<HTMLButtonElement>('button[data-act]')?.dataset.act;
+        const s = this.#state;
+        if (!act || !s || !this.#ctx) return;
+        // "Show counties" scopes to the selected state, which switches to county level.
+        const place = s.fips ? this.#byFips.get(s.fips) : undefined;
+        this.#go(act === 'counties' && place ? { ...s, state: place.stateAbbr, fips: null } : { ...s, fips: null });
+        this.#one('.panel h2').focus();
+      });
+      const svg = this.#one<SVGSVGElement>('.map svg');
+      svg.addEventListener('click', pick);
+      svg.addEventListener('pointermove', (e) => {
+        const place = this.#byFips.get((e.target as Element).closest<SVGElement>('[data-fips]')?.dataset.fips ?? '');
+        this.#one('.readout').textContent = place && this.#data && this.#state ? readout(this.#data, place, this.#state.adj) : '';
+      });
+      svg.addEventListener('pointerleave', () => { this.#one('.readout').textContent = ''; });
+    }
+
+    /** The state the From and To fields ask for, or null when they do not make a range the grammar accepts. */
+    #typedRange(s: ExploreState): ExploreState | null {
+      const read = (name: string) => {
+        const raw = this.#one<HTMLInputElement>(`input[name="${name}"]`).value.trim();
+        return raw === '' ? NaN : Number(raw);
+      };
+      const next = parseExplore(exploreHref({ ...s, range: { kind: 'v', lo: read('lo'), hi: read('hi') } }), this.#ctx!);
+      return next.range?.kind === 'v' ? next : null;
+    }
+
+    #rangeError(on: boolean) {
+      this.#one('.range-err').hidden = !on;
+      for (const input of this.#all$<HTMLInputElement>('.vrange input')) {
+        if (on) input.setAttribute('aria-invalid', 'true');
+        else input.removeAttribute('aria-invalid');
+      }
+    }
+
+    #redrawTable(s: ExploreState, focusRow?: number) {
+      const file = this.#files.get(s.metric);
+      if (file) this.#table(s, { measure: this.#measures.get(s.metric)!, places: this.#places, metric: file }, focusRow);
+    }
+
+    #rangeFor(value: string, s: ExploreState): Range | null {
+      const q = /^q(\d+)_(\d+)$/.exec(value);
+      if (q) return { kind: 'q', lo: Number(q[1]), hi: Number(q[2]) };
+      if (value !== 'v') return null;
+      // "Value range" starts from the measure's whole range at this level, so the choice is in the address at once.
+      const summary = this.#files.get(s.metric)?.summary[s.level]?.[s.adj === 'age' ? 'aa' : 'cr'];
+      return { kind: 'v', lo: summary ? Math.floor(summary.min) : 0, hi: summary ? Math.ceil(summary.max) : 100 };
+    }
+  }
+
+  customElements.define('ea-explorer', EaExplorer);
+</script>
