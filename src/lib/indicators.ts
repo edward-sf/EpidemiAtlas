@@ -12,12 +12,14 @@ export interface ModeView {
 }
 
 export const ESTIMATE_LABEL = { county: 'Modeled Estimate · CDC PLACES', state: 'Survey Estimate · BRFSS', us: 'US · CDC PLACES' } as const;
+export const NO_ESTIMATE = 'No estimate published';
+export const earlierYear = (year: number) => `Earlier survey year (${year})`;
 
 const NONE: ModeView = { empty: null, value: null, ci: null, rank: null, percentile: null, badge: null };
 
 export function modeView(row: IndicatorRow, adj: Adj, ctx: { level: 'state' | 'county'; polarity: Polarity; fips: string }): ModeView {
   if (row.status === 'not_published') return { ...NONE, empty: 'No state survey estimate published' };
-  if (row.status === 'missing') return { ...NONE, empty: 'No estimate published' };
+  if (row.status === 'missing') return { ...NONE, empty: NO_ESTIMATE };
   const m = row[adj];
   if (!m || m.value === null) return { ...NONE, empty: adj === 'aa' ? 'No age-adjusted estimate published' : 'No crude estimate published' };
 
@@ -44,7 +46,7 @@ export function modeView(row: IndicatorRow, adj: Adj, ctx: { level: 'state' | 'c
 
 export function yearTag(row: IndicatorRow): { year: string; earlier: string | null } | null {
   if (row.status !== 'ok' || row.data_year === null) return null;
-  return { year: `${row.data_year} survey`, earlier: row.backfilled ? `Earlier survey year (${row.data_year})` : null };
+  return { year: `${row.data_year} survey`, earlier: row.backfilled ? earlierYear(row.data_year) : null };
 }
 
 export function stripDomain(summary: Summary | null, markers: number[]): [number, number] {
