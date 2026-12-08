@@ -22,7 +22,7 @@ None of the first three has GIS software or a statistics package open. The full 
 
 EpidemiAtlas puts fragmented US public health data on one State + County FIPS spine and gives three ways in: start from a place (the Atlas, a factbook with a page for each of the 50 states, DC and about 3,144 counties), from a measure (the Data Explorer, a metric-first map) or from a question (Ask). The same figures, with the same caveats, are offered to AI assistants through an MCP server.
 
-Built so far: the Hub and the Atlas. The Data Explorer is part of v1.0 and is not built yet. Ask, the MCP server and the derived features listed under Capabilities and Constraints are planned; design for them only when their own spec exists.
+Built so far: the Hub, the Atlas and the first Data Explorer (one measure on a county or state map, a state scope, an urban–rural filter and a range filter; its zoomable view is deferred). Ask, the MCP server and the derived features listed under Capabilities and Constraints are planned; design for them only when their own spec exists.
 
 Success, from the brief: a user finds any county, reads its full chronic disease profile against state and US norms, and verifies the citation in under 15 seconds; or picks an indicator, filters to a state and identifies the highest-burden counties in under 30 seconds.
 

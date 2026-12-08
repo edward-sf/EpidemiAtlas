@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { expectNoA11yViolations } from './a11y';
 
 const drawn = (page: Page) => expect(page.locator('ea-explorer')).toHaveAttribute('data-state', 'drawn');
 const stateSelect = (page: Page) => page.getByLabel('State', { exact: true });
@@ -603,4 +604,114 @@ test('with nothing selected the panel describes the measure', async ({ page }) =
   await page.getByLabel('Crude').check();
   await expect(panel).toContainText('US · CDC PLACES 15.0%');
   await expect(panel).toContainText('State range 11.1%–16.1%, median 12.0% (crude, 4 states)');
+});
+
+// Accessibility
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`a11y ${colorScheme}: the Explorer in four views`, async ({ browser }) => {
+    const page = await (await browser.newContext({ colorScheme })).newPage();
+    for (const path of ['/explore?metric=diabetes', '/explore?metric=diabetes&state=KY&nchs=1&fips=21111', '/explore?metric=routine-checkup&level=state&fips=51', '/explore?metric=stroke&range=v0_100']) {
+      await page.goto(path);
+      await expect(page.locator('ea-explorer')).toHaveAttribute('data-state', 'drawn');
+      await expectNoA11yViolations(page);
+    }
+  });
+
+  test(`a11y ${colorScheme}: the Explorer with States disabled, with no rows, and refused`, async ({ browser }) => {
+    const page = await (await browser.newContext({ colorScheme })).newPage();
+    for (const path of ['/explore?metric=short-sleep&fips=09170', '/explore?metric=diabetes&range=v50_60']) {
+      await page.goto(path);
+      await expect(page.locator('ea-explorer')).toHaveAttribute('data-state', 'drawn');
+      await expectNoA11yViolations(page);
+    }
+    await page.route('**/data/metrics/diabetes.json', (route) => route.fulfill({ status: 404 }));
+    await page.goto('/explore');
+    await expect(page.locator('ea-explorer')).toHaveAttribute('data-state', 'refused');
+    await expectNoA11yViolations(page);
+  });
+}
+
+test('the whole flow works from the keyboard', async ({ page }) => {
+  await page.goto('/explore?metric=diabetes');
+  await drawn(page);
+  // The outline of whatever carries the focus ring: a hidden radio shows it on its label text.
+  const ring = () => page.evaluate(() => {
+    const active = document.activeElement as HTMLElement;
+    const carrier = active.matches('.seg input') ? (active.nextElementSibling as HTMLElement) : active;
+    const style = getComputedStyle(carrier);
+    return `${style.outlineStyle} ${style.outlineWidth}`;
+  });
+  const tabTo = async (target: ReturnType<Page['locator']>, limit = 12) => {
+    for (let i = 0; i < limit; i++) {
+      await page.keyboard.press('Tab');
+      expect(await ring(), `focus ring at stop ${i}`).toBe('solid 2px');
+      if (await target.evaluate((node) => node === document.activeElement)) return;
+    }
+    throw new Error('Tab never reached the target');
+  };
+
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
+
+  await tabTo(page.getByLabel('Measure'));
+  await page.keyboard.type('Stroke');
+  await expect(page).toHaveURL('/explore?metric=stroke');
+
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('radio', { name: 'Age-adjusted' })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL('/explore?metric=stroke&adj=crude');
+  expect(await ring()).toBe('solid 2px');
+
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('radio', { name: 'Counties' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(stateSelect(page)).toBeFocused();
+  await page.keyboard.type('Virginia');
+  await expect(page).toHaveURL('/explore?metric=stroke&adj=crude&state=VA');
+
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Large central metro')).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(page).toHaveURL('/explore?metric=stroke&adj=crude&state=VA&nchs=1');
+  await expect(page.getByLabel('Large central metro')).toBeFocused();
+
+  await tabTo(rangeSelect(page));
+  // Past the controls: the table region, its three sortable heads, then the first place.
+  const place = page.locator('ea-explorer tbody').getByRole('button', { name: 'Arlington County, VA' });
+  await tabTo(place);
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/explore?metric=stroke&adj=crude&state=VA&nchs=1&fips=51013');
+  await expect(panelOf(page).getByRole('heading')).toHaveText('Arlington County, Virginia');
+  await expect(place).toBeFocused();
+
+  // Back from the table into the panel, and out of the selection.
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(panelOf(page).getByRole('button', { name: 'Clear selection' })).toBeFocused();
+  expect(await ring()).toBe('solid 2px');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/explore?metric=stroke&adj=crude&state=VA&nchs=1');
+});
+
+test('at phone width the page is one column and nothing overflows sideways except the table wrapper', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  for (const path of ['/explore?metric=diabetes', '/explore?metric=diabetes&range=v9_20&fips=09170', '/explore?metric=short-sleep&state=VA']) {
+    await page.goto(path);
+    await drawn(page);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, path).toBeLessThanOrEqual(0);
+    const box = async (selector: string) => (await page.locator(`ea-explorer ${selector}`).boundingBox())!;
+    const [map, panel, table] = [await box('figure.map'), await box('.panel'), await box('.tbl')];
+    expect(map.y + map.height).toBeLessThanOrEqual(panel.y);
+    expect(panel.y + panel.height).toBeLessThanOrEqual(table.y);
+    for (const b of [map, panel, table]) {
+      expect(b.x).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width).toBeLessThanOrEqual(375);
+    }
+  }
 });

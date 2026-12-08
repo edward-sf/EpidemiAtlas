@@ -177,15 +177,15 @@ This world refuses the product dashboard (cards, headline-figure tiles, a sales 
 - A caveat that would be a tooltip elsewhere is a note mark here.
 - A comparison is always words plus a drawn marker; color only reinforces.
 - A missing value is a sentence, never a zero, a dash or a blank.
-- Light and dark schemes from the same tokens; pages read without JavaScript.
+- Light and dark schemes from the same tokens; pages read without JavaScript (the Data Explorer is the one exception).
 
 **Fixed constraints** (not design choices; do not trade them away):
 
 - Exact UI labels come from the implementation plan. Do not rename "Data Explorer", "Jurisdiction Atlas", "Search places and indicators", "Estimate type", "Age-adjusted", "Crude", "Compared with US", "About this measure", "Copy Citation", "No estimate published" and the like.
 - Source labels are never blurred. `Modeled Estimate · CDC PLACES` and `Survey Estimate · BRFSS` are in use; anything the product derives itself (nothing yet) is labeled `Computed by EpidemiAtlas`.
 - WCAG 2.1 AA in both schemes.
-- Every page reads in full without JavaScript. Script only adds search, table filter and sort, and copy-to-clipboard.
-- Script on a Factbook page stays under 25 KB gzipped.
+- Every page reads in full without JavaScript, except the Data Explorer, which says so and points to the Atlas. Elsewhere script only adds search, table filter and sort, and copy-to-clipboard.
+- Script on a Factbook page and on the Explorer page stays under 25 KB gzipped.
 - Motion only under `prefers-reduced-motion: no-preference`.
 - A page built from the fixture carries the synthetic-data notice strip.
 
@@ -220,7 +220,7 @@ Defined in `src/lib/color-scales.ts`; five-class ColorBrewer ramps, all colorbli
 - **Diverging** (`map-diverging-1..5`, PuOr): only around a real midpoint such as the US value.
 - **Missing** (`map-missing` with a 1px diagonal hatch in `map-missing-hatch`, 8px tile): a place with no estimate. It must never look like the lowest class.
 
-No map legend has shipped yet; when one is built it lists the five classes in order with their value ranges as text and shows the hatched swatch labelled "No estimate published".
+A map legend lists the five classes in order with their value ranges as text and shows the hatched swatch labelled "No estimate published". The Explorer's legend is described under Components.
 
 ### Named Rules
 
@@ -264,7 +264,7 @@ The family is self-hosted as four variable files (roman and italic, latin and la
 
 ## Layout
 
-**Page frame.** `body` is a column: skip link, running head, optional synthetic-data strip, `main`, footer. There is no page max-width; everything is inset by `--gutter` (`clamp(16px, 4vw, 56px)`). `main` has 26px above and 56px below. A simple page (the Explorer stub, the 404) is an `h1` followed by paragraphs directly in `main`.
+**Page frame.** `body` is a column: skip link, running head, optional synthetic-data strip, `main`, footer. There is no page max-width; everything is inset by `--gutter` (`clamp(16px, 4vw, 56px)`). `main` has 26px above and 56px below. A simple page (the 404) is an `h1` followed by paragraphs directly in `main`.
 
 **Running head.** A flex row aligned on the baseline: brand, then a `nav` with the two section links (24px apart), then the search button pushed right. Under it a 4px petrol double rule, full width. The current section is bold ink with no underline. At 640px and below the nav wraps to its own row under the brand and button, and the button shrinks to 15px text with 4px 10px padding.
 
@@ -276,6 +276,8 @@ The family is self-hosted as four variable files (roman and italic, latin and la
 - **Rail:** "On this page" contents (an ordered list without markers; table entries read "Table 1. Chronic Conditions"), then the locator figure above a hairline with an italic caption under it ("Figure 1. ..."), then bordering counties (county) or the "Explore ... on Map" link (state). From 861px the rail is sticky 14px from the top and scrolls on its own if taller than the window.
 - **Body:** the estimate switch, the tables (56px between them), then closing sections (peers, sources and citation) each capped at `--measure` and separated by 56px.
 - **860px and below:** one column in source order: head, rail, body, 22px apart. The locator is capped at 260px wide.
+
+**Explorer (`/explore`).** Source order, which is also the phone order: the `h1`, the controls, the status line, then a two-column grid of `minmax(0, 6fr)` and `minmax(0, 5fr)`, 56px apart, aligned at the top. The left column is the map figure; the right column is the place panel and then the table. From 861px the map figure is sticky 14px from the top, so it stays in view beside a long table, and scrolls on its own if taller than the window. At 860px and below the grid is one column, 22px apart: map, panel, table. The controls are two wrapping baseline rows (measure, estimate type, level; then state, urban–rural class, range), 32px between controls and 8px between rows, and simply wrap on a phone.
 
 **Spacing scale.** 4, 8, 14, 22, 32, 56px (`--space-1` to `--space-6`). Row padding is 6px at read density and 3px at operate density (`data-density` on `html`; only the Explorer uses operate). Rhythm is tight inside a table and generous between tables.
 
@@ -318,7 +320,7 @@ Petrol, always underlined (1px, offset 0.16em); the underline thickens to 2px on
 
 ### Estimate switch
 
-A `fieldset` with a legend ("Estimate type") and two radio labels in a baseline row. The radios are visually hidden over their labels. The unchecked option looks like a link; the checked one is bold ink with a 2px petrol underline. It works with CSS only: every figure renders both modes in `data-adj="aa"` and `data-adj="cr"` spans, and the checked radio hides one set.
+A `fieldset` with a legend ("Estimate type") and two radio labels in a baseline row. The radios are visually hidden over their labels. The unchecked option looks like a link; the checked one is bold ink with a 2px petrol underline. On Factbook pages it works with CSS only: every figure renders both modes in `data-adj="aa"` and `data-adj="cr"` spans, and the checked radio hides one set. The look is the class `.seg`; the Explorer uses it for its own "Estimate type" and "Level" groups, which are scripted. A disabled option is grey ink with no underline, and the reason it is disabled is written beside the group in italic grey.
 
 ### Statistical table
 
@@ -380,6 +382,30 @@ The rail's contents list is the lighter form: no rules, 3px between items, links
 - **Urban–rural bar:** a 12px-high bar of petrol segments shaded by opacity from most urban (full) to most rural, with the caption above and a wrapping key of class names and percentages below. Every share is written as text.
 - Figures are numbered on a page like tables.
 
+### Explorer controls
+
+Native controls with a visible label to the left of each, 16px. A `select` and a number input are square, 1px hairline border, paper background, ink text, padding 3px 6px, like the filter input. Checkboxes are native, 15px, with `accent-color` petrol and the label to the right; a group of them is a `fieldset` whose legend sits on the same line. All controls are disabled until the page has its data. Under the controls a 15px grey status line states the result in words ("Showing 16 of 159 counties in Georgia.") and is a live region. A control that does not apply (urban–rural class and percentile ranges at state level) is hidden, not greyed.
+
+### Explorer map figure
+
+An inline SVG of real boundaries on the Albers frame, above a hairline, with one `path` per place. It is one image with a label naming the measure, estimate type and scope; its shapes are not focusable, and the table is the keyboard path to every place.
+
+- **A place has one of three states, which must not be confused.** *Has a value and is inside the scope and filters:* a ramp fill with a 0.5px paper outline. *No estimate:* the hatch over grey. *Outside the scope or filter:* no fill, a 0.5px grey hairline outline only.
+- **State borders** are 1px ink, drawn over the places. Strokes keep their width when a state is framed, and the hatch tile stays 8px.
+- **Selected place:** its outline again, drawn last: a 2.5px petrol stroke over a 5px paper halo, no fill.
+- **A state scope** frames the map on the state's bounds with an 8% margin; other states' counties stay as outlines.
+- **Readout:** one 15px line under the map, reserved even when empty, naming the place under the pointer: name, value or "No estimate published", population. It is hidden from screen readers; the table carries the same figures.
+- **Legend:** a wrapping row of 14px square swatches, each followed by its text: the five classes in order with their value ranges, the hatched swatch "No estimate published", and, when a scope or filter is active, an outlined empty swatch "Not in this view". Under it a 15px grey line names whose quintiles the classes are ("Classes: quintiles of US counties").
+- **Caption:** italic 14px, "Figure 1. Measure by county, age-adjusted, 2023 survey; 187 counties use an earlier survey year. Modeled Estimate · CDC PLACES."
+
+### Explorer place panel
+
+Opened by a 2px ink rule and closed by a 1px ink rule, with no box or tint. An `h2` names the selected place ("Clay County, Georgia") or, with nothing selected, the measure. Under it, 16px: a facts sentence line as on a Factbook head; "Outside the current filter." in italic when that is so; then figures set as the short definition list (a bold term ending in a full stop, then its sentence on the same line): "Age-adjusted" and "Crude" (the active one first), each with its interval in grey, its source label and survey year; then "Compared with US" (the badge and the US figure), the state's figure, "Rank" and "National position" for the active estimate type. A missing figure is its italic grey sentence. Last, a row with the "View full Factbook" link and compact buttons ("Show counties", "Clear selection").
+
+### Explorer table
+
+The statistical table as a plain listing: caption "Table 1. Counties in Georgia", a bracketed headnote, sortable heads, a source line. The row header is a button that selects the place: it looks like a link, and when pressed it is bold ink with a 2px petrol underline, like the switch's checked option. The value cell carries the interval and any "Earlier survey year" line under the figure; rows are top-aligned. The urban–rural class cell may wrap to two lines. The first 50 rows are drawn, followed by a "Show all N" button; a list of 60 or fewer is shown whole. An empty result is one sentence in the notes: "No place is inside this filter."
+
 ### Search dialog
 
 A native `dialog`, up to 640px wide, 32px from the top, paper with a 1px ink border and square corners. The top bar holds a 20px input with only a grey bottom rule and an italic grey placeholder, and a compact "Close" button, over the petrol double rule. Results are grouped under italic grey group names with an ink rule; each result is a row with the name at left and grey 15px detail at right, a grey hairline under it. The keyboard-selected row is bold on tint with a 3px petrol bar at its left edge. A 15px italic grey status line reports counts.
@@ -428,5 +454,6 @@ The only motion is the browser's cross-document view transition, enabled inside 
 - **Don't** use red, or rank places as good and bad; a rank states position and which end is the highest value.
 - **Don't** make a headline-figure tile: a large number in isolation without its interval, year and source.
 - **Don't** reflow a table into stacked blocks on a phone.
-- **Don't** animate anything outside `prefers-reduced-motion: no-preference`, and don't make reading depend on script.
+- **Don't** animate anything outside `prefers-reduced-motion: no-preference`, and don't make reading depend on script (the Explorer is the one stated exception).
+- **Don't** set a `fill` in CSS on a map shape: a place takes its colour from its `fill` attribute, which any CSS declaration overrides.
 - **Don't** reword a UI label that the implementation plan fixes.

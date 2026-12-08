@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, test } from 'vitest';
 import { exploreHref, parseExplore, urlContext } from '../../src/lib/explore/url';
@@ -29,22 +29,28 @@ const allFiles = walk(DIST);
 const htmlFiles = allFiles.filter((f) => f.endsWith('.html'));
 const jsFiles = allFiles.filter((f) => f.endsWith('.js'));
 
-// Distinct scripts a page loads: external <script src> files plus inline text, gzipped.
+// Distinct scripts a page loads: external <script src> files, every file they import, and inline text, gzipped.
 function scriptBytes(html: string): number {
   let total = 0;
   const seen = new Set<string>();
+  const addFile = (file: string, from: string) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    expect(isFile(file), `script ${file} (from ${from}) exists`).toBe(true);
+    const source = readFileSync(file, 'utf8');
+    total += gz(source);
+    // Static and dynamic imports of sibling chunks, as the bundler writes them.
+    for (const m of source.matchAll(/(?:\bfrom|\bimport)\s*\(?\s*["'](\.{1,2}\/[^"']+\.js)["']/g)) addFile(join(dirname(file), m[1]), file);
+  };
   for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
     const [, attrs, body] = m;
     if (/type=["']?application\/ld\+json/i.test(attrs)) continue;
     const src = attrs.match(/\bsrc=["']?([^"'\s>]+)/i)?.[1];
-    const key = src ?? body;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    if (src) {
-      const file = join(DIST, src.split(/[?#]/)[0]);
-      expect(isFile(file), `script ${src} exists`).toBe(true);
-      total += gz(readFileSync(file));
-    } else total += gz(body);
+    if (src) addFile(join(DIST, src.split(/[?#]/)[0]), 'the page');
+    else if (!seen.has(body)) {
+      seen.add(body);
+      total += gz(body);
+    }
   }
   return total;
 }
@@ -70,6 +76,13 @@ describe('build acceptance', () => {
     const bytes = pages.map((f) => scriptBytes(read(f)));
     console.log(`largest Factbook page script total: ${Math.max(...bytes)} bytes gzipped`);
     expect(Math.max(...bytes)).toBeLessThan(25 * 1024);
+  });
+
+  test('script on the Explorer page is under 25 KB gzipped', () => {
+    const bytes = scriptBytes(read('explore/index.html'));
+    console.log(`Explorer page script total: ${bytes} bytes gzipped`);
+    expect(bytes).toBeGreaterThan(0);
+    expect(bytes).toBeLessThan(25 * 1024);
   });
 
   test('every internal link resolves', () => {
