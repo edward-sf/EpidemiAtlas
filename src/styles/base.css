@@ -175,14 +175,18 @@ body:has(input[name='adj'][value='cr']:checked) [data-adj='cr'] { display: rever
   .adj { display: none; }
 }
 
-.adj { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); border: 0; padding: 0; margin: var(--space-3) 0 var(--space-5); font-size: 16px; }
-.adj legend { float: left; padding: 0; }
-.adj label { position: relative; cursor: pointer; }
-.adj input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.adj span { color: var(--accent-primary); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.16em; }
-.adj label:hover span { text-decoration-thickness: 2px; }
-.adj input:checked + span { color: var(--text-primary); font-weight: 700; text-decoration: none; border-bottom: 2px solid var(--accent-primary); }
-.adj input:focus-visible + span { outline: 2px solid var(--accent-primary); outline-offset: 3px; }
+.adj { margin: var(--space-3) 0 var(--space-5); }
+/* The switch's look, shared with the Explorer's own radio groups (which are scripted, so not hidden above). */
+.seg { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); border: 0; padding: 0; min-width: 0; font-size: 16px; }
+.seg legend { float: left; padding: 0; }
+.seg label { position: relative; cursor: pointer; }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg label > span { color: var(--accent-primary); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.16em; }
+.seg label:hover > span { text-decoration-thickness: 2px; }
+.seg input:checked + span { color: var(--text-primary); font-weight: 700; text-decoration: none; border-bottom: 2px solid var(--accent-primary); }
+.seg input:focus-visible + span { outline: 2px solid var(--accent-primary); outline-offset: 3px; }
+.seg input:disabled { cursor: default; }
+.seg input:disabled + span { color: var(--text-muted); text-decoration: none; }
 
 /* Statistical tables: numbered caption, bracketed headnote, heavy top rule, italic column heads, dot leaders. */
 .tbl { margin-bottom: var(--space-6); }

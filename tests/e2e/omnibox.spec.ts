@@ -9,7 +9,7 @@ test('keyboard: open, search, go to a county', async ({ page }) => {
   const box = page.getByRole('combobox', { name: NAME });
   await expect(box).toBeFocused();
   await box.fill('fairfax');
-  await expect(page.getByRole('option')).toHaveCount(2);
+  await expect(page.getByRole('dialog').getByRole('option')).toHaveCount(2);
   await expect(page.getByRole('status', { name: 'Search results' })).toHaveText('2 places, 0 indicators');
   await page.keyboard.press('ArrowDown');
   await expect(box).toHaveAttribute('aria-activedescendant', /.+/);
@@ -32,7 +32,7 @@ test('an indicator result goes to the Explorer', async ({ page }) => {
   await page.goto('/explore');
   await page.getByRole('button', { name: NAME }).click();
   await page.getByRole('combobox', { name: NAME }).fill('bmi');
-  await expect(page.getByRole('option')).toHaveCount(1);
+  await expect(page.getByRole('dialog').getByRole('option')).toHaveCount(1);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL('/explore?metric=obesity');
@@ -68,7 +68,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.goto('/explore');
     await page.getByRole('button', { name: NAME }).click();
     await page.getByRole('combobox', { name: NAME }).fill('fairfax');
-    await expect(page.getByRole('option')).toHaveCount(2);
+    await expect(page.getByRole('dialog').getByRole('option')).toHaveCount(2);
     await expectNoA11yViolations(page);
   });
 }

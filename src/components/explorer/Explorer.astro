@@ -1,0 +1,487 @@
+---
+// The Data Explorer. The address is the only state: every control change builds a new address,
+// the address is canonicalized, and the page redraws from it. Design: docs/specs/2026-12-07-data-explorer-design.md.
+import { loadCatalog, loadStates } from '../../lib/data';
+import { defaultMetric } from '../../lib/explore/url';
+import { NCHS_NAMES } from '../../lib/format';
+
+const catalog = loadCatalog();
+const byId = new Map(catalog.measures.map((m) => [m.id, m]));
+const first = byId.get(defaultMetric(catalog.measures))!;
+const states = [...loadStates()].sort((a, b) => a.name.localeCompare(b.name));
+// "Highest" and "lowest" describe the value and never judge it.
+const presets = [
+  { value: 'q90_100', text: 'Highest 10% of US counties' },
+  { value: 'q80_100', text: 'Highest 20% of US counties' },
+  { value: 'q0_20', text: 'Lowest 20% of US counties' },
+  { value: 'q0_10', text: 'Lowest 10% of US counties' },
+];
+---
+
+<ea-explorer data-state="idle">
+  <p class="noscript">The Data Explorer needs JavaScript. Every figure it shows is also in the <a href="/atlas">Jurisdiction Atlas</a>.</p>
+  <div class="ui">
+    <div class="controls">
+      <div class="row">
+        <span class="field">
+          <label for="ex-metric">Measure</label>
+          <select id="ex-metric" name="metric" autocomplete="off">
+            {catalog.domains.map((d) => (
+              <optgroup label={d.name}>
+                {d.measure_ids.map((id) => <option value={id} selected={id === first.id}>{byId.get(id)!.name}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </span>
+        <fieldset class="seg">
+          <legend>Estimate type</legend>
+          <label><input type="radio" name="ex-adj" value="age" checked autocomplete="off" /><span>Age-adjusted</span></label>
+          <label><input type="radio" name="ex-adj" value="crude" autocomplete="off" /><span>Crude</span></label>
+        </fieldset>
+        <fieldset class="seg">
+          <legend>Level</legend>
+          <label><input type="radio" name="ex-level" value="county" checked autocomplete="off" /><span>Counties</span></label>
+          <label><input type="radio" name="ex-level" value="state" aria-describedby="ex-why" autocomplete="off" /><span>States</span></label>
+          <span class="why" id="ex-why" hidden></span>
+        </fieldset>
+      </div>
+      <div class="row">
+        <span class="field">
+          <label for="ex-state">State</label>
+          <select id="ex-state" name="state" autocomplete="off">
+            <option value="">All states</option>
+            {states.map((s) => <option value={s.abbr}>{s.name}</option>)}
+          </select>
+        </span>
+        <fieldset class="checks">
+          <legend>Urban–rural class</legend>
+          {Object.entries(NCHS_NAMES).map(([code, name]) => (
+            <label><input type="checkbox" name="nchs" value={code} autocomplete="off" /><span>{name}</span></label>
+          ))}
+        </fieldset>
+        <span class="field">
+          <label for="ex-range">Range</label>
+          <select id="ex-range" name="range" autocomplete="off">
+            <option value="">All values</option>
+            {presets.map((p) => <option value={p.value}>{p.text}</option>)}
+            <option value="v">Value range</option>
+          </select>
+        </span>
+        <span class="vrange" hidden>
+          <label class="field"><span>From</span><input type="number" name="lo" min="0" max="100" step="0.1" inputmode="decimal" aria-describedby="ex-unit" autocomplete="off" /></label>
+          <label class="field"><span>To</span><input type="number" name="hi" min="0" max="100" step="0.1" inputmode="decimal" aria-describedby="ex-unit" autocomplete="off" /></label>
+          <span class="vh" id="ex-unit">Percent, from 0 to 100.</span>
+        </span>
+      </div>
+    </div>
+    <p class="status" role="status"></p>
+
+    <div class="grid">
+      <figure class="map"></figure>
+      <div class="side">
+        <section class="panel" aria-label="Selected place"></section>
+        <div class="tbl">
+          <div class="scroll" role="region" tabindex="0" aria-labelledby="ex-cap">
+            <table aria-labelledby="ex-cap">
+              <caption>
+                <span class="cap" id="ex-cap"><span class="tn">Table 1.</span> <span class="cap-name">US counties</span></span>
+                <span class="headnote"></span>
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col"><button type="button" data-sort="place">Place</button></th>
+                  <th scope="col" aria-sort="descending"><button type="button" data-sort="value">{first.short_name}</button></th>
+                  <th scope="col"><button type="button" data-sort="pop">Population</button></th>
+                  <th scope="col" class="c-nchs txt">Urban–rural class</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="all" hidden><button type="button" class="btn"></button></p>
+          <div class="notes">
+            <p class="n-empty" hidden>No place is inside this filter.</p>
+            <p class="n-none" hidden></p>
+            <p class="n-src"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</ea-explorer>
+
+<!-- Global, under the element's name: rows and options made by the script carry no scoped-style attribute. -->
+<style is:global>
+  ea-explorer { display: block; }
+  ea-explorer [hidden] { display: none !important; }
+  /* The one page that does not read without script: it says so and points to the Atlas. */
+  ea-explorer .noscript { display: none; }
+  @media (scripting: none) {
+    ea-explorer .noscript { display: block; }
+    ea-explorer .ui { display: none; }
+  }
+
+  ea-explorer .controls { font-size: 16px; margin-bottom: var(--space-3); }
+  ea-explorer .row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-5); }
+  ea-explorer .row + .row { margin-top: var(--space-2); }
+  ea-explorer .field { display: inline-flex; align-items: baseline; gap: var(--space-2); max-width: 100%; }
+  ea-explorer select,
+  ea-explorer input[type='number'] {
+    font: inherit;
+    color: var(--text-primary);
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: 0;
+    padding: 3px 6px;
+  }
+  ea-explorer select { min-width: 0; max-width: 100%; }
+  ea-explorer input[type='number'] { width: 5.5em; }
+  ea-explorer .vrange { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); }
+  ea-explorer .checks { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); border: 0; padding: 0; min-width: 0; }
+  ea-explorer .checks legend { float: left; padding: 0; }
+  ea-explorer .checks label { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; cursor: pointer; }
+  ea-explorer input[type='checkbox'] { accent-color: var(--accent-primary); width: 15px; height: 15px; margin: 0; translate: 0 2px; cursor: pointer; }
+  ea-explorer .why { font-size: 15px; font-style: italic; color: var(--text-muted); }
+  ea-explorer .status { font-size: 15px; color: var(--text-muted); max-width: none; min-height: 1lh; margin-bottom: var(--space-4); }
+
+  ea-explorer .grid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); column-gap: var(--space-6); align-items: start; }
+  @media (max-width: 860px) {
+    ea-explorer .grid { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-4); }
+  }
+
+  ea-explorer .tbl { margin-bottom: 0; }
+  ea-explorer .tbl .txt { text-align: left; }
+  /* The class name may take two lines, so the place name keeps its width in a narrow column. */
+  ea-explorer .tbl :is(th, td).txt { white-space: normal; width: 6.4em; }
+  /* A place button is an inline block, whose baseline is its last line; top alignment keeps the figure beside the first. */
+  ea-explorer .tbl tbody :is(th, td) { vertical-align: top; }
+  ea-explorer .tbl td.none { text-align: right; } /* a missing figure sits where its column's figures do */
+  /* A place name selects the place: it reads as a link until pressed, then as the estimate switch's checked option. */
+  ea-explorer tbody th button {
+    font: inherit;
+    color: var(--accent-primary);
+    background: none;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    text-align: left;
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.16em;
+  }
+  ea-explorer tbody th button:hover { text-decoration-thickness: 2px; }
+  ea-explorer tbody th button[aria-pressed='true'] { color: var(--text-primary); font-weight: 700; text-decoration: none; border-bottom: 2px solid var(--accent-primary); }
+  ea-explorer .all { margin-top: var(--space-3); }
+</style>
+
+<script>
+  import { tableRows, tableTitle, pageTitle, statusLine, type Sort, type TableRow } from '../../lib/explore/text';
+  import { exploreHref, parseExplore, urlContext, type ExploreState, type Range, type UrlContext } from '../../lib/explore/url';
+  import { places, type ExploreData, type Place } from '../../lib/explore/view';
+  import { int, ordinal } from '../../lib/format';
+  import { ESTIMATE_LABEL, NO_ESTIMATE } from '../../lib/indicators';
+  import type { Catalog, JurisdictionsFile, Measure, MetricFile } from '../../lib/types';
+
+  /** Table rows drawn before "Show all". Keeps a change of measure inside the speed budget. */
+  const PAGE = 50;
+  const BAD_RANGE = 'From must be lower than To, and both between 0 and 100.';
+  const TABLE_NO = 'Table 1. ';
+
+  async function getJson<T>(url: string): Promise<T> {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+    return r.json() as Promise<T>;
+  }
+
+  function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function rowEl(r: TableRow, county: boolean): HTMLTableRowElement {
+    const tr = el('tr');
+    const th = el('th');
+    th.scope = 'row';
+    const name = el('button', undefined, r.label);
+    name.type = 'button';
+    name.dataset.fips = r.fips;
+    name.setAttribute('aria-pressed', 'false');
+    th.append(name);
+    // A place with no value shows the sentence, never a number.
+    const value = r.value === null ? el('td', 'none', r.valueText) : el('td');
+    if (r.value !== null) {
+      value.append(el('span', 'v num', r.valueText));
+      if (r.ciText) value.append(el('span', 'ci', r.ciText));
+      if (r.earlier) value.append(el('span', 'earlier', r.earlier));
+    }
+    tr.append(th, value, el('td', 'num', int(r.pop)));
+    if (county) tr.append(el('td', 'txt', r.nchs ?? ''));
+    return tr;
+  }
+
+  class EaExplorer extends HTMLElement {
+    #ctx?: UrlContext;
+    #measures = new Map<string, Measure>();
+    #places: Place[] = [];
+    /** Measure files that loaded and belong to this build. */
+    #files = new Map<string, MetricFile>();
+    #pending = new Map<string, Promise<MetricFile>>();
+    #state?: ExploreState;
+    /** Counts every view shown, so a file that arrives late can tell it is no longer wanted. */
+    #seq = 0;
+    #sort: Sort = { key: 'value', dir: 'desc' };
+    #all = false;
+    #tableKey = '';
+    #marked = false;
+
+    #one<T extends Element = HTMLElement>(selector: string) { return this.querySelector<T>(selector)!; }
+    #all$<T extends Element = HTMLElement>(selector: string) { return [...this.querySelectorAll<T>(selector)]; }
+
+    connectedCallback() {
+      this.#wire();
+      void this.#boot();
+    }
+
+    async #boot() {
+      this.dataset.state = 'loading';
+      try {
+        const [catalog, jurisdictions] = await Promise.all([
+          getJson<Catalog>('/data/catalog.json'),
+          getJson<JurisdictionsFile>('/data/geo/jurisdictions.json'),
+        ]);
+        const build = document.body.dataset.buildId;
+        if (catalog.build_id !== build || jurisdictions.build_id !== build || jurisdictions.jurisdiction_count !== jurisdictions.rows.length) {
+          throw new Error('catalog or jurisdictions: data from another build');
+        }
+        this.#measures = new Map(catalog.measures.map((m) => [m.id, m]));
+        this.#places = places(jurisdictions);
+        this.#ctx = urlContext(catalog.measures, jurisdictions);
+      } catch (e) {
+        this.#refuse(e);
+        return;
+      }
+      const here = location.pathname + location.search;
+      const state = parseExplore(here, this.#ctx);
+      // A typed or old address becomes its canonical form without adding a history entry.
+      if (exploreHref(state) !== here) history.replaceState(null, '', exploreHref(state) + location.hash);
+      addEventListener('popstate', () => this.#show(parseExplore(location.pathname + location.search, this.#ctx!)));
+      this.#show(state);
+    }
+
+    /** The one path for a reader's change: serialize, parse back, push, draw from what was parsed. */
+    #go(next: ExploreState) {
+      const state = parseExplore(exploreHref(next), this.#ctx!);
+      const href = exploreHref(state);
+      if (href !== location.pathname + location.search) history.pushState(null, '', href);
+      this.#show(state);
+    }
+
+    #show(state: ExploreState) {
+      this.#state = state;
+      const seq = ++this.#seq;
+      this.#syncControls(state);
+      const file = this.#files.get(state.metric);
+      if (file) {
+        this.#render(state, file);
+        return;
+      }
+      // Never leave one measure's figures under another's title while its file loads.
+      this.dataset.state = 'loading';
+      this.#clear();
+      this.#load(state.metric).then(
+        (loaded) => { if (seq === this.#seq) this.#render(state, loaded); },
+        (e) => { if (seq === this.#seq) this.#refuse(e); },
+      );
+    }
+
+    #load(id: string): Promise<MetricFile> {
+      let pending = this.#pending.get(id);
+      if (!pending) {
+        pending = getJson<MetricFile>(`/data/metrics/${id}.json`).then((file) => {
+          // Rows are matched to places by position, so a file from another build would put figures on the wrong places.
+          const n = this.#places.length;
+          if (file.build_id !== document.body.dataset.buildId || file.jurisdiction_count !== n || file.rows.length !== n) {
+            throw new Error(`${id}: data from another build`);
+          }
+          this.#files.set(id, file);
+          return file;
+        });
+        pending.catch(() => this.#pending.delete(id));
+        this.#pending.set(id, pending);
+      }
+      return pending;
+    }
+
+    #refuse(e: unknown) {
+      console.error(e);
+      this.#clear();
+      const atlas = el('a', undefined, 'Jurisdiction Atlas');
+      atlas.href = '/atlas';
+      this.#one('.status').replaceChildren('The map could not be loaded. Every figure is in the ', atlas, '.');
+      this.dataset.state = 'refused';
+    }
+
+    #clear() {
+      this.#tableKey = '';
+      this.#one('tbody').replaceChildren();
+      this.#one('.all').hidden = true;
+      this.#one('.status').textContent = '';
+    }
+
+    #render(state: ExploreState, file: MetricFile) {
+      const data: ExploreData = { measure: this.#measures.get(state.metric)!, places: this.#places, metric: file };
+      document.title = pageTitle(state, data);
+      this.#one('.status').textContent = statusLine(state, data);
+      this.#table(state, data);
+      this.dataset.state = 'drawn';
+      if (!this.#marked) {
+        this.#marked = true;
+        performance.mark('explorer-drawn');
+      }
+    }
+
+    #table(state: ExploreState, data: ExploreData, focusRow?: number) {
+      // The selected place does not change the rows, so selecting one leaves them, and the keyboard's place, alone.
+      const key = JSON.stringify([state.metric, state.adj, state.level, state.state, state.nchs, state.range, this.#sort, this.#all]);
+      if (key !== this.#tableKey) {
+        this.#tableKey = key;
+        const county = state.level === 'county';
+        const rows = tableRows(state, data, this.#sort);
+        const shown = this.#all ? rows : rows.slice(0, PAGE);
+        const year = data.metric.data_year;
+        this.#one('.cap-name').textContent = tableTitle(state, data).slice(TABLE_NO.length);
+        this.#one('.headnote').textContent =
+          `[${data.measure.name}, percent, ${state.adj === 'age' ? 'age-adjusted' : 'crude'}, with its 95% confidence interval under each figure. ${ESTIMATE_LABEL[state.level]}, ${year} survey.]`;
+        this.#one('[data-sort="value"]').textContent = data.measure.short_name;
+        for (const b of this.#all$<HTMLButtonElement>('thead button')) {
+          const th = b.closest('th')!;
+          if (b.dataset.sort === this.#sort.key) th.setAttribute('aria-sort', this.#sort.dir === 'asc' ? 'ascending' : 'descending');
+          else th.removeAttribute('aria-sort');
+        }
+        this.#one('.c-nchs').hidden = !county;
+        const body = document.createDocumentFragment();
+        for (const r of shown) body.append(rowEl(r, county));
+        this.#one('tbody').replaceChildren(body);
+        const more = this.#one('.all');
+        more.hidden = shown.length === rows.length;
+        more.querySelector('button')!.textContent = `Show all ${int(rows.length)}`;
+        this.#one('.n-empty').hidden = rows.length > 0;
+        const none = this.#one('.n-none');
+        none.hidden = !shown.some((r) => r.value === null);
+        none.textContent = county
+          ? `${NO_ESTIMATE}: CDC PLACES has no estimate for this place and measure.`
+          : `${NO_ESTIMATE}: BRFSS has no ${state.adj === 'age' ? 'age-adjusted' : 'crude'} estimate for this state and measure.`;
+        this.#one('.n-src').textContent = county ? 'Source: CDC PLACES, county modeled estimates.' : 'Source: BRFSS, state survey estimates.';
+      }
+      for (const b of this.#all$<HTMLButtonElement>('tbody button')) b.setAttribute('aria-pressed', String(b.dataset.fips === state.fips));
+      if (focusRow !== undefined) this.#all$<HTMLButtonElement>('tbody button')[focusRow]?.focus();
+    }
+
+    /** Controls show the address, so Back and a rewritten address both appear in them. */
+    #syncControls(s: ExploreState) {
+      const measure = this.#measures.get(s.metric)!;
+      this.#one<HTMLSelectElement>('select[name="metric"]').value = s.metric;
+      for (const r of this.#all$<HTMLInputElement>('input[name="ex-adj"]')) r.checked = r.value === s.adj;
+      for (const r of this.#all$<HTMLInputElement>('input[name="ex-level"]')) r.checked = r.value === s.level;
+      this.#one<HTMLInputElement>('input[name="ex-level"][value="state"]').disabled = !measure.state_published;
+      const why = this.#one('.why');
+      why.hidden = measure.state_published;
+      why.textContent = measure.state_published ? '' : measure.state_not_published_reason ?? 'No state estimates are published for this measure.';
+      this.#one<HTMLSelectElement>('select[name="state"]').value = s.state ?? '';
+
+      const county = s.level === 'county';
+      this.#one('.checks').hidden = !county;
+      for (const c of this.#all$<HTMLInputElement>('input[name="nchs"]')) c.checked = s.nchs.includes(Number(c.value));
+
+      const range = this.#one<HTMLSelectElement>('select[name="range"]');
+      range.querySelector('option[data-custom]')?.remove();
+      // States have no percentile.
+      for (const o of range.options) if (o.value.startsWith('q')) o.hidden = o.disabled = !county;
+      let value = '';
+      if (s.range?.kind === 'v') value = 'v';
+      else if (s.range) {
+        value = `q${s.range.lo}_${s.range.hi}`;
+        if (![...range.options].some((o) => o.value === value)) {
+          const custom = el('option', undefined, `${ordinal(s.range.lo)} to ${ordinal(s.range.hi)} percentile of US counties`);
+          custom.value = value;
+          custom.dataset.custom = '';
+          range.options[range.options.length - 1].before(custom);
+        }
+      }
+      range.value = value;
+      this.#one('.vrange').hidden = s.range?.kind !== 'v';
+      for (const name of ['lo', 'hi'] as const) {
+        const input = this.#one<HTMLInputElement>(`input[name="${name}"]`);
+        input.setCustomValidity('');
+        input.value = s.range?.kind === 'v' ? String(s.range[name]) : '';
+      }
+    }
+
+    #wire() {
+      const on = (selector: string, type: string, handle: (target: HTMLInputElement & HTMLSelectElement, s: ExploreState) => void) => {
+        for (const node of this.#all$<HTMLInputElement & HTMLSelectElement>(selector)) {
+          node.addEventListener(type, () => { if (this.#ctx && this.#state) handle(node, this.#state); });
+        }
+      };
+      on('select[name="metric"]', 'change', (t, s) => this.#go({ ...s, metric: t.value }));
+      on('input[name="ex-adj"]', 'change', (t, s) => this.#go({ ...s, adj: t.value === 'crude' ? 'crude' : 'age' }));
+      // Asking for states from inside one state leaves that state: a state-level map of one state shows nothing.
+      on('input[name="ex-level"]', 'change', (t, s) => this.#go(t.value === 'state' ? { ...s, level: 'state', state: null } : { ...s, level: 'county' }));
+      on('select[name="state"]', 'change', (t, s) => this.#go({ ...s, state: t.value || null }));
+      on('input[name="nchs"]', 'change', (_, s) =>
+        this.#go({ ...s, nchs: this.#all$<HTMLInputElement>('input[name="nchs"]:checked').map((c) => Number(c.value)) }));
+      on('select[name="range"]', 'change', (t, s) => this.#go({ ...s, range: this.#rangeFor(t.value, s) }));
+      on('.vrange input', 'input', (t) => t.setCustomValidity(''));
+      on('.vrange input', 'change', (t, s) => {
+        const read = (name: string) => {
+          const raw = this.#one<HTMLInputElement>(`input[name="${name}"]`).value.trim();
+          return raw === '' ? NaN : Number(raw);
+        };
+        const next = parseExplore(exploreHref({ ...s, range: { kind: 'v', lo: read('lo'), hi: read('hi') } }), this.#ctx!);
+        // The grammar drops a range that is not one. Say so at the field instead of silently removing the filter.
+        if (next.range?.kind !== 'v') {
+          t.setCustomValidity(BAD_RANGE);
+          t.reportValidity();
+          return;
+        }
+        this.#go(next);
+      });
+
+      on('thead button', 'click', (t, s) => {
+        const key = t.dataset.sort as Sort['key'];
+        const dir = this.#sort.key === key ? (this.#sort.dir === 'asc' ? 'desc' : 'asc') : key === 'place' ? 'asc' : 'desc';
+        this.#sort = { key, dir };
+        this.#redrawTable(s);
+      });
+      on('.all button', 'click', (_, s) => {
+        this.#all = true;
+        this.#redrawTable(s, PAGE);
+      });
+      this.#one('tbody').addEventListener('click', (e) => {
+        const name = (e.target as Element).closest<HTMLButtonElement>('button[data-fips]');
+        if (!name || !this.#state) return;
+        // Pressing the selected place again clears the selection.
+        this.#go({ ...this.#state, fips: name.dataset.fips === this.#state.fips ? null : name.dataset.fips! });
+      });
+    }
+
+    #redrawTable(s: ExploreState, focusRow?: number) {
+      const file = this.#files.get(s.metric);
+      if (file) this.#table(s, { measure: this.#measures.get(s.metric)!, places: this.#places, metric: file }, focusRow);
+    }
+
+    #rangeFor(value: string, s: ExploreState): Range | null {
+      const q = /^q(\d+)_(\d+)$/.exec(value);
+      if (q) return { kind: 'q', lo: Number(q[1]), hi: Number(q[2]) };
+      if (value !== 'v') return null;
+      // "Value range" starts from the measure's whole range at this level, so the choice is in the address at once.
+      const summary = this.#files.get(s.metric)?.summary[s.level]?.[s.adj === 'age' ? 'aa' : 'cr'];
+      return { kind: 'v', lo: summary ? Math.floor(summary.min) : 0, hi: summary ? Math.ceil(summary.max) : 100 };
+    }
+  }
+
+  customElements.define('ea-explorer', EaExplorer);
+</script>
