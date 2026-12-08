@@ -21,7 +21,8 @@ const presets = [
 <ea-explorer data-state="idle">
   <p class="noscript">The Data Explorer needs JavaScript. Every figure it shows is also in the <a href="/atlas">Jurisdiction Atlas</a>.</p>
   <div class="ui">
-    <div class="controls">
+    <!-- Disabled until the script has the data: a choice made before then would be lost. -->
+    <fieldset class="controls" disabled>
       <div class="row">
         <span class="field">
           <label for="ex-metric">Measure</label>
@@ -73,7 +74,7 @@ const presets = [
           <span class="vh" id="ex-unit">Percent, from 0 to 100.</span>
         </span>
       </div>
-    </div>
+    </fieldset>
     <p class="status" role="status"></p>
 
     <div class="grid">
@@ -121,7 +122,7 @@ const presets = [
     ea-explorer .ui { display: none; }
   }
 
-  ea-explorer .controls { font-size: 16px; margin-bottom: var(--space-3); }
+  ea-explorer .controls { border: 0; padding: 0; min-width: 0; font-size: 16px; margin-bottom: var(--space-3); }
   ea-explorer .row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-5); }
   ea-explorer .row + .row { margin-top: var(--space-2); }
   ea-explorer .field { display: inline-flex; align-items: baseline; gap: var(--space-2); max-width: 100%; }
@@ -268,6 +269,7 @@ const presets = [
       // A typed or old address becomes its canonical form without adding a history entry.
       if (exploreHref(state) !== here) history.replaceState(null, '', exploreHref(state) + location.hash);
       addEventListener('popstate', () => this.#show(parseExplore(location.pathname + location.search, this.#ctx!)));
+      this.#one<HTMLFieldSetElement>('.controls').disabled = false;
       this.#show(state);
     }
 

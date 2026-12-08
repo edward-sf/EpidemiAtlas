@@ -269,3 +269,20 @@ test('without JavaScript the page points to the Atlas', async ({ browser }) => {
   await expect(page.getByLabel('Measure')).toBeHidden();
   await expect(page.locator('ea-explorer table')).toBeHidden();
 });
+
+test('the controls cannot be used until the page can act on them', async ({ page }) => {
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  await page.route('**/data/catalog.json', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/explore');
+  // A choice made before the data arrives would be lost, so none can be made.
+  await expect(page.getByLabel('Measure')).toBeDisabled();
+  await expect(page.getByLabel('Crude')).toBeDisabled();
+  release();
+  await expect(page.getByLabel('Measure')).toBeEnabled();
+  await page.getByLabel('Measure').selectOption('obesity');
+  await expect(page).toHaveURL('/explore?metric=obesity');
+});
