@@ -242,6 +242,7 @@ Shared helpers the Hub map already has (`rowIndex`, `classIndex`, the ramps, the
 
 - First map drawn in under 1.5 s from navigation start with a warm cache, and a change of measure or filter painted in under 100 ms, both at the median of 10 runs in Chromium at 4× CPU throttle. The repaint is timed from a real click to the next painted frame (the browser's Event Timing), as in the measurement in Section 3. Two clicks are timed: the estimate-type switch, which recolours every county exactly as a change of measure does once that measure's file is in memory, and an urban–rural checkbox.
 - The measurement runs in the deploy workflow against the real build, before the deploy step. It writes both medians to the job summary and fails the run when either is over budget. **Author:** if the gate proves flaky on the runner, it becomes a report and the partner is told.
+- **Update, 2026-12-08. Partner.** The first run on the runner measured a first map of 698 ms and repaints of 136 and 152 ms. It was not flaky: the runner is about 3.5 times slower than the machine the budgets were set on, so 4× throttle there is about 14× that machine. In the deploy workflow the measurement is now a report: it writes the medians to the job summary, raises a warning when one is over budget, and does not stop the deploy. Run by hand (`npm run test:perf`) it is still a gate, and it still fails anywhere if the map or the 3,144-row table does not work on the real build.
 
 **By hand**
 

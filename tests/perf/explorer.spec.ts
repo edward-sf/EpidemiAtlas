@@ -1,5 +1,11 @@
 // The Data Explorer's speed budgets (design section 8), measured on a real build in Chromium at 4x CPU throttle.
-// The deploy workflow runs this before it deploys. It refuses the fixture: eight counties prove nothing about 3,144.
+// It refuses the fixture: eight counties prove nothing about 3,144.
+//
+// Run as "npm run test:perf" it is a gate: a median over budget fails. The budgets were set on a developer's machine.
+// The deploy workflow sets PERF_REPORT_ONLY=1, because its runner is about 3.5 times slower than that machine, so 4x
+// throttle there is far slower than any reader's device. In that mode a median over budget is reported, with a warning,
+// and does not fail; everything else in this file still can.
+// PERF_CPU_RATE changes the throttle (default 4). About 14 on a fast laptop reproduces the runner's numbers.
 import { appendFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -8,6 +14,8 @@ const FIRST_MAP_MS = 1500;
 const REPAINT_MS = 100;
 /** Event Timing reports nothing under 16 ms, so a click with no entry took at most that. */
 const FLOOR_MS = 16;
+const REPORT_ONLY = process.env.PERF_REPORT_ONLY === '1';
+const CPU_RATE = Number(process.env.PERF_CPU_RATE ?? 4);
 
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 const drawn = (page: Page) => expect(page.locator('ea-explorer')).toHaveAttribute('data-state', 'drawn');
@@ -30,7 +38,8 @@ test('the Explorer meets its speed budgets on a real build', async ({ page, requ
   expect(catalog.synthetic).toBe(false);
 
   const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  expect(CPU_RATE, 'PERF_CPU_RATE is a number from 1 up').toBeGreaterThanOrEqual(1);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_RATE });
 
   // First map: navigation start to the frame that shows it, with the files already in the browser's cache.
   await page.goto('/explore?metric=diabetes');
@@ -74,14 +83,22 @@ test('the Explorer meets its speed budgets on a real build', async ({ page, requ
   const filter = await timeClicks(page, () => page.getByLabel('Micropolitan').click());
   await expect(page).toHaveURL('/explore?metric=diabetes');
 
-  const lines = [
-    `Explorer first map: ${Math.round(median(first))} ms (budget ${FIRST_MAP_MS})`,
-    `Explorer estimate-type repaint: ${Math.round(median(recolour))} ms (budget ${REPAINT_MS})`,
-    `Explorer filter repaint: ${Math.round(median(filter))} ms (budget ${REPAINT_MS})`,
-  ];
+  const results = [
+    { name: 'Explorer first map', ms: median(first), budget: FIRST_MAP_MS },
+    { name: 'Explorer estimate-type repaint', ms: median(recolour), budget: REPAINT_MS },
+    { name: 'Explorer filter repaint', ms: median(filter), budget: REPAINT_MS },
+  ].map((r) => ({ ...r, over: !(r.ms < r.budget), line: `${r.name}: ${Math.round(r.ms)} ms (budget ${r.budget})` }));
+  const lines = results.map((r) => r.line);
   for (const line of lines) console.log(line);
   console.log(`all runs: first map ${first.map(Math.round).join(' ')}; estimate type ${recolour.join(' ')}; filter ${filter.join(' ')}`);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.map((l) => `- ${l}`).join('\n')}\n`);
+  const over = results.filter((r) => r.over);
+  // In the deploy workflow a missed budget is a visible warning on the run, not a stopped deploy.
+  if (REPORT_ONLY) for (const r of over) console.log(`::warning title=Explorer speed::${r.line}, over budget at ${CPU_RATE}x CPU throttle. Reported only; the deploy continues.`);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const mode = REPORT_ONLY ? 'reported only, not a gate' : 'a gate';
+    const rows = results.map((r) => `- ${r.line}${r.over ? ' **over budget**' : ''}`);
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Explorer speed (${CPU_RATE}x CPU throttle, median of ${RUNS}; ${mode})\n\n${rows.join('\n')}\n`);
+  }
 
   // The long table, which the eight-county fixture cannot show.
   const rows = page.locator('ea-explorer tbody tr');
@@ -94,7 +111,5 @@ test('the Explorer meets its speed budgets on a real build', async ({ page, requ
   await expect(rows).toHaveCount(50);
   await expect(page.getByRole('button', { name: `Show all ${catalog.counts.counties.toLocaleString('en-US')}` })).toBeVisible();
 
-  expect(median(first), lines[0]).toBeLessThan(FIRST_MAP_MS);
-  expect(median(recolour), lines[1]).toBeLessThan(REPAINT_MS);
-  expect(median(filter), lines[2]).toBeLessThan(REPAINT_MS);
+  if (!REPORT_ONLY) expect(over.map((r) => r.line), 'medians over budget').toEqual([]);
 });
