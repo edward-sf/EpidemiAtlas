@@ -188,3 +188,16 @@ export interface JurisdictionsFile {
   columns: string[];
   rows: JurisdictionRow[];
 }
+
+/** A runtime metrics row, positional: [aa_val, aa_lo, aa_hi, cr_val, cr_lo, cr_hi, aa_pct, cr_pct, aa_rank, cr_rank, yr_offset, status]. Status is 0 ok, 1 missing, 2 not published. */
+export type MetricRow = (number | null)[];
+
+/** One public/data/metrics/<id>.json: a row per jurisdiction, in jurisdictions.json order. */
+export interface MetricFile extends Omit<MetricHeader, 'earlier'> {
+  build_id: string;
+  jurisdiction_count: number;
+  measure_id: string;
+  data_year: number;
+  columns: string[];
+  rows: MetricRow[];
+}
