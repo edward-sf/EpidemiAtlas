@@ -270,7 +270,7 @@ The family is self-hosted as four variable files (roman and italic, latin and la
 
 **Synthetic-data strip.** One italic 15px line, full width, with a hairline under it.
 
-**Factbook grid (state and county pages).** A two-column grid: a 250px rail and a `minmax(0, 1fr)` main column, 56px apart. Source order is head, rail, body, so the title comes first for reading and focus; grid areas place the rail at the left spanning both rows.
+**Factbook grid (state and county pages).** A two-column grid: a 250px rail and a `minmax(0, 1fr)` main column, 56px apart. From 861px to 1439px wide the rail is 200px and the gap 22px, and a county table's Estimate and Compared with US columns tighten to 106px and 268px, so all seven columns are on screen in a 1280px window with no cell gaining a line. Source order is head, rail, body, so the title comes first for reading and focus; grid areas place the rail at the left spanning both rows.
 
 - **Head:** breadcrumb (15px, links separated by " / ", current place as plain text), `h1`, the facts line (a wrapping list of short sentences, each ending in a full stop), and on a state page the urban–rural bar.
 - **Rail:** "On this page" contents (an ordered list without markers; table entries read "Table 1. Chronic Conditions"), then the locator figure above a hairline with an italic caption under it ("Figure 1. ..."), then bordering counties (county) or the "Explore ... on Map" link (state). From 861px the rail is sticky 14px from the top and scrolls on its own if taller than the window.
@@ -353,7 +353,7 @@ The signature component. Structure, outside in:
 - **Note marks:** a column head that needs a caveat carries a superscript numbered link to its note. Notes are numbered per table, in column order.
 - **Notes block:** directly under the table, 15px, up to 80ch: numbered notes (superscript number, then the sentence), a key line explaining any drawn marks, a sentence defining each missing-value phrase used in that table, and last the source line beginning "Source:".
 - **Column grid:** indicator tables use `table-layout: fixed` with one set of column widths per page, so every table on a page lines up. The first column takes what is left.
-- **Sideways scroll:** the `.scroll` wrapper is a focusable named region with `overflow-x: auto`. Indicator tables set a minimum width, so on a phone the first column is 230px and Measure plus Estimate fill the screen at rest; the rest scrolls. The caption stays put while the table scrolls. When the table is narrower than its content, an italic line appears under it: "This table continues sideways: " followed by the hidden column names.
+- **Sideways scroll:** the `.scroll` wrapper is a focusable named region with `overflow-x: auto`. Indicator tables set a minimum width, so on a phone the first column is 230px and Measure plus Estimate fill the screen at rest; the rest scrolls. The caption stays put while the table scrolls. When the table is narrower than its content, an italic line appears in the caption, under the headnote and above the column heads, so it is read before the columns: "This table continues sideways: " followed by the hidden column names. Like the caption, it stays put while the table scrolls.
 - **Filter and sort (listing tables):** a square filter input above the table with a grey "Showing n of N" status beside it. Sortable heads become buttons that look like the head text with a dotted grey underline; the sorted column shows a small drawn triangle. Without script the table is simply complete and unsorted.
 
 For a plain listing table (one row per place), the Counties table on a state page is the precedent: caption with number, one header row, a linked row header, right-aligned figures, one source line under it.
@@ -410,7 +410,7 @@ The statistical table as a plain listing: caption "Table 1. Counties in Georgia"
 
 ### Search dialog
 
-A native `dialog`, up to 640px wide, 32px from the top, paper with a 1px ink border and square corners. The top bar holds a 20px input with only a grey bottom rule and an italic grey placeholder, and a compact "Close" button, over the petrol double rule. Results are grouped under italic grey group names with an ink rule; each result is a row with the name at left and grey 15px detail at right, a grey hairline under it. The keyboard-selected row is bold on tint with a 3px petrol bar at its left edge. A 15px italic grey status line reports counts.
+A native `dialog`, up to 640px wide, 32px from the top, paper with a 1px ink border and square corners. The top bar holds a 20px input with only a grey bottom rule and an italic grey placeholder, and a compact "Close" button, over the petrol double rule. Results are grouped under italic grey group names with an ink rule; each result is a row with the name at left and grey 15px detail at right, a grey hairline under it. The keyboard-selected row is bold on tint with a 3px petrol bar at its left edge. A 15px italic grey status line reports counts. The list shows at most eight places; when more match, the line says how many and how to narrow them ("8 of 20 places, 0 indicators. Add a state to narrow the list, for example “clay, mo”.").
 
 ### Sources and citation
 

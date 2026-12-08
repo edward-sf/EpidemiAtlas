@@ -90,6 +90,8 @@ const heads = [
             [Percent of adults 18 and over, <span data-adj="aa">age-adjusted</span><span data-adj="cr">crude</span>, except where “About this measure” names another group.
             {place} figures: <span class="nw">{county ? ESTIMATE_LABEL.county : ESTIMATE_LABEL.state}</span>. US benchmark: <span class="nw">{ESTIMATE_LABEL.us}</span>. Ranges are 95 percent confidence intervals.]
           </span>
+          {/* Above the columns, so a reader learns some are off-screen before reading the ones that are not. */}
+          <span class="more" id={`${t.id}-more`}>This table continues sideways: {cols}.</span>
         </caption>
         <colgroup>
           <col class="c-m" /><col class="c-est" /><col class="c-cmp" /><col class="c-rank" />{county && <col class="c-pos" />}<col class="c-yr" /><col class="c-map" />
@@ -157,7 +159,6 @@ const heads = [
         </tbody>
       </table>
     </div>
-    <p class="more" id={`${t.id}-more`}>This table continues sideways: {cols}.</p>
     <div class="notes">
       {t.notes.marked.map(({ text }, k) => <p id={`${t.id}-n${k + 1}`}><sup>{k + 1}</sup> {text}</p>)}
       {t.notes.key && <p class="legend">

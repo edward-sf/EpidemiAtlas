@@ -105,7 +105,7 @@
 </style>
 
 <script>
-  import { buildSearcher } from '../../lib/search';
+  import { buildSearcher, searchStatus } from '../../lib/search';
 
   type Searcher = ReturnType<typeof buildSearcher>;
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -175,13 +175,12 @@
     list.hidden = !n;
     input.setAttribute('aria-expanded', String(!!n));
     setActive(-1);
-    const p = r.places.length, m = r.measures.length;
     if (pendingEnter) {
       pendingEnter = false;
       const first = options()[0];
       if (first) location.assign(first.href);
     }
-    status.textContent = q.trim() ? `${p} ${p === 1 ? 'place' : 'places'}, ${m} ${m === 1 ? 'indicator' : 'indicators'}` : '';
+    status.textContent = searchStatus(r, q);
   }
 
   // Fetched once, on first open; a failed fetch is retried on the next open.

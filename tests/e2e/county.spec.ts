@@ -141,3 +141,59 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }
   });
 }
+
+// Laptop widths: a county's seven-column table must fit, because "Survey year" is a caveat and "Map" is the way to the Explorer.
+const overflowing = (page: import('@playwright/test').Page) =>
+  page.locator('.tbl.ind .scroll').evaluateAll((regions) => regions.filter((r) => r.scrollWidth > r.clientWidth).length);
+// Text that pokes out of its own cell would run under the next column.
+const spilling = (page: import('@playwright/test').Page) =>
+  page.locator('.tbl.ind tbody td').evaluateAll((cells) =>
+    cells.filter((td) => {
+      const edge = td.getBoundingClientRect().right + 0.5;
+      return [...td.querySelectorAll('span, a, svg')].some((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.right > edge; });
+    }).length);
+
+for (const width of [1280, 1366]) {
+  test(`laptop ${width}px: every column of a county's tables is on screen`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/atlas/kentucky/fayette-county');
+    expect(await page.locator('.tbl.ind .scroll').count()).toBe(5);
+    expect(await overflowing(page)).toBe(0);
+    for (const name of ['Survey year', 'Map']) {
+      const box = (await page.getByRole('columnheader', { name }).first().boundingBox())!;
+      expect(box.x + box.width, name).toBeLessThanOrEqual(width);
+    }
+    await expect(page.getByText('This table continues sideways').first()).toBeHidden();
+    expect(await spilling(page)).toBe(0);
+    for (const adj of ['Crude', 'Age-adjusted']) {
+      await page.getByLabel(adj).check();
+      expect(await spilling(page), adj).toBe(0);
+    }
+  });
+}
+
+test('laptop 1280px: the rail gives way to the table, and comes back on a wide screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/atlas/kentucky/fayette-county');
+  const rail = page.locator('.factbook > .rail');
+  expect((await rail.boundingBox())!.width).toBeLessThanOrEqual(212); // 200px and the 6px focus-ring padding each side
+  await expect(rail.getByRole('link', { name: 'Table 1. Chronic Conditions' })).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  expect((await rail.boundingBox())!.width).toBeGreaterThanOrEqual(250);
+  expect(await overflowing(page)).toBe(0);
+});
+
+test('narrower than the table: the notice sits above the columns, where it is read first', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto('/atlas/kentucky/fayette-county');
+  expect(await overflowing(page)).toBe(5);
+  const first = page.locator('.tbl.ind').first();
+  const notice = first.getByText('This table continues sideways: Compared with US, Rank, National position, Survey year, Map.');
+  await expect(notice).toBeVisible();
+  const [noticeBox, headBox, capBox] = [await notice.boundingBox(), await first.getByRole('columnheader', { name: 'Measure' }).boundingBox(), await first.locator('.cap').boundingBox()];
+  expect(noticeBox!.y).toBeGreaterThan(capBox!.y);
+  expect(noticeBox!.y + noticeBox!.height).toBeLessThanOrEqual(headBox!.y);
+  // It stays put while the table scrolls sideways, as the caption does.
+  await first.locator('.scroll').evaluate((r) => { r.scrollLeft = 200; });
+  expect((await notice.boundingBox())!.x).toBeCloseTo(noticeBox!.x, 0);
+});
