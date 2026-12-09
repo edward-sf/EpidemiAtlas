@@ -1,8 +1,13 @@
 import type { SearchIndex } from './types';
+import { int } from './format';
 import { countyUrl, exploreUrl, stateUrl } from './links';
 
 export interface PlaceHit { fips: string; label: string; sublabel: string; href: string }
 export interface MeasureHit { id: string; label: string; href: string }
+/** `places` holds at most MAX_PLACES; `placeTotal` counts every place that matched. */
+export interface SearchResult { places: PlaceHit[]; placeTotal: number; measures: MeasureHit[] }
+
+const MAX_PLACES = 8;
 
 // Apostrophes are dropped, not spaced, so "obrien" finds O'Brien.
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/\bsaint(e?)\b/g, 'st$1');
@@ -39,15 +44,16 @@ export function buildSearcher(index: SearchIndex) {
   const measures = index.measures.map((m) => ({ m, names: [m.name, m.short_name, ...m.synonyms].map(norm) }));
   const stateNames = new Map(places.filter((x) => x.state).map((x) => [x.abbr, x.name]));
 
-  return (query: string): { places: PlaceHit[]; measures: MeasureHit[] } => {
-    const none = { places: [], measures: [] };
+  return (query: string): SearchResult => {
+    const none = { places: [], placeTotal: 0, measures: [] };
     const cut = query.lastIndexOf(',');
     const q = norm(cut < 0 ? query : query.slice(0, cut));
     const inState = cut < 0 ? '' : norm(query.slice(cut + 1));
     if (!q) return none;
 
     if (/^[0-9]{1,5}$/.test(q) && cut < 0) {
-      return { places: places.filter((x) => x.p[0].startsWith(q)).slice(0, 8).map((x) => placeHit(x.p)), measures: [] };
+      const byFips = places.filter((x) => x.p[0].startsWith(q));
+      return { places: byFips.slice(0, MAX_PLACES).map((x) => placeHit(x.p)), placeTotal: byFips.length, measures: [] };
     }
     const find = (q: string, inState: string) => {
       const found: { p: (typeof places)[number]; t: number }[] = [];
@@ -69,7 +75,8 @@ export function buildSearcher(index: SearchIndex) {
       .sort((a, b) => a.t - b.t || a.i - b.i);
 
     return {
-      places: hits.slice(0, 8).map(({ p }) => placeHit(p.p)),
+      places: hits.slice(0, MAX_PLACES).map(({ p }) => placeHit(p.p)),
+      placeTotal: hits.length,
       measures: inState ? [] : ms.slice(0, 5).map(({ x }) => ({ id: x.m.id, label: x.m.name, href: exploreUrl({ metric: x.m.id }) })),
     };
   };
@@ -79,4 +86,24 @@ export function buildSearcher(index: SearchIndex) {
       ? { fips, label: name, sublabel: `State · FIPS ${fips}`, href: stateUrl(slug) }
       : { fips, label: `${lsad}, ${abbr}`, sublabel: `County · FIPS ${fips}`, href: countyUrl(stateSlug.get(abbr) ?? '', slug) };
   }
+}
+
+const count = (n: number, one: string, many: string) => `${int(n)} ${n === 1 ? one : many}`;
+
+/**
+ * The line under the results. County names repeat across states (18 are called Clay), so when more places
+ * match than are listed it says how many there are and how to narrow them, instead of passing eight off as all.
+ */
+export function searchStatus(r: SearchResult, query: string): string {
+  const q = query.trim();
+  if (!q) return '';
+  const indicators = count(r.measures.length, 'indicator', 'indicators');
+  if (r.placeTotal <= r.places.length) return `${count(r.places.length, 'place', 'places')}, ${indicators}`;
+  const shown = `${int(r.places.length)} of ${int(r.placeTotal)} places, ${indicators}.`;
+  if (/^[0-9]+$/.test(q)) return `${shown} Type more digits to narrow the list.`;
+  // A county's label ends in its state's two letters; borrow the first one for the example.
+  const abbr = r.places.find((p) => p.fips.length === 5)?.label.slice(-2).toLowerCase();
+  if (q.includes(',') || !abbr) return `${shown} Type more of the name to narrow the list.`;
+  // A no-break space keeps the example on one line.
+  return `${shown} Add a state to narrow the list, for example “${q},\u00a0${abbr}”.`;
 }

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { buildSearcher } from '../../src/lib/search';
+import { buildSearcher, searchStatus } from '../../src/lib/search';
 import type { SearchIndex } from '../../src/lib/types';
 
 const index: SearchIndex = JSON.parse(readFileSync('fixtures/mini/public/data/search-index.json', 'utf8'));
@@ -106,5 +106,40 @@ describe('state after a comma', () => {
   it('ignores apostrophes', () => {
     for (const q of ['prince georges', "Prince George's", 'Prince George’s County']) expect(f(q)).toEqual(['24033']);
     for (const q of ['obrien', "O'Brien", 'O’Brien']) expect(f(q)).toEqual(['19141']);
+  });
+});
+
+describe('more matches than are shown', () => {
+  // Eighteen counties share the name Clay; the list shows eight.
+  const states = ['AL', 'AR', 'FL', 'GA', 'IL', 'IN', 'IA', 'KS', 'KY', 'MN', 'MS', 'MO', 'NE', 'NC', 'SD', 'TN', 'TX', 'WV'];
+  const clay: SearchIndex = {
+    ...index,
+    places: [
+      ...states.map((abbr, i): SearchIndex['places'][number] => [String(10 + i), `State ${abbr}`, `State ${abbr}`, abbr, `state-${abbr.toLowerCase()}`, 1000000, null]),
+      ...states.map((abbr, i): SearchIndex['places'][number] => [`${10 + i}027`, 'Clay', 'Clay County', abbr, 'clay-county', 1000 * (i + 1), 6]),
+    ],
+  };
+  const find = buildSearcher(clay);
+  it('counts every match, not only the eight shown', () => {
+    const r = find('clay');
+    expect(r.places).toHaveLength(8);
+    expect(r.placeTotal).toBe(18);
+    expect(r.places[0].label).toBe('Clay County, WV'); // largest population first
+    expect(find('clay, ga')).toMatchObject({ placeTotal: 1, places: [{ label: 'Clay County, GA' }] });
+    expect(find('1').placeTotal).toBe(20); // FIPS prefix: ten states and ten counties begin with 1
+    expect(find('zzz')).toMatchObject({ placeTotal: 0, places: [] });
+  });
+  it('says how many there are and how to narrow them', () => {
+    expect(searchStatus(find('clay'), 'clay')).toBe('8 of 18 places, 0 indicators. Add a state to narrow the list, for example “clay,\u00a0wv”.');
+    expect(searchStatus(find(' Clay '), ' Clay ')).toBe('8 of 18 places, 0 indicators. Add a state to narrow the list, for example “Clay,\u00a0wv”.');
+    expect(searchStatus(find('clay, ga'), 'clay, ga')).toBe('1 place, 0 indicators');
+    expect(searchStatus(find('1'), '1')).toBe('8 of 20 places, 0 indicators. Type more digits to narrow the list.');
+    expect(searchStatus(find('state, '), 'state, ')).toBe('8 of 18 places, 0 indicators. Type more of the name to narrow the list.');
+    expect(searchStatus(find('zzz'), 'zzz')).toBe('0 places, 0 indicators');
+    expect(searchStatus(find(''), '  ')).toBe('');
+  });
+  it('keeps the plain count when nothing is cut', () => {
+    expect(searchStatus(s('fairfax'), 'fairfax')).toBe('2 places, 0 indicators');
+    expect(searchStatus(s('diabetes'), 'diabetes')).toBe('0 places, 1 indicator');
   });
 });

@@ -115,3 +115,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }
   });
 }
+
+test('laptop 1280px: every column of a state\'s tables is on screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/atlas/virginia');
+  const regions = page.locator('.tbl.ind .scroll');
+  expect(await regions.count()).toBe(5);
+  expect(await regions.evaluateAll((rs) => rs.filter((r) => r.scrollWidth > r.clientWidth).length)).toBe(0);
+  const box = (await page.getByRole('columnheader', { name: 'Map' }).first().boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(1280);
+  await expect(page.getByText('This table continues sideways').first()).toBeHidden();
+});

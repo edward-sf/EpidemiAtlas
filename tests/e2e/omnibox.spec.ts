@@ -18,6 +18,17 @@ test('keyboard: open, search, go to a county', async ({ page }) => {
   await expect(page).toHaveURL('/atlas/virginia/fairfax-city'); // 404 until Task 7; the URL is what is asserted
 });
 
+test('more matches than fit: the status says how many and how to narrow them', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: NAME }).click();
+  const box = page.getByRole('combobox', { name: NAME });
+  await box.fill('a');
+  await expect(page.getByRole('dialog').getByRole('option', { name: /FIPS/ })).toHaveCount(8);
+  await expect(page.getByRole('status', { name: 'Search results' })).toHaveText(/^8 of \d+ places, \d+ indicators\. Add a state to narrow the list, for example “a,\s[a-z]{2}”\.$/);
+  await box.fill('fairfax');
+  await expect(page.getByRole('status', { name: 'Search results' })).toHaveText('2 places, 0 indicators');
+});
+
 test('Escape closes and returns focus to the trigger', async ({ page }) => {
   await page.goto('/explore');
   const trigger = page.getByRole('button', { name: NAME });
