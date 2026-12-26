@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { REGIONS } from './format';
-import type { Catalog, CountiesFile, MetricHeader, StateFile } from './types';
+import type { Catalog, CountiesFile, MetricHeader, SearchIndex, StateFile } from './types';
 
 const root = () => process.env.DATA_ROOT ?? '.';
 const pub = (...p: string[]) => join(root(), 'public/data', ...p);
@@ -83,4 +83,19 @@ export function loadMetricHeaders(): Record<string, MetricHeader> {
       return [m.id, { breaks, summary, earlier }];
     }),
   ));
+}
+
+/** The public search index. Its places run in metrics-row order: states, then counties by FIPS. */
+export function loadSearchIndex(): SearchIndex {
+  const file = readJson<SearchIndex>(pub('search-index.json'));
+  checkBuild(file, 'search-index.json');
+  return file;
+}
+
+/** One measure's rows from its public metrics file, one per search-index place. */
+export function loadMetricRows(id: string): (number | null)[][] {
+  const rel = `metrics/${id}.json`;
+  const file = readJson<{ build_id: string; rows: (number | null)[][] }>(pub(rel));
+  checkBuild(file, rel);
+  return file.rows;
 }

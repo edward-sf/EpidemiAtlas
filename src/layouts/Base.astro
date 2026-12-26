@@ -11,20 +11,23 @@ interface Props {
   title: string;
   description: string;
   density?: 'read' | 'operate';
+  /** The visual world. Unset is the earlier one; 'facts' is the Facts Panel (src/styles/facts.css). */
+  world?: 'facts';
 }
 
-const { title, description, density = 'read' } = Astro.props;
+const { title, description, density = 'read', world } = Astro.props;
 const { build_id, synthetic } = loadCatalog();
 ---
 
 <!doctype html>
-<html lang="en" data-density={density}>
+<html lang="en" data-density={density} data-world={world}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href={favicon} />
     <title>{title} · EpidemiAtlas</title>
+    <slot name="head" />
   </head>
   <body data-build-id={build_id}>
     <a class="skip" href="#main">Skip to content</a>

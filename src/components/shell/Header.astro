@@ -11,5 +11,6 @@ const sections = [
   <nav aria-label="Sections">
     {sections.map((s) => <a href={s.href} aria-current={s.active ? 'page' : undefined}>{s.label}</a>)}
   </nav>
-  <button type="button" id="omnibox-open">Search places and indicators</button>
+  <span class="indie">Not a government source</span>
+  <button type="button" id="omnibox-open">Search<span class="rest"> places and indicators</span></button>
 </header>

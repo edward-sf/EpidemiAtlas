@@ -244,6 +244,7 @@ const presets = [
 </style>
 
 <script>
+  import { getJson } from '../../lib/get-json';
   import { feature, mesh } from 'topojson-client';
   import type { GeometryCollection, Topology } from 'topojson-specification';
   import type { MultiPolygon, Polygon, Position } from 'geojson';
@@ -272,12 +273,6 @@ const presets = [
   const SLACK = 10;
   const LOADING = 'Loading the map and its figures.';
   const TABLE_NO = 'Table 1. ';
-
-  async function getJson<T>(url: string): Promise<T> {
-    const r = await fetch(url);
-    if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-    return r.json() as Promise<T>;
-  }
 
   function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
     const node = document.createElement(tag);

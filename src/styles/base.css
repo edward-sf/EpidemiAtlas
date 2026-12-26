@@ -104,6 +104,8 @@ sup { line-height: 0; }
 .run nav { display: flex; gap: 24px; }
 .run nav [aria-current] { color: var(--text-primary); font-weight: 700; text-decoration: none; }
 .run button { margin-left: auto; }
+/* Shown by the Facts Panel world only (facts.css). */
+.run .indie { display: none; }
 .run button, .btn {
   font: 400 16px var(--font-sans);
   color: var(--accent-primary);

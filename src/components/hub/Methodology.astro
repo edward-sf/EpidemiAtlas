@@ -12,7 +12,10 @@ const { counts } = loadCatalog();
 </section>
 
 <style>
-  .method { margin-top: var(--space-6); }
-  h2 { margin-bottom: var(--space-2); }
-  p + p { margin-top: var(--space-2); }
+  /* The page's small print, set as small print: a medium bar, a heading at sub-row size, text at footnote size. */
+  .method { margin-top: var(--space-5); padding-top: var(--space-2); border-top: var(--bar-m) solid var(--text-primary); }
+  /* The class is there to outweigh the world's h2 rule in facts.css. */
+  .method h2 { font: 800 19px/1.15 var(--font-display); letter-spacing: 0; word-spacing: 0; margin-bottom: var(--space-2); }
+  p { font-size: 14px; line-height: 1.4; }
+  p + p { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--text-primary); }
 </style>

@@ -1,9 +1,10 @@
 ---
 // Full state names as link text, so the visible label is the accessible name (WCAG 2.5.3).
-import { loadRegions } from '../../lib/data';
+import { loadCatalog, loadRegions } from '../../lib/data';
 import { stateUrl } from '../../lib/links';
 
 const regions = loadRegions();
+const { counts } = loadCatalog();
 ---
 
 <section class="states" aria-labelledby="states-h">
@@ -17,14 +18,18 @@ const regions = loadRegions();
     ))}
   </div>
   <p class="all"><a href="/atlas">Every state with its population and headline figures</a></p>
+  <p class="fn">The {counts.states - 1} states and the District of Columbia, grouped by Census region.</p>
 </section>
 
 <style>
-  .states { margin-top: var(--space-6); }
+  .states { margin-top: var(--space-6); padding-top: var(--space-3); border-top: var(--bar) solid var(--text-primary); }
   h2 { margin-bottom: var(--space-3); }
-  .regions { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: var(--space-4) var(--space-5); font-size: 16px; }
-  h3 { font-size: 16px; line-height: 1.2; margin-bottom: 6px; }
+  .regions { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--space-4) var(--space-5); }
+  h3 { font-size: 19px; line-height: 1.2; padding-bottom: 5px; margin-bottom: 4px; border-bottom: var(--bar-m) solid var(--text-primary); }
   ul { list-style: none; padding: 0; }
-  li { padding: 3px 0; }
-  .all { margin-top: var(--space-4); }
+  li { padding: 4px 0; }
+  li + li { border-top: 1px solid var(--text-primary); }
+  li a { display: block; font-weight: 500; text-decoration: none; }
+  .all { max-width: none; margin-top: var(--space-4); padding-top: var(--space-2); border-top: var(--bar-m) solid var(--text-primary); font-weight: 800; }
+  .fn { font-size: 14px; line-height: 1.35; margin-top: 6px; }
 </style>

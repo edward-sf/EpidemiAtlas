@@ -1,7 +1,8 @@
 ---
-// Named "cards" in the plan; set as a ruled list, as the Statistical Abstract would.
+// Named "cards" in the plan; set as the rows of a label: a domain, then its headline measures as indented sub-rows.
 import { loadCatalog } from '../../lib/data';
 import { pct, yearList } from '../../lib/format';
+import { ESTIMATE_LABEL } from '../../lib/indicators';
 import { exploreUrl } from '../../lib/links';
 
 const { domains, measures } = loadCatalog();
@@ -15,28 +16,29 @@ const years = yearList(items.flatMap((d) => d.shown.map((m) => m.data_year)));
 
 <section class="domains" aria-labelledby="domains-h">
   <h2 id="domains-h">Explore by health domain</h2>
-  <p class="note">Beside each domain: its number of indicators, and the US value of its headline measures (age-adjusted, {years} survey, US · CDC PLACES).</p>
   <ul>
     {items.map((d) => (
       <li>
-        <a href={exploreUrl({ metric: d.shown[0].id })}>{d.name}</a>
-        <span class="num">{d.count} indicators</span>
-        <span>{d.shown.map((m, i) => <>{i > 0 && ', '}{m.short_name} <span class="num">{pct(m.us.aa[0])}</span></>)}</span>
+        <p><a href={exploreUrl({ metric: d.shown[0].id })}>{d.name}</a> <span class="num">{d.count} indicators</span></p>
+        <ul>
+          {d.shown.map((m) => <li><span>{m.name}</span> <span class="num">{pct(m.us.aa[0])}</span></li>)}
+        </ul>
       </li>
     ))}
   </ul>
+  <p class="fn">Under each domain: the US value of its headline measures, age-adjusted, {years} survey. {ESTIMATE_LABEL.us}.</p>
 </section>
 
 <style>
-  .domains { margin-top: var(--space-6); max-width: var(--measure); }
-  h2 { margin-bottom: var(--space-2); }
-  .note { font-size: 15px; margin-bottom: var(--space-2); }
-  ul { list-style: none; padding: 0; border-top: 2px solid var(--text-primary); border-bottom: 1px solid var(--text-primary); }
-  li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 15em); align-items: baseline; column-gap: var(--space-4); padding: var(--row-pad) 0; }
-  li + li { border-top: 1px solid color-mix(in srgb, var(--border-subtle) 35%, transparent); }
-  li > span { font-size: 15px; color: var(--text-muted); }
-  @media (max-width: 640px) {
-    li { grid-template-columns: minmax(0, 1fr) auto; }
-    li > span:last-child { grid-column: 1 / -1; }
-  }
+  .domains { margin-top: var(--space-6); padding-top: var(--space-3); border-top: var(--bar) solid var(--text-primary); }
+  h2 { margin-bottom: var(--space-3); }
+  ul { list-style: none; padding: 0; }
+  .domains > ul { border-top: var(--bar-m) solid var(--text-primary); border-bottom: var(--bar-m) solid var(--text-primary); }
+  .domains > ul > li + li { border-top: 2px solid var(--text-primary); }
+  p, li li { display: flex; justify-content: space-between; align-items: baseline; column-gap: var(--space-4); max-width: none; }
+  p { font-size: 17px; padding: 7px 0 5px; }
+  p a { font-size: clamp(20px, 2.2vw, 28px); font-weight: 800; line-height: 1.15; }
+  li li { font-size: 17px; padding: 4px 0 4px 1.3em; border-top: 1px solid var(--text-primary); }
+  li li .num { font-weight: 800; }
+  .fn { display: block; font-size: 14px; line-height: 1.35; padding: 8px 0 0; }
 </style>
