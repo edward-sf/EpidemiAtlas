@@ -275,11 +275,16 @@ const presets = [
   @media (max-width: 640px) {
     ea-explorer .lt .cls { display: block; }
     ea-explorer .lt :is(th, td).txt { display: none; }
-    ea-explorer .lt .c-v { width: 114px; }
-    ea-explorer .lt .c-pop { width: 84px; }
-    ea-explorer .lt :is(th, td):not(:first-child) { padding-left: 10px; }
+    /* Sized for the widest real texts (Mammography with its arrow, 38,965,193) with a few pixels to spare:
+       text is wider on systems that place glyphs on whole pixels. */
+    ea-explorer .lt .c-v { width: 118px; }
+    ea-explorer .lt .c-pop { width: 88px; }
+    ea-explorer .lt :is(th, td):not(:first-child) { padding-left: 8px; }
+    ea-explorer .lt thead th, ea-explorer .lt .ci { font-size: 12.5px; }
+    ea-explorer .lt tbody :is(th, td.num) { font-size: 14px; }
+    ea-explorer .lt tbody th button { overflow-wrap: anywhere; }
     /* This table fits a phone, so its first column needs no edge (atlas.css pins it for tables that scroll). */
-    ea-explorer .lt :is(thead, tbody) th:first-child { box-shadow: none; }
+    ea-explorer .lt :is(thead, tbody) th:first-child { box-shadow: none; padding-right: 0; }
   }
   /* A place button is an inline block, whose baseline is its last line; top alignment keeps the figure beside the first.
      Two pixels more over the smaller type put its first line on the figure's baseline. */
