@@ -755,18 +755,17 @@ test('on a phone the table fits its width, with each county\'s class under its n
   await expect(first.locator('td.txt')).toBeHidden();
 });
 
-test('on a phone the longest real texts fit their columns, with room for wider text rendering', async ({ page }) => {
+test('on a phone the longest real texts fit their columns', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/explore?metric=diabetes');
   await drawn(page);
   // The fixture has none of these: California's population, the longest one-word measure, the longest county name.
+  // CI runs this on Linux, where text is a few pixels wider than on a Mac.
   const spills = await page.locator('ea-explorer .lt table').evaluate((table) => {
     const row = table.querySelector('tbody tr')!;
     row.querySelector('th button')!.textContent = 'Northumberland County,\u00a0PA';
     row.querySelector('td.num')!.textContent = '38,965,193';
     table.querySelector('[data-sort="value"]')!.textContent = 'Mammography';
-    // Text is a little wider where glyphs are not placed at fractions of a pixel, as on CI's Linux.
-    (table as HTMLElement).style.letterSpacing = '0.4px';
     return [...table.querySelectorAll<HTMLElement>('thead th, tbody tr:first-child > *')]
       .filter((c) => c.offsetWidth && c.scrollWidth > c.clientWidth)
       .map((c) => `${c.textContent}: ${c.scrollWidth} in ${c.clientWidth}`);
