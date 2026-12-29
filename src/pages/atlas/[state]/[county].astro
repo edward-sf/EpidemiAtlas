@@ -9,6 +9,7 @@ import { loadCatalog, loadCounties, loadStates } from '../../../lib/data';
 import { area, int, NCHS_NAMES, peerNote } from '../../../lib/format';
 import { countyUrl, stateUrl } from '../../../lib/links';
 import type { CountiesFile, County, StateFile } from '../../../lib/types';
+import '../../../styles/atlas.css';
 
 export function getStaticPaths() {
   return loadStates().flatMap((state) => {
@@ -35,48 +36,49 @@ const path = countyUrl(state.slug, county.slug);
 const peerText = county.peers.length ? peerNote(county.peers, state.name) ?? undefined : 'No comparable counties.';
 
 const contents = [
-  ...catalog.domains.map((d, i) => ({ href: `#table-${d.id.replaceAll('_', '-')}`, text: `Table ${i + 1}. ${d.name}` })),
+  ...catalog.domains.map((d) => ({ href: `#table-${d.id.replaceAll('_', '-')}`, text: d.name })),
+  { href: '#bordering-counties', text: 'Bordering counties' },
   { href: '#comparable-urban-rural-peers', text: 'Comparable urban–rural peers' },
   { href: '#sources', text: 'Sources and citation' },
+];
+const facts = [
+  ['FIPS', county.fips],
+  ['Population', int(county.pop)],
+  ['Land area', area(county.land_area_sqmi)],
+  ['Urban–rural class', NCHS_NAMES[county.nchs]],
 ];
 ---
 
 <Base title={title} description={`Health indicators for ${title}: CDC PLACES modeled estimates against ${state.name} and the US.`}>
-  <div class="factbook">
-    <div class="head">
-      <p class="crumbs"><a href="/atlas">Atlas</a> / <a href={stateUrl(state.slug)}>{state.name}</a> / {county.namelsad}</p>
-      <h1>{title}</h1>
-      <ul class="facts">
-        <li>FIPS <span class="num">{county.fips}</span>.</li>
-        <li>Population <span class="num">{int(county.pop)}</span>.</li>
-        <li>Land area <span class="num">{area(county.land_area_sqmi)}</span>.</li>
-        <li>Urban–rural class: {NCHS_NAMES[county.nchs]}.</li>
-      </ul>
+  <p class="crumbs"><a href="/atlas">Atlas</a> / <a href={stateUrl(state.slug)}>{state.name}</a> / {county.namelsad}</p>
+  <div class="label">
+    <div class="lhead">
+      <div>
+        <h1 class:list={{ long: title.length > 32 }}>{title}</h1>
+        <dl class="facts">{facts.map(([k, v]) => <div><dt>{k}</dt>{' '}<dd class="num">{v}</dd></div>)}</dl>
+      </div>
+      <LocatorCounty locator={locator} focus={county} />
     </div>
-
-    <aside class="rail">
-      <nav aria-labelledby="toc-h">
+    <div class="ctl">
+      <AdjSwitch />
+      <nav class="toc" aria-labelledby="toc-h">
         <h2 id="toc-h">On this page</h2>
         <ol>{contents.map((c) => <li><a href={c.href}>{c.text}</a></li>)}</ol>
       </nav>
-      <LocatorCounty locator={locator} focus={county} />
-      <PlaceCards heading="Bordering counties" places={county.neighbors} note={county.neighbors.length ? undefined : 'No bordering counties.'} />
-    </aside>
-
-    <div class="body">
-      {dc && (
-        <p class="dc">
-          The District of Columbia also has a state-level page. This page shows CDC PLACES modeled estimates; that page shows BRFSS survey estimates, so the figures can differ slightly.
-          {' '}<a href={stateUrl(state.slug)}>Open the state-level page</a>
-        </p>
-      )}
-      <AdjSwitch />
-
-      <IndicatorTables level="county" fips={county.fips} stateAbbr={state.abbr} rows={county.indicators} stateRows={state.indicators} />
-
-      <PlaceCards heading="Comparable urban–rural peers" places={county.peers} note={peerText} />
-
-      <Provenance kind="county" rows={county.indicators} title={title} path={path} />
     </div>
+    {dc && (
+      <p class="dc">
+        The District of Columbia also has a state-level page. This page shows CDC PLACES modeled estimates; that page shows BRFSS survey estimates, so the figures can differ slightly.
+        {' '}<a href={stateUrl(state.slug)}>Open the state-level page</a>
+      </p>
+    )}
+    <IndicatorTables level="county" fips={county.fips} stateAbbr={state.abbr} rows={county.indicators} stateRows={state.indicators} />
   </div>
+
+  <div class="under">
+    <PlaceCards heading="Bordering counties" places={county.neighbors} note={county.neighbors.length ? undefined : 'No bordering counties.'} foot={`Source: US Census Bureau county adjacency file, ${catalog.sources.adjacency.label}.`} />
+    <PlaceCards heading="Comparable urban–rural peers" places={county.peers} note={peerText} foot="Up to six counties in the same urban–rural class (NCHS), closest in population; from the same state where at least three exist." />
+  </div>
+
+  <Provenance kind="county" rows={county.indicators} title={title} path={path} />
 </Base>

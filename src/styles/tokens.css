@@ -1,21 +1,22 @@
-/* Custom properties only. Light values from the direction contract ("The Statistical Abstract");
-   dark values chosen for AA against #161616 (ratios in the Task 3 report). */
+/* Custom properties only. "The Facts Panel": white ground, black ink, three rule weights, one heavy grotesque. */
 :root {
   color-scheme: light dark;
 
-  --bg-canvas: light-dark(#ffffff, #161616);
-  --bg-surface: light-dark(#f4f4f2, #202020);
-  --text-primary: light-dark(#1a1a1a, #e8e6e1);
+  --bg-canvas: light-dark(#ffffff, #0b0b0b);
+  --bg-surface: light-dark(#ececec, #242424);
+  --text-primary: light-dark(#000000, #f5f5f5);
+  /* Only for a control that cannot be used. */
   --text-muted: light-dark(#595959, #a6a6a6);
-  --border-subtle: light-dark(#8c8c8c, #6e6e6e);
-  --accent-primary: light-dark(#0e5a6b, #6cb8c8);
+  /* Rules and links are ink. The two names stay for what they say where they are used. */
+  --border-subtle: var(--text-primary);
+  --accent-primary: var(--text-primary);
+  /* Colour is for maps and comparison marks. */
   --tone-favorable: light-dark(#0868ac, #6aaee6);
   --tone-unfavorable: light-dark(#c2410c, #f08c5c);
   --tone-neutral: var(--text-primary);
 
-  --font-display: "STIX Two Text", serif;
-  --font-sans: "STIX Two Text", serif;
-  --font-mono: "STIX Two Text", serif;
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Archivo", "Helvetica Neue", Arial, sans-serif;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -23,7 +24,11 @@
   --space-4: 22px;
   --space-5: 32px;
   --space-6: 56px;
-  --gutter: clamp(16px, 4vw, var(--space-6));
+  /* Past 1440 the page keeps its measure (1296px) and the margins take the rest, so a label never stretches. */
+  --gutter: max(clamp(16px, 5vw, 72px), (100vw - 1296px) / 2);
+  /* The three rule weights: an 18px bar, an 8px bar and hairlines. A label's box is 4px. */
+  --bar: 18px;
+  --bar-m: 8px;
 }
 
 /* Browsers without light-dark() (Safari before 17.5) get the light scheme. A plain declaration placed before the
@@ -32,11 +37,9 @@
   :root {
     color-scheme: light;
     --bg-canvas: #ffffff;
-    --bg-surface: #f4f4f2;
-    --text-primary: #1a1a1a;
+    --bg-surface: #ececec;
+    --text-primary: #000000;
     --text-muted: #595959;
-    --border-subtle: #8c8c8c;
-    --accent-primary: #0e5a6b;
     --tone-favorable: #0868ac;
     --tone-unfavorable: #c2410c;
   }

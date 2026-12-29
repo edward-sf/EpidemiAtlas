@@ -1,5 +1,5 @@
 ---
-// Named "cards" in the plan; set as a ruled list, as the Statistical Abstract would.
+// Named "cards" in the plan; set as the rows of a label.
 import { int } from '../../lib/format';
 import { countyUrl } from '../../lib/links';
 import type { Neighbor, Peer } from '../../lib/types';
@@ -7,16 +7,19 @@ import type { Neighbor, Peer } from '../../lib/types';
 interface Props {
   heading: string;
   places: (Neighbor | Peer)[];
+  /** Said in place of the list when it is empty, and under it otherwise. */
   note?: string;
+  /** The footnote: what the list holds and where it comes from. */
+  foot: string;
 }
 
-const { heading, places, note } = Astro.props;
+const { heading, places, note, foot } = Astro.props;
 const id = heading.toLowerCase().replace(/[^a-z]+/g, '-');
 ---
 
 <section class="places" id={id} aria-labelledby={`${id}-h`}>
   <h2 id={`${id}-h`}>{heading}</h2>
-  {note && <p class="note">{note}</p>}
+  {places.length === 0 && note && <p class="note">{note}</p>}
   {places.length > 0 && (
     <ul>
       {places.map((p) => (
@@ -28,15 +31,19 @@ const id = heading.toLowerCase().replace(/[^a-z]+/g, '-');
       ))}
     </ul>
   )}
+  {places.length > 0 && <p class="foot">{foot}{note && ` ${note}`}</p>}
 </section>
 
 <style>
-  .places { margin-top: var(--space-6); max-width: var(--measure); }
-  h2 { margin-bottom: var(--space-2); }
-  .note { font-size: 15px; margin-bottom: var(--space-2); }
-  ul { list-style: none; padding: 0; border-top: 2px solid var(--text-primary); border-bottom: 1px solid var(--text-primary); }
-  li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-3); padding: var(--row-pad) 0; }
-  li + li { border-top: 1px solid color-mix(in srgb, var(--border-subtle) 35%, transparent); }
-  li span { font-size: 15px; color: var(--text-muted); }
+  .places { margin-top: var(--space-5); padding-top: 10px; border-top: var(--bar) solid var(--text-primary); }
+  /* Sized so the longer of the two headings keeps to one line beside the other, and their lists start level. */
+  h2 { font-size: clamp(22px, 2.4vw, 30px); margin-bottom: 10px; }
+  .note { font-size: 14px; }
+  .foot { max-width: none; font-size: 13.5px; line-height: 1.4; margin-top: 8px; }
+  ul { list-style: none; padding: 0; border-top: var(--bar-m) solid var(--text-primary); border-bottom: 2px solid var(--text-primary); }
+  li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-3); padding: 6px 0 5px; }
+  li + li { border-top: 1px solid var(--text-primary); }
+  li a { font-weight: 700; }
+  li span { font-size: 14px; font-weight: 500; }
   li span:first-of-type { margin-left: auto; }
 </style>

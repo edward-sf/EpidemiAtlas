@@ -1,6 +1,7 @@
 ---
 import BenchmarkStrip from './BenchmarkStrip.astro';
 import { loadCatalog, loadCounties, loadMetricHeaders, loadStates } from '../../lib/data';
+import { ci, CI_PREFIX, pct } from '../../lib/format';
 import { BADGE_MARK, ESTIMATE_LABEL, modeView, stripDomain, yearTag } from '../../lib/indicators';
 import { exploreUrl } from '../../lib/links';
 import { stateSentence, tableNotes } from '../../lib/table-notes';
@@ -24,7 +25,7 @@ const county = level === 'county';
 const stateName = loadStates().find((s) => s.fips === fips.slice(0, 2))!.name;
 const place = county ? loadCounties(fips.slice(0, 2)).counties[fips].namelsad : stateName;
 const ADJ: Adj[] = ['aa', 'cr'];
-const span = county ? 5 : 4; // figure columns between Measure and Map
+const span = county ? 7 : 5; // figure columns between Measure and Map
 const focusLabel = county ? 'County · CDC PLACES' : 'State · BRFSS';
 
 const polarityLine = (m: Measure) =>
@@ -44,13 +45,20 @@ function strip(m: Measure, row: IndicatorRow, adj: Adj) {
     domain: stripDomain(headers[m.id]?.summary[level]?.[adj] ?? null, marks),
     focus: { label: focusLabel, value: s.value, lo, hi },
     state: stv === null ? undefined : { value: stv },
-    stateEmpty: stateEmpty ?? undefined,
     us: { value: usv },
   };
 }
 
+// A benchmark cell: the figure over its interval, or the sentence that stands in for a missing figure.
+const figure = (value: number, lo: number | null, hi: number | null) => ({ value: pct(value), ci: lo !== null && hi !== null ? ci(lo, hi) : null, empty: null });
+function stateCell(m: Measure, adj: Adj) {
+  const st = stateById.get(m.id);
+  const empty = stateSentence(st, adj);
+  return empty ? { value: null, ci: null, empty } : figure(st![adj]!.value!, st![adj]!.lo, st![adj]!.hi);
+}
 
-const cols = county ? 'Compared with US, Rank, National position, Survey year, Map' : 'Compared with US, Rank, Survey year, Map';
+
+const cols = county ? `${stateName}, United States, Compared with US, Rank, National position, Survey year, Map` : 'United States, Compared with US, Rank, Survey year, Map';
 
 const tables = catalog.domains.map((d, i) => {
   const id = `table-${d.id.replaceAll('_', '-')}`;
@@ -72,48 +80,50 @@ const tables = catalog.domains.map((d, i) => {
     mark: Object.fromEntries(notes.marked.map(({ col }, k) => [col, { n: k + 1, href: `#${id}-n${k + 1}` }])) as Record<string, { n: number; href: string }>,
   };
 });
+// Each figure column is headed by its place and, under it, the source its figures come from.
+const places = [
+  { name: place, src: county ? ESTIMATE_LABEL.county : ESTIMATE_LABEL.state },
+  ...(county ? [{ name: stateName, src: ESTIMATE_LABEL.state }] : []),
+  { name: 'United States', src: ESTIMATE_LABEL.us },
+];
 const heads = [
-  { col: 'est', label: 'Estimate', cls: 'est' },
   { col: 'cmp', label: 'Compared with US', cls: 'cmp' },
   { col: 'rank', label: 'Rank' },
   ...(county ? [{ col: 'pos', label: 'National position' }] : []),
+  { col: 'yr', label: 'Survey year' },
 ];
 ---
 
 {tables.map((t) => (
-  <div class={`tbl ind ${level}`} id={t.id}>
-    <div class="scroll" role="region" tabindex="0" aria-label={`Table ${t.n}. ${t.name}`} aria-describedby={`${t.id}-more`}>
+  <div class={`lt ind ${level}`} id={t.id}>
+    <div class="scroll" role="region" tabindex="0" aria-label={t.name} aria-describedby={`${t.id}-more`}>
       <table aria-labelledby={`${t.id}-name`}>
         <caption>
-          <span class="cap" id={`${t.id}-name`}><span class="tn">Table {t.n}.</span> {t.name}</span>
+          <span class="cap" id={`${t.id}-name`}>{t.name}</span>
           <span class="headnote">
-            [Percent of adults 18 and over, <span data-adj="aa">age-adjusted</span><span data-adj="cr">crude</span>, except where “About this measure” names another group.
-            {place} figures: <span class="nw">{county ? ESTIMATE_LABEL.county : ESTIMATE_LABEL.state}</span>. US benchmark: <span class="nw">{ESTIMATE_LABEL.us}</span>. Ranges are 95 percent confidence intervals.]
+            Percent of adults 18 and over, <span data-adj="aa">age-adjusted</span><span data-adj="cr">crude</span>, except where “About this measure” names another group. Ranges are 95 percent confidence intervals.
           </span>
           {/* Above the columns, so a reader learns some are off-screen before reading the ones that are not. */}
           <span class="more" id={`${t.id}-more`}>This table continues sideways: {cols}.</span>
         </caption>
         <colgroup>
-          <col class="c-m" /><col class="c-est" /><col class="c-cmp" /><col class="c-rank" />{county && <col class="c-pos" />}<col class="c-yr" /><col class="c-map" />
+          <col class="c-m" /><col class="c-est" />{county && <col class="c-st" />}<col class="c-us" /><col class="c-cmp" /><col class="c-rank" />{county && <col class="c-pos" />}<col class="c-yr" /><col class="c-map" />
         </colgroup>
         <thead>
           <tr>
-            <th rowspan="2" scope="col">Measure</th>
-            <th colspan={span - 1} scope="colgroup">{place}</th>
-            <th rowspan="2" scope="col">Survey year{t.mark.yr && <sup><a href={t.mark.yr.href}><span class="vh"> note </span>{t.mark.yr.n}</a></sup>}</th>
-            <th rowspan="2" scope="col">Map</th>
-          </tr>
-          <tr>
+            <th scope="col">Measure</th>
+            {places.map((p) => <th scope="col" class="fig">{p.name} <span class="src">{p.src}</span></th>)}
             {heads.map((h) => (
               <th scope="col" class={h.cls}>{h.label}{t.mark[h.col] && <sup><a href={t.mark[h.col].href}><span class="vh"> note </span>{t.mark[h.col].n}</a></sup>}</th>
             ))}
+            <th scope="col">Map</th>
           </tr>
         </thead>
         <tbody>
           {t.body.map(({ m, views, whole, yt }) => (
               <tr>
                 <th scope="row" class="measure">
-                  <span class="name"><span>{m.name}</span></span>
+                  <span class="name">{m.name}</span>
                   <details>
                     <summary>About this measure</summary>
                     <span class="about">
@@ -127,22 +137,31 @@ const heads = [
                   <td class="none" colspan={span}>{whole}</td>
                 ) : (
                   <>
-                    <td class="est">
+                    <td class="fig est">
                       {views.map(({ adj, v }) => (
                         <span data-adj={adj}>
-                          {v.empty ?? <><span class="v num">{v.value}</span>{v.ci && <span class="ci num">{v.ci}</span>}</>}
+                          {v.empty ? <span class="no">{v.empty}</span> : <><span class="v num">{v.value}</span>{v.ci && <span class="ci num">{v.ci}</span>}</>}
                         </span>
                       ))}
                     </td>
+                    {[...(county ? [(adj: Adj) => stateCell(m, adj)] : []), (adj: Adj) => figure(...m.us[adj])].map((cell) => (
+                      <td class="fig">
+                        {ADJ.map((adj) => {
+                          const c = cell(adj);
+                          // Three intervals side by side read as one line, so "95% CI" is printed once, under the place's own figure; here it stays for a screen reader and for copying.
+                          return <span data-adj={adj}>{c.empty ? <span class="no">{c.empty}</span> : <><span class="v num">{c.value}</span>{c.ci && <span class="ci num"><span class="vh">{CI_PREFIX}</span>{c.ci.slice(CI_PREFIX.length)}</span>}</>}</span>;
+                        })}
+                      </td>
+                    ))}
                     <td class="cmp">
                       {views.map(({ adj, v, strip }) => (
                         <span data-adj={adj}>
                           {v.badge && (
                             <span class={`badge ${v.badge.tone}`}>
-                              <svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d={BADGE_MARK[v.badge.label]} /></svg>{v.badge.label}
+                              <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d={BADGE_MARK[v.badge.label]} /></svg>{v.badge.label}
                             </span>
                           )}
-                          {strip && <BenchmarkStrip {...strip} showState={county} />}
+                          {strip && <BenchmarkStrip {...strip} />}
                         </span>
                       ))}
                     </td>
@@ -164,7 +183,7 @@ const heads = [
       {t.notes.key && <p class="legend">
         <svg viewBox="0 0 18 10" width="18" height="10" aria-hidden="true"><line class="ci" x1="1" x2="17" y1="5" y2="5" /><circle class="focus" cx="9" cy="5" r="4" /></svg>
         {county ? 'county' : 'state'} estimate and its 95 percent interval ·{' '}
-        {county && <><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path class="st" d="M5 0l5 5-5 5-5-5z" /></svg> State · BRFSS ·{' '}</>}
+        {county && <><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path class="st" d="M5 0.7l4.3 4.3-4.3 4.3-4.3-4.3z" /></svg> State · BRFSS ·{' '}</>}
         <svg viewBox="0 0 10 10" width="6" height="10" aria-hidden="true"><line class="us" x1="5" x2="5" y1="0" y2="10" /></svg> {ESTIMATE_LABEL.us}
       </p>}
       {t.notes.general.map((text) => <p data-adj={t.notes.only[text]}>{text}</p>)}

@@ -1,0 +1,146 @@
+/* The Atlas pages in the Facts Panel. A Factbook is one boxed label: the place and its facts, an 18px bar, then
+   one panel of rows per health domain under an 8px bar, each closed by its own footnotes. The lists and tables
+   that are not a place's own figures sit under the label as panels with a bar across the top. */
+
+.crumbs { max-width: none; font-size: 14px; font-weight: 700; padding: 0 0 8px; }
+
+.label { border: 4px solid var(--text-primary); padding: clamp(6px, 1vw, 10px) clamp(10px, 2vw, 22px) clamp(8px, 1.2vw, 14px); container-type: inline-size; }
+
+/* The label's head: the place and its facts on the left, its locator map on the right, bottoms aligned on the bar. */
+.lhead { display: grid; grid-template-columns: minmax(0, 1fr) clamp(190px, 25cqi, 320px); column-gap: clamp(20px, 5cqi, 64px); align-items: end; padding-bottom: 12px; }
+.lhead h1 { font: 900 clamp(38px, 6.6cqi, 84px)/0.92 var(--font-display); letter-spacing: -0.03em; word-spacing: 0.06em; margin: 0; padding: 0.06em 0 0.14em; border-bottom: 2px solid var(--text-primary); }
+/* A name of several words is set smaller, so the head still leaves the first rows on the first screen. */
+.lhead h1.long { font-size: clamp(34px, 4.7cqi, 60px); }
+/* Set as a label sets its serving lines: the name on the left, the amount in bold on the right. */
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(20px, 5cqi, 64px); font-size: 17px; line-height: 1.3; }
+.facts > div { display: flex; justify-content: space-between; align-items: baseline; column-gap: 1em; padding: 5px 0 4px; }
+.facts > div:nth-child(n + 3) { border-top: 1px solid var(--text-primary); }
+.facts dd { margin: 0; font-weight: 800; text-align: right; }
+.lhead .locator { margin: 0; }
+.lhead .locator svg { display: block; width: 100%; height: auto; }
+.lhead figcaption { font-size: 13px; font-weight: 500; line-height: 1.35; margin-top: 6px; }
+@container (width < 720px) {
+  .lhead { grid-template-columns: minmax(0, 1fr); row-gap: 14px; }
+  .lhead .locator { max-width: 280px; }
+  .facts { grid-template-columns: minmax(0, 1fr); }
+  .facts > div:nth-child(n + 2) { border-top: 1px solid var(--text-primary); }
+}
+
+/* Under the bar: the estimate switch and the way to each panel. */
+.ctl { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 32px; border-top: var(--bar) solid var(--text-primary); padding: 10px 0 12px; }
+/* The contents run on as one line of text that wraps where it must. */
+.ctl .toc { font-size: 15px; line-height: 1.75; }
+.ctl .toc h2 { display: inline; font: 800 15px/1.75 var(--font-sans); letter-spacing: 0; word-spacing: 0; margin-right: 12px; }
+.ctl .toc ol { display: inline; list-style: none; padding: 0; }
+.ctl .toc li { display: inline-block; margin-right: 16px; }
+.ctl .toc a { font-weight: 600; }
+.label .dc { max-width: none; font-size: 15px; padding: 8px 0 10px; border-top: 1px solid var(--text-primary); }
+
+/* A panel of rows. */
+.lt { border-top: var(--bar-m) solid var(--text-primary); }
+.lt .scroll { overflow-x: auto; position: relative; } /* also contains the hidden note text in heads */
+.lt .scroll:focus-visible { outline-offset: -3px; }
+.lt table { border-collapse: collapse; width: 100%; border-bottom: 2px solid var(--text-primary); }
+.lt caption { text-align: left; caption-side: top; padding: 8px 0 9px; }
+/* Keep the caption in view when a narrow screen scrolls the table sideways. */
+.lt caption > * { display: block; position: sticky; left: 0; max-width: min(96ch, calc(100vw - 2 * var(--gutter) - 28px)); }
+/* A panel's name is set as a section heading is (base.css). */
+.lt .cap { font: 900 clamp(28px, 3.4vw, 44px)/1 var(--font-display); letter-spacing: -0.02em; word-spacing: 0.08em; text-wrap: balance; }
+.lt .headnote { font-size: 14px; line-height: 1.35; margin-top: 4px; }
+.lt thead th { font-size: 13.5px; font-weight: 800; line-height: 1.2; text-align: right; vertical-align: bottom; padding: 6px 0 5px 14px; border-top: 2px solid var(--text-primary); border-bottom: 2px solid var(--text-primary); overflow-wrap: break-word; }
+.lt :is(th, td):first-child { text-align: left; padding-left: 0; }
+.lt thead .src { display: block; font-size: 12.5px; font-weight: 500; margin-top: 2px; }
+.lt thead sup a { text-decoration-thickness: 1px; }
+.lt tbody :is(th, td) { vertical-align: baseline; padding: 7px 0 6px 14px; font-size: 15px; line-height: 1.3; font-weight: 500; text-align: right; }
+.lt tbody tr + tr > * { border-top: 1px solid var(--text-primary); }
+.lt tbody th { font-weight: 700; }
+.lt :is(th, td).txt { text-align: left; }
+/* The sentence that stands in for a missing figure. */
+.lt td.none, .lt .no { font-size: 13.5px; font-weight: 700; line-height: 1.25; }
+.lt .no { display: block; }
+.lt .notes { max-width: 100ch; font-size: 13.5px; line-height: 1.4; margin: 8px 0 14px; }
+.lt .notes p { max-width: none; }
+.lt .notes p + p { margin-top: 2px; }
+/* Sortable heads (FilterTable makes the buttons). */
+.lt thead th button { font: inherit; color: inherit; background: none; border: 0; border-radius: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.lt thead th[aria-sort] button::after { content: ""; display: inline-block; margin-left: 5px; border: 4px solid transparent; vertical-align: 1px; }
+.lt thead th[aria-sort='ascending'] button::after { border-bottom-color: currentColor; border-top-width: 0; }
+.lt thead th[aria-sort='descending'] button::after { border-top-color: currentColor; border-bottom-width: 0; }
+
+/* A Factbook's panels: one fixed column grid per page, so the five line up. Measure takes what is left.
+   Each row is two lines: the name over "About this measure", each figure over its interval, the verdict over its picture. */
+.lt.ind { container-type: inline-size; }
+.lt.ind table { table-layout: fixed; }
+.ind .c-est { width: 126px; }
+.ind .c-st { width: 116px; }
+.ind .c-us { width: 124px; }
+.ind .c-cmp { width: 142px; }
+.ind .c-rank { width: 112px; }
+.ind .c-pos { width: 126px; }
+.ind .c-yr { width: 96px; }
+.ind .c-map { width: 62px; }
+/* The fixed columns (904px) and 192px for Measure: a county's nine columns are all on screen in a 1280px window. */
+.ind.county table { min-width: 1096px; }
+/* A state's label has no state or position column, so its rank can stay on one line. */
+.ind.state .c-rank { width: 148px; }
+.ind.state table { min-width: 900px; }
+@media (max-width: 640px) {
+  /* Measure and the place's own figure fill a phone's width at rest; the rest scrolls. */
+  .ind .c-m { width: 190px; }
+  .ind.county table { min-width: 1092px; }
+  .ind.state table { min-width: 898px; }
+}
+@media (max-width: 640px) {
+  /* A table wider than a phone scrolls sideways: the row's name stays put and the other columns pass under it,
+     up to a hairline at its right edge. */
+  .lt :is(thead, tbody) th:first-child { position: sticky; left: 0; z-index: 1; padding-right: 8px; background: var(--bg-canvas); box-shadow: inset -1px 0 0 var(--text-primary); }
+}
+.lt.ind tbody :is(th, td) { text-align: left; font-size: 14px; }
+/* A rank or a position that takes two lines breaks into two of about one length, the same way in every row. */
+.lt.ind tbody td { text-wrap: balance; }
+.lt.ind :is(th, td).fig { text-align: right; }
+.lt.ind :is(th, td):last-child { text-align: right; }
+.lt.ind thead th:not(.fig, :first-child, :last-child), .lt.ind tbody td:not(.fig, :last-child) { text-align: left; padding-left: 18px; }
+.lt .name { display: block; font-size: 17px; font-weight: 800; line-height: 1.2; }
+.lt details { font-size: 13.5px; font-weight: 400; margin-top: 3px; }
+.lt summary { cursor: pointer; width: fit-content; font-weight: 500; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.lt summary:hover { background: var(--text-primary); color: var(--bg-canvas); text-decoration: none; }
+.lt .about { display: block; max-width: 56ch; padding: 5px 0 4px; font-size: 14px; line-height: 1.4; }
+.lt .about > span { display: block; }
+.lt .about > span + span { margin-top: 4px; }
+.lt .fig .v { display: block; font-size: 19px; line-height: 1.1; }
+.lt .est .v { font-weight: 900; }
+.lt .fig .ci { display: block; font-size: 13px; margin-top: 5px; white-space: nowrap; }
+/* The head may run a few pixels into the next column's left padding rather than break. */
+.lt.ind thead .cmp { white-space: nowrap; }
+.lt .cmp .badge { font-weight: 800; white-space: nowrap; }
+.lt .cmp .badge svg { margin-right: 5px; }
+.lt .yr, .lt .earlier { display: block; }
+.lt .earlier { font-size: 12.5px; font-weight: 700; line-height: 1.25; margin-top: 2px; }
+.lt .map a { font-weight: 700; white-space: nowrap; }
+.lt .map .arrow { stroke-width: 2; }
+/* Shown only when the table is wider than its region. It sits in the caption, so it is read before the columns and stays put while they scroll. */
+.lt caption > .more { display: none; font-size: 14px; font-weight: 700; margin-top: 4px; }
+@container (width < 1096px) { .ind.county .more { display: block; } }
+@container (width < 900px) { .ind.state .more { display: block; } }
+
+/* The picture of a row: the place's figure as a dot on its interval, the state as an open diamond, the US as a tick. */
+.strip { display: block; overflow: visible; margin-top: 4px; }
+.strip .axis { stroke: var(--text-primary); stroke-width: 1; }
+:is(.strip, .legend) .ci { stroke: var(--text-primary); stroke-width: 4; }
+:is(.strip, .legend) .us { stroke: var(--text-primary); stroke-width: 2; }
+:is(.strip, .legend) .st { fill: var(--bg-canvas); stroke: var(--text-primary); stroke-width: 1.5; }
+:is(.strip, .legend) .focus { fill: var(--text-primary); stroke: var(--bg-canvas); stroke-width: 1.5; }
+.notes .legend svg { overflow: visible; vertical-align: -1px; margin-right: 2px; }
+
+/* A way on, set as a black plate; it prints in reverse under the pointer. */
+.plate {
+  display: flex; justify-content: space-between; align-items: center; gap: 1em; width: fit-content; max-width: 100%;
+  font: 800 17px/1.15 var(--font-sans); text-align: left; text-decoration: none;
+  color: var(--bg-canvas); background: var(--text-primary); border: 3px solid var(--text-primary); border-radius: 0; padding: 8px 12px; cursor: pointer;
+}
+.plate:hover { color: var(--text-primary); background: var(--bg-canvas); }
+.plate svg { flex: none; width: 1.5em; height: 0.9em; fill: none; stroke: currentColor; stroke-width: 2.4; }
+
+/* The lists under a county's label sit side by side where there is room. */
+.under { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); column-gap: clamp(20px, 5vw, 64px); align-items: start; }

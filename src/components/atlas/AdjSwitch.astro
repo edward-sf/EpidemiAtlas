@@ -2,8 +2,9 @@
 // CSS-only estimate switch: base.css hides [data-adj] spans by the checked radio. No script.
 ---
 
-<fieldset class="adj seg">
-  <legend>Estimate type</legend>
+<!-- A labelled group, not a fieldset: WebKit sets a fieldset's legend above its choices, even a floated one. -->
+<div class="adj seg" role="radiogroup" aria-labelledby="adj-l">
+  <span class="lg" id="adj-l">Estimate type</span>
   <label><input type="radio" name="adj" value="aa" checked /><span>Age-adjusted</span></label>
   <label><input type="radio" name="adj" value="cr" /><span>Crude</span></label>
-</fieldset>
+</div>

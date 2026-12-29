@@ -5,8 +5,6 @@ import Pulse from '../components/hub/Pulse.astro';
 import DomainCards from '../components/hub/DomainCards.astro';
 import StateMatrix from '../components/hub/StateMatrix.astro';
 import Methodology from '../components/hub/Methodology.astro';
-import archivo from '../assets/fonts/archivo-latin.woff2?url';
-import '../styles/facts.css';
 
 // Three ways in, set as black plates beside the label. Search is a button; the other two are pages.
 const ways = [
@@ -16,9 +14,7 @@ const ways = [
 ];
 ---
 
-<Base title="US public health data by state and county" description="Health indicators for every US state and county: CDC PLACES modeled county estimates and BRFSS state survey estimates." world="facts">
-  <!-- The title is set in this face at a hundred pixels: fetch it with the page, not after the stylesheet. -->
-  <link slot="head" rel="preload" href={archivo} as="font" type="font/woff2" crossorigin />
+<Base title="US public health data by state and county" description="Health indicators for every US state and county: CDC PLACES modeled county estimates and BRFSS state survey estimates.">
   <div class="cols">
     <div class="wide"><Facts /></div>
     <div class="narrow">

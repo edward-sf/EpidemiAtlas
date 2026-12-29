@@ -75,6 +75,17 @@ export function quintiles(values: number[]): number[] {
 }
 
 /** At the shown level and, with a state scope, in that state. */
+/** Alaska and Hawaii are drawn as insets beside the Southwest. */
+const INSET = new Set(['AK', 'HI']);
+
+/**
+ * Whether a place is left off the map of one state. An inset drawn beside a framed state would read as its
+ * neighbour, and so would the mainland beside a framed inset. Real neighbours stay, as outlines.
+ */
+export function offMap(p: Pick<Place, 'stateAbbr'>, s: Pick<ExploreState, 'state'>): boolean {
+  return s.state !== null && p.stateAbbr !== s.state && (INSET.has(p.stateAbbr) || INSET.has(s.state));
+}
+
 export function inScope(p: Place, s: ExploreState): boolean {
   return p.level === s.level && (!s.state || p.stateAbbr === s.state);
 }

@@ -1,8 +1,30 @@
 ---
 import Base from '../layouts/Base.astro';
+import '../styles/atlas.css';
+
+const ways = [
+  { href: '/', text: 'Home' },
+  { href: '/atlas', text: 'Jurisdiction Atlas' },
+  { href: '/explore', text: 'Data Explorer' },
+];
 ---
 
 <Base title="Page not found" description="This page does not exist.">
-  <h1>Page not found</h1>
-  <p><a href="/">Home</a> · <a href="/atlas">Atlas</a></p>
+  <div class="label nf">
+    <h1>Page not found</h1>
+    <ul>
+      {ways.map((w) => <li><a href={w.href}>{w.text}</a></li>)}
+    </ul>
+    <button type="button" class="plate" data-omnibox-open>Search any county or state<svg viewBox="0 0 24 14" aria-hidden="true"><path d="M1 7h21M16 1l6 6-6 6" /></svg></button>
+  </div>
 </Base>
+
+<style>
+  /* A small label: the title, a bar, one row for each way on, and the search plate. */
+  .nf { max-width: 640px; }
+  h1 { font-size: clamp(38px, 12cqi, 72px); margin: 0; padding: 0.06em 0 0.14em; }
+  ul { list-style: none; padding: 0; border-top: var(--bar) solid var(--text-primary); border-bottom: var(--bar-m) solid var(--text-primary); }
+  li { padding: 8px 0 7px; font-size: 19px; font-weight: 800; }
+  li + li { border-top: 1px solid var(--text-primary); }
+  .plate { width: 100%; margin-top: 12px; }
+</style>

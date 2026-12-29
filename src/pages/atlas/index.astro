@@ -3,7 +3,9 @@ import Base from '../../layouts/Base.astro';
 import { loadCatalog, loadRegions } from '../../lib/data';
 import type { StateFile } from '../../lib/types';
 import { int, pct, yearList } from '../../lib/format';
+import { NO_ESTIMATE } from '../../lib/indicators';
 import { stateUrl } from '../../lib/links';
+import '../../styles/atlas.css';
 
 const flagships = loadCatalog().measures.filter((m) => m.default_flagship);
 const regions = loadRegions();
@@ -19,9 +21,9 @@ const value = (s: StateFile, id: string) => {
 <Base title="Jurisdiction Atlas" description="Every US state by Census region, with a link to its health Factbook.">
   <h1>Jurisdiction Atlas</h1>
   <p class="lead">Choose a state to read its Factbook, which links on to every county.</p>
-  <p class="find"><button type="button" class="btn" data-omnibox-open>Search any county or state</button></p>
+  <p class="find"><button type="button" class="plate" data-omnibox-open>Search any county or state<svg viewBox="0 0 24 14" aria-hidden="true"><path d="M1 7h21M16 1l6 6-6 6" /></svg></button></p>
 
-  {regions.map((r, i) => {
+  {regions.map((r) => {
     const gaps = r.states.some((s) => flagships.some((m) => value(s, m.id) == null));
     const shown = r.states.flatMap((s) => flagships.flatMap((m) => (value(s, m.id) == null ? [] : [row(s, m.id)!])));
     const current = yearList(shown.filter((x) => !x.backfilled).map((x) => x.data_year!));
@@ -29,19 +31,19 @@ const value = (s: StateFile, id: string) => {
     // the state's name stays the row's only link.
     const earlier = [...new Set(shown.filter((x) => x.backfilled).map((x) => x.data_year!))].sort();
     return (
-      <div class="tbl">
-        <div class="scroll" role="region" tabindex="0" aria-label={`Table ${i + 1}. ${r.name}`}>
+      <div class="lt">
+        <div class="scroll" role="region" tabindex="0" aria-label={r.name}>
           <table aria-labelledby={`region-${r.id}`}>
             <caption>
-              <span class="cap" id={`region-${r.id}`}><span class="tn">Table {i + 1}.</span> {r.name}</span>
-              <span class="headnote">[Age-adjusted survey estimates · BRFSS, {current} survey unless marked.]</span>
+              <span class="cap" id={`region-${r.id}`}>{r.name}</span>
+              <span class="headnote">Age-adjusted survey estimates · BRFSS, {current} survey unless marked.</span>
             </caption>
             <thead>
               <tr>
                 <th scope="col">State</th>
                 <th scope="col">Population</th>
                 <th scope="col">Counties</th>
-                {flagships.map((m) => <th scope="col">{m.short_name}</th>)}
+                {flagships.map((m) => <th scope="col" class="fl">{m.short_name}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -54,7 +56,7 @@ const value = (s: StateFile, id: string) => {
                     const v = value(s, m.id);
                     const x = row(s, m.id)!;
                     const mk = v != null && x.backfilled ? earlier.indexOf(x.data_year!) + 1 : 0;
-                    return v == null ? <td class="fl"><span aria-hidden="true">—</span><span class="vh">not published</span></td> : <td class="num fl">{pct(v)}{mk > 0 && <sup><span class="vh"> note </span>{mk}</sup>}</td>;
+                    return v == null ? <td class="none fl">{NO_ESTIMATE}</td> : <td class="num fl">{pct(v)}{mk > 0 && <sup><span class="vh"> note </span>{mk}</sup>}</td>;
                   })}
                 </tr>
               ))}
@@ -63,7 +65,7 @@ const value = (s: StateFile, id: string) => {
         </div>
         <div class="notes">
           {earlier.map((y, k) => <p><sup>{k + 1}</sup> Earlier survey year ({y}).</p>)}
-          {gaps && <p>— Not published by the state survey.</p>}
+          {gaps && <p>{NO_ESTIMATE}: BRFSS has no age-adjusted estimate for this state and measure.</p>}
           <p>Source: BRFSS, state survey estimates; US Census Bureau, population.</p>
         </div>
       </div>
@@ -74,8 +76,11 @@ const value = (s: StateFile, id: string) => {
 <style>
   .lead { font-size: 18px; }
   .find { margin: var(--space-3) 0 var(--space-5); }
-  .btn { cursor: pointer; }
+  /* Each region is a panel of the page, so it opens with the heavy bar. */
+  .lt { border-top-width: var(--bar); }
+  .lt + .lt { margin-top: var(--space-5); }
+  .lt tbody th a { font-weight: 800; }
   /* A note mark hangs in the cell's right padding, so marked and unmarked figures stay aligned. */
-  .tbl td.fl { padding-right: 0.6em; }
-  .tbl td.fl sup { display: inline-block; width: 0; }
+  .lt :is(th, td).fl { padding-right: 0.6em; }
+  .lt td.fl sup { display: inline-block; width: 0; }
 </style>
