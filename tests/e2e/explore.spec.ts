@@ -12,7 +12,7 @@ test('bare address is rewritten and the default view shows', async ({ page }) =>
   await expect(page).toHaveURL('/explore?metric=diabetes');
   await expect(page).toHaveTitle('Diagnosed Diabetes · Data Explorer · EpidemiAtlas');
   await expect(ex.getByRole('status')).toHaveText('Showing 8 counties.');
-  await expect(ex.getByRole('table')).toHaveAccessibleName('Table 1. US counties');
+  await expect(ex.getByRole('table')).toHaveAccessibleName('US counties');
   await expect(ex.locator('tbody tr').first()).toContainText('Fairfax city, VA');
   await expect(ex.locator('tbody tr').first()).toContainText('19.3%');
   await expect(ex.locator('tbody tr').first()).toContainText('95% CI 17.8–20.8');
@@ -53,7 +53,7 @@ test('each control changes the address, the status line and the table together',
   await stateSelect(page).selectOption('VA');
   await expect(page).toHaveURL('/explore?metric=obesity&adj=crude&state=VA');
   await expect(ex.getByRole('status')).toHaveText('Showing 3 counties in Virginia.');
-  await expect(ex.getByRole('table')).toHaveAccessibleName('Table 1. Counties in Virginia');
+  await expect(ex.getByRole('table')).toHaveAccessibleName('Counties in Virginia');
   await expect(page).toHaveTitle('Adult Obesity · Virginia · Data Explorer · EpidemiAtlas');
   await page.getByLabel('Large central metro').check();
   await expect(page).toHaveURL('/explore?metric=obesity&adj=crude&state=VA&nchs=1');
@@ -103,7 +103,7 @@ test('state level hides the county-only controls, and a state choice returns to 
   await page.getByLabel('States', { exact: true }).check();
   await expect(page).toHaveURL('/explore?metric=diabetes&level=state');
   await expect(ex.getByRole('status')).toHaveText('Showing 4 states (DC included).');
-  await expect(ex.getByRole('table')).toHaveAccessibleName('Table 1. States');
+  await expect(ex.getByRole('table')).toHaveAccessibleName('States');
   await expect(ex.getByRole('group', { name: 'Urban–rural class' })).toBeHidden();
   await expect(ex.getByRole('columnheader', { name: 'Urban–rural class' })).toBeHidden();
   await expect(rangeSelect(page).locator('option:not([disabled])')).toHaveText(['All values', 'Value range']);
@@ -368,7 +368,7 @@ test('the map colours each county by its class', async ({ page }) => {
   // The colour must be what is painted, not only what the attribute says.
   await expect(county(page, '51600')).toHaveCSS('fill', 'rgb(179, 0, 0)');
   await expect(map.locator('.counties path')).toHaveCount(8);
-  await expect(map.locator('figcaption')).toHaveText('Figure 1. Diagnosed Diabetes by county, age-adjusted, 2023 survey; 2 counties use an earlier survey year. Modeled Estimate · CDC PLACES.');
+  await expect(map.locator('figcaption')).toHaveText('Diagnosed Diabetes by county, age-adjusted, 2023 survey; 2 counties use an earlier survey year. Modeled Estimate · CDC PLACES.');
   await expect(map).toContainText('Classes: quintiles of US counties');
   await expect(map).toContainText('9.8%–13.8%');
   await expect(map.locator('.key li')).toHaveText(['9.8%–13.8%', '13.8%–14.2%', '14.2%–15.9%', '15.9%–18.9%', '18.9%–19.3%', 'No estimate published']);
@@ -692,6 +692,166 @@ test('with nothing selected the panel describes the measure', async ({ page }) =
   await expect(panel).toContainText('State range 11.1%–16.1%, median 12.0% (crude, 4 states)');
 });
 
+// The Facts Panel
+
+test('the Explorer is one boxed label, with no numbered table or figure', async ({ page }) => {
+  await page.goto('/explore?metric=diabetes&state=KY&fips=21067');
+  await drawn(page);
+  const label = page.locator('ea-explorer');
+  await expect(label).toHaveCSS('border-top-width', '4px');
+  await expect(label).toHaveCSS('border-bottom-width', '4px');
+  // The title, the count, the controls, the map, the panel and the table are all inside the one box.
+  await expect(label.getByRole('heading', { level: 1 })).toHaveText('Data Explorer');
+  await expect(label.getByRole('heading', { level: 1 })).toHaveCSS('font-weight', '900');
+  for (const part of ['.status', '.controls', 'figure.map', '.panel', '.lt table']) await expect(label.locator(part), part).toBeVisible();
+  await expect(page.getByRole('main')).not.toContainText(/Table \d|Figure \d/);
+  await expect(label.locator('figcaption')).toHaveText('Diagnosed Diabetes by county in Kentucky, age-adjusted, 2023 survey; 2 counties use an earlier survey year. Modeled Estimate · CDC PLACES.');
+  await expect(label.locator('.headnote')).toHaveText('Diagnosed Diabetes, percent, age-adjusted, with its 95% confidence interval under each figure. Modeled Estimate · CDC PLACES, 2023 survey.');
+});
+
+test('the place panel is set as label rows: the name on the left, the figure in bold on the right', async ({ page }) => {
+  await page.goto('/explore?metric=diabetes&state=KY&fips=21067');
+  await drawn(page);
+  const row = panelOf(page).locator('.est > div').first();
+  const [term, figure, sub] = [await row.locator('dt').boundingBox(), await row.locator('dd .v').boundingBox(), await row.locator('dd .sub').boundingBox()];
+  const box = (await row.boundingBox())!;
+  expect(term!.x).toBeLessThanOrEqual(box.x + 1);
+  expect(figure!.x + figure!.width).toBeGreaterThanOrEqual(box.x + box.width - 1);
+  // Its interval and source sit on a line of their own under it.
+  expect(sub!.y).toBeGreaterThanOrEqual(figure!.y + figure!.height - 4);
+  await expect(row.locator('dd .v')).toHaveText('9.8%');
+  await expect(row.locator('dd .v')).toHaveCSS('font-weight', '900');
+  await expect(row.locator('dd .sub')).toHaveText('95% CI 8.3–11.3. Modeled Estimate · CDC PLACES, 2022 survey. Earlier survey year (2022).');
+  await expect(panelOf(page).getByRole('link', { name: 'View full Factbook' })).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+});
+
+test('the label keeps its measure on a wide screen, and the table fits its column on a laptop', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto('/explore?metric=diabetes');
+  await drawn(page);
+  expect((await page.locator('ea-explorer').boundingBox())!.width).toBe(1296);
+  for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }]) {
+    await page.setViewportSize(size);
+    expect(await page.locator('ea-explorer .scroll').evaluate((r) => r.scrollWidth - r.clientWidth), JSON.stringify(size)).toBeLessThanOrEqual(0);
+    // The whole map is on the first screen.
+    const map = (await page.locator('ea-explorer .map svg').boundingBox())!;
+    expect(map.y + map.height, JSON.stringify(size)).toBeLessThanOrEqual(size.height);
+  }
+});
+
+test('on a phone the table fits its width, with each county\'s class under its name', async ({ page }) => {
+  await page.goto('/explore?metric=diabetes');
+  await drawn(page);
+  const ex = page.locator('ea-explorer');
+  const first = ex.locator('tbody tr').first();
+  // On a wide screen the class is a column, and is not said twice.
+  await expect(ex.getByRole('columnheader', { name: 'Urban–rural class' })).toBeVisible();
+  await expect(first.locator('th .cls')).toBeHidden();
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect(await ex.locator('.scroll').evaluate((r) => r.scrollWidth - r.clientWidth)).toBeLessThanOrEqual(0);
+  await expect(ex.getByRole('columnheader', { name: 'Urban–rural class' })).toBeHidden();
+  await expect(first.locator('th .cls')).toHaveText('Large fringe metro');
+  await expect(first.locator('th .cls')).toBeVisible();
+  await expect(first.locator('td.txt')).toBeHidden();
+});
+
+test('on a phone the longest real texts fit their columns', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/explore?metric=diabetes');
+  await drawn(page);
+  // The fixture has none of these: California's population, the longest one-word measure, the longest county name.
+  // CI runs this on Linux, where text is a few pixels wider than on a Mac.
+  const spills = await page.locator('ea-explorer .lt table').evaluate((table) => {
+    const row = table.querySelector('tbody tr')!;
+    row.querySelector('th button')!.textContent = 'Northumberland County,\u00a0PA';
+    row.querySelector('td.num')!.textContent = '38,965,193';
+    table.querySelector('[data-sort="value"]')!.textContent = 'Mammography';
+    return [...table.querySelectorAll<HTMLElement>('thead th, tbody tr:first-child > *')]
+      .filter((c) => c.offsetWidth && c.scrollWidth > c.clientWidth)
+      .map((c) => `${c.textContent}: ${c.scrollWidth} in ${c.clientWidth}`);
+  });
+  expect(spills).toEqual([]);
+  expect(await page.locator('ea-explorer .scroll').evaluate((r) => r.scrollWidth - r.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test('the table\'s columns keep their places when a filter leaves no rows', async ({ page }) => {
+  await page.goto('/explore?metric=diabetes');
+  await drawn(page);
+  const heads = () => page.locator('ea-explorer thead th').evaluateAll((ths) => ths.map((th) => Math.round(th.getBoundingClientRect().left)));
+  const before = await heads();
+  await page.goto('/explore?metric=diabetes&range=v50_60');
+  await drawn(page);
+  await expect(page.locator('ea-explorer tbody tr')).toHaveCount(0);
+  expect(await heads()).toEqual(before);
+});
+
+test('a place name keeps its state with the word before it', async ({ page }) => {
+  await page.goto('/explore?metric=diabetes');
+  await drawn(page);
+  const name = page.locator('ea-explorer tbody').getByRole('button', { name: 'Fairfax city, VA' });
+  expect(await name.evaluate((b) => b.textContent)).toBe('Fairfax city,\u00a0VA');
+});
+
+test('a disabled States keeps its row, with the reason beside it', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/explore?metric=short-sleep');
+  await drawn(page);
+  const top = async (l: ReturnType<Page['locator']>) => Math.round((await l.boundingBox())!.y);
+  const [adj, level] = [page.getByRole('radiogroup', { name: 'Estimate type' }), page.getByRole('radiogroup', { name: 'Level' })];
+  expect(await top(level)).toBe(await top(adj));
+  await expect(page.getByLabel('States', { exact: true })).toHaveAccessibleDescription('BRFSS Prevalence & Trends publishes no state table for short sleep duration.');
+});
+
+test('when a measure cannot be loaded, the empty map and table are not shown', async ({ page }) => {
+  await page.route('**/data/metrics/diabetes.json', (route) => route.fulfill({ status: 404 }));
+  await page.goto('/explore');
+  const ex = page.locator('ea-explorer');
+  await expect(ex).toHaveAttribute('data-state', 'refused');
+  await expect(ex.getByRole('status')).toContainText('The map could not be loaded.');
+  await expect(ex.locator('figure.map')).toBeHidden();
+  await expect(ex.locator('table')).toBeHidden();
+  // Another measure can still be chosen, and brings them back.
+  await page.getByLabel('Measure').selectOption('obesity');
+  await drawn(page);
+  await expect(ex.locator('figure.map')).toBeVisible();
+  await expect(ex.locator('table')).toBeVisible();
+});
+
+test('a framed state is closed by a hairline, and the whole country is not', async ({ page }) => {
+  await page.goto('/explore?metric=diabetes');
+  await drawn(page);
+  const svg = page.locator('ea-explorer .map svg');
+  await expect(svg).toHaveCSS('outline-style', 'none');
+  await stateSelect(page).selectOption('VA');
+  await expect(svg).toHaveCSS('outline-style', 'solid');
+  await expect(svg).toHaveCSS('outline-width', '1px');
+});
+
+test('on a phone the six classes sit in two columns', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/explore?metric=diabetes');
+  await drawn(page);
+  const tops = await page.locator('ea-explorer .checks label').evaluateAll((ls) => ls.map((l) => Math.round(l.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(3);
+});
+
+test('the Explorer has no italic in any state', async ({ page }) => {
+  const slanted = () => page.locator('main *').evaluateAll((els) => [...new Set(els.filter((e) => getComputedStyle(e).fontStyle !== 'normal').map((e) => e.tagName + '.' + e.className))]);
+  // States disabled with its reason, a place with no estimate, and a selection outside the filter.
+  for (const path of ['/explore?metric=short-sleep&fips=09170', '/explore?metric=diabetes&nchs=3&fips=51013', '/explore?metric=diabetes&level=state&fips=21']) {
+    await page.goto(path);
+    await drawn(page);
+    expect(await slanted(), path).toEqual([]);
+  }
+  // A value range that is refused in words.
+  await page.goto('/explore?metric=diabetes&range=v9_20');
+  await drawn(page);
+  await page.getByLabel('From').fill('30');
+  await page.getByLabel('From').press('Enter');
+  await expect(page.getByRole('alert')).toBeVisible();
+  expect(await slanted()).toEqual([]);
+});
+
 // Accessibility
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -757,7 +917,7 @@ test('the whole flow works from the keyboard', async ({ page }) => {
   const tabTo = async (target: ReturnType<Page['locator']>, limit = 12) => {
     for (let i = 0; i < limit; i++) {
       await page.keyboard.press('Tab');
-      expect(await ring(), `focus ring at stop ${i}`).toBe('solid 2px');
+      expect(await ring(), `focus ring at stop ${i}`).toBe('solid 3px');
       if (await target.evaluate((node) => node === document.activeElement)) return;
     }
     throw new Error('Tab never reached the target');
@@ -774,7 +934,7 @@ test('the whole flow works from the keyboard', async ({ page }) => {
   await expect(page.getByRole('radio', { name: 'Age-adjusted' })).toBeFocused();
   await page.keyboard.press('ArrowRight');
   await expect(page).toHaveURL('/explore?metric=stroke&adj=crude');
-  expect(await ring()).toBe('solid 2px');
+  expect(await ring()).toBe('solid 3px');
 
   await page.keyboard.press('Tab');
   await expect(page.getByRole('radio', { name: 'Counties' })).toBeFocused();
@@ -784,13 +944,14 @@ test('the whole flow works from the keyboard', async ({ page }) => {
   await expect(page).toHaveURL('/explore?metric=stroke&adj=crude&state=VA');
 
   await page.keyboard.press('Tab');
+  await expect(rangeSelect(page)).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(page.getByLabel('Large central metro')).toBeFocused();
   await page.keyboard.press('Space');
   await expect(page).toHaveURL('/explore?metric=stroke&adj=crude&state=VA&nchs=1');
   await expect(page.getByLabel('Large central metro')).toBeFocused();
 
-  await tabTo(rangeSelect(page));
-  // Past the controls: the table region, its three sortable heads, then the first place.
+  // Past the controls: the other five classes, the table region, its three sortable heads, then the first place.
   const place = page.locator('ea-explorer tbody').getByRole('button', { name: 'Arlington County, VA' });
   await tabTo(place);
   await page.keyboard.press('Enter');
@@ -805,12 +966,12 @@ test('the whole flow works from the keyboard', async ({ page }) => {
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Shift+Tab');
   await expect(panelOf(page).getByRole('button', { name: 'Clear selection' })).toBeFocused();
-  expect(await ring()).toBe('solid 2px');
+  expect(await ring()).toBe('solid 3px');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL('/explore?metric=stroke&adj=crude&state=VA&nchs=1');
   // The button is gone; the keyboard is on the panel's heading, and it shows.
   await expect(panelOf(page).getByRole('heading')).toBeFocused();
-  expect(await ring()).toBe('solid 2px');
+  expect(await ring()).toBe('solid 3px');
 });
 
 test('at phone width the page is one column and nothing overflows sideways except the table wrapper', async ({ page }) => {
@@ -821,7 +982,7 @@ test('at phone width the page is one column and nothing overflows sideways excep
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, path).toBeLessThanOrEqual(0);
     const box = async (selector: string) => (await page.locator(`ea-explorer ${selector}`).boundingBox())!;
-    const [map, panel, table] = [await box('figure.map'), await box('.panel'), await box('.tbl')];
+    const [map, panel, table] = [await box('figure.map'), await box('.panel'), await box('.lt')];
     expect(map.y + map.height).toBeLessThanOrEqual(panel.y);
     expect(panel.y + panel.height).toBeLessThanOrEqual(table.y);
     for (const b of [map, panel, table]) {

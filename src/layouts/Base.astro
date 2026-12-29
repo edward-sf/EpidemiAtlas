@@ -1,5 +1,6 @@
 ---
 import favicon from '../assets/favicon.svg?url';
+import archivo from '../assets/fonts/archivo-latin.woff2?url';
 import Header from '../components/shell/Header.astro';
 import Footer from '../components/shell/Footer.astro';
 import Omnibox from '../components/omnibox/Omnibox.astro';
@@ -25,6 +26,8 @@ const { build_id, synthetic } = loadCatalog();
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href={favicon} />
     <title>{title} · EpidemiAtlas</title>
+    {/* The titles are set in this face at display sizes: fetch it with the page, not after the stylesheet. */}
+    <link rel="preload" href={archivo} as="font" type="font/woff2" crossorigin />
   </head>
   <body data-build-id={build_id}>
     <a class="skip" href="#main">Skip to content</a>

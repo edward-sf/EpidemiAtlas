@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { parseExplore, urlContext } from '../../src/lib/explore/url';
-import { mapView, places, quintiles, type ExploreData } from '../../src/lib/explore/view';
+import { mapView, offMap, places, quintiles, type ExploreData, type Place } from '../../src/lib/explore/view';
 import type { Catalog, JurisdictionsFile, MetricFile } from '../../src/lib/types';
 
 const json = <T>(path: string): T => JSON.parse(readFileSync(`fixtures/mini/public/data/${path}`, 'utf8')) as T;
@@ -103,4 +103,20 @@ test('a level with no breaks hatches every place in scope', () => {
   expect(v.breaks).toBeNull();
   expect(v.span).toBeNull();
   expect(new Set(v.fills.values())).toEqual(new Set(['none']));
+});
+
+test('the Alaska and Hawaii insets are taken off the map of another state, and the mainland off theirs', () => {
+  const county = (stateAbbr: string) => ({ level: 'county', stateAbbr }) as Place;
+  const s = (state: string | null) => ({ ...st('/explore?metric=diabetes'), state });
+  // The whole country: nothing is taken off.
+  for (const abbr of ['AK', 'HI', 'TX']) expect(offMap(county(abbr), s(null))).toBe(false);
+  // Texas framed: its neighbours stay as outlines, the insets drawn beside it do not.
+  expect(offMap(county('TX'), s('TX'))).toBe(false);
+  expect(offMap(county('OK'), s('TX'))).toBe(false);
+  expect(offMap(county('AK'), s('TX'))).toBe(true);
+  expect(offMap(county('HI'), s('TX'))).toBe(true);
+  // Alaska framed: nothing drawn near its inset is a neighbour.
+  expect(offMap(county('AK'), s('AK'))).toBe(false);
+  expect(offMap(county('HI'), s('AK'))).toBe(true);
+  expect(offMap(county('TX'), s('AK'))).toBe(true);
 });

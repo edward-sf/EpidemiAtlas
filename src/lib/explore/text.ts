@@ -98,8 +98,8 @@ export function tableRows(s: ExploreState, d: ExploreData, sort: Sort = { key: '
 }
 
 export function tableTitle(s: ExploreState, d: Named): string {
-  if (s.level === 'state') return 'Table 1. States';
-  return s.state ? `Table 1. Counties in ${stateName(d, s.state)}` : 'Table 1. US counties';
+  if (s.level === 'state') return 'States';
+  return s.state ? `Counties in ${stateName(d, s.state)}` : 'US counties';
 }
 
 /** "Showing 16 of 159 counties in Georgia." The counts are places in scope that pass the filters, over places in scope. */
@@ -116,14 +116,14 @@ export function statusLine(s: ExploreState, d: ExploreData): string {
   return `Showing ${count} ${total === 1 ? 'county' : 'counties'}${s.state ? ` in ${stateName(d, s.state)}` : ''}.`;
 }
 
-/** The figure caption, in the Atlas's form. The earlier-year count covers the places in scope and ignores the filters. */
+/** The map's caption. The earlier-year count covers the places in scope and ignores the filters. */
 export function caption(s: ExploreState, d: ExploreData): string {
   const n = d.places.filter((p) => inScope(p, s) && valueOf(d.metric.rows[p.index], s.adj) !== null && d.metric.rows[p.index][10] !== 0).length;
   const one = s.level === 'state' ? 'state uses' : 'county uses';
   const many = s.level === 'state' ? 'states use' : 'counties use';
   const earlier = n ? `; ${int(n)} ${n === 1 ? one : many} an earlier survey year` : '';
   const by = s.level === 'state' ? 'by state' : `by county${s.state ? ` in ${stateName(d, s.state)}` : ''}`;
-  return `Figure 1. ${d.measure.name} ${by}, ${ADJ_WORD[s.adj]}, ${d.metric.data_year} survey${earlier}. ${ESTIMATE_LABEL[s.level]}.`;
+  return `${d.measure.name} ${by}, ${ADJ_WORD[s.adj]}, ${d.metric.data_year} survey${earlier}. ${ESTIMATE_LABEL[s.level]}.`;
 }
 
 export function mapLabel(s: ExploreState, d: Named): string {

@@ -1,6 +1,9 @@
 ---
 // The Data Explorer. The address is the only state: every control change builds a new address,
 // the address is canonicalized, and the page redraws from it. Design: docs/specs/2026-12-07-data-explorer-design.md.
+// It is one boxed label: the title and the count of what is shown, a bar, the controls, then the map beside the
+// selected place and the table of places. The label, its panels of rows and the plates are in atlas.css.
+import '../../styles/atlas.css';
 import { missingDataFill, missingHatch } from '../../lib/color-scales';
 import { loadCatalog, loadStates } from '../../lib/data';
 import { defaultMetric } from '../../lib/explore/url';
@@ -19,7 +22,12 @@ const presets = [
 ];
 ---
 
-<ea-explorer data-state="idle">
+<ea-explorer class="label" data-state="idle">
+  <div class="xhead">
+    <h1>Data Explorer</h1>
+    <!-- Says so until the script has drawn, and stays if the script never runs. -->
+    <p class="status" role="status">Loading the map and its figures.</p>
+  </div>
   <p class="noscript">The Data Explorer needs JavaScript. Every figure it shows is also in the <a href="/atlas">Jurisdiction Atlas</a>.</p>
   <div class="ui">
     <!-- Disabled until the script has the data: a choice made before then would be lost. -->
@@ -35,17 +43,18 @@ const presets = [
             ))}
           </select>
         </span>
-        <fieldset class="seg">
-          <legend>Estimate type</legend>
+        <!-- Labelled groups, not fieldsets: WebKit sets a fieldset's legend above its choices, even a floated one. -->
+        <div class="seg" role="radiogroup" aria-labelledby="ex-adj-l">
+          <span class="lg" id="ex-adj-l">Estimate type</span>
           <label><input type="radio" name="ex-adj" value="age" checked autocomplete="off" /><span>Age-adjusted</span></label>
           <label><input type="radio" name="ex-adj" value="crude" autocomplete="off" /><span>Crude</span></label>
-        </fieldset>
-        <fieldset class="seg">
-          <legend>Level</legend>
+        </div>
+        <div class="seg" role="radiogroup" aria-labelledby="ex-level-l">
+          <span class="lg" id="ex-level-l">Level</span>
           <label><input type="radio" name="ex-level" value="county" checked autocomplete="off" /><span>Counties</span></label>
           <label><input type="radio" name="ex-level" value="state" aria-describedby="ex-why" autocomplete="off" /><span>States</span></label>
-          <span class="why" id="ex-why" hidden></span>
-        </fieldset>
+        </div>
+        <span class="why" id="ex-why" hidden></span>
       </div>
       <div class="row">
         <span class="field">
@@ -55,12 +64,6 @@ const presets = [
             {states.map((s) => <option value={s.abbr}>{s.name}</option>)}
           </select>
         </span>
-        <fieldset class="checks">
-          <legend>Urban–rural class</legend>
-          {Object.entries(NCHS_NAMES).map(([code, name]) => (
-            <label><input type="checkbox" name="nchs" value={code} autocomplete="off" /><span>{name}</span></label>
-          ))}
-        </fieldset>
         <span class="field">
           <label for="ex-range">Range</label>
           <select id="ex-range" name="range" autocomplete="off">
@@ -76,10 +79,13 @@ const presets = [
           <span class="range-err" id="ex-range-err" role="alert" hidden>From must be lower than To, and both between 0 and 100.</span>
         </span>
       </div>
+      <div class="checks" role="group" aria-labelledby="ex-nchs-l">
+        <span class="lg" id="ex-nchs-l">Urban–rural class</span>
+        {Object.entries(NCHS_NAMES).map(([code, name]) => (
+          <label><input type="checkbox" name="nchs" value={code} autocomplete="off" /><span>{name}</span></label>
+        ))}
+      </div>
     </fieldset>
-    <!-- Says so until the script has drawn, and stays if the script never runs. -->
-    <p class="status" role="status">Loading the map and its figures.</p>
-
     <div class="grid">
       <figure class="map" style={`--miss:${missingDataFill};--hatch:${missingHatch}`}>
         <svg role="img" aria-label="Map">
@@ -103,18 +109,18 @@ const presets = [
       </figure>
       <div class="side">
         <section class="panel" aria-label="Selected place"></section>
-        <div class="tbl">
+        <div class="lt">
           <div class="scroll" role="region" tabindex="0" aria-labelledby="ex-cap">
             <table aria-labelledby="ex-cap">
               <caption>
-                <span class="cap" id="ex-cap"><span class="tn">Table 1.</span> <span class="cap-name">US counties</span></span>
+                <span class="cap" id="ex-cap">US counties</span>
                 <span class="headnote"></span>
               </caption>
               <thead>
                 <tr>
                   <th scope="col"><button type="button" data-sort="place">Place</button></th>
-                  <th scope="col" aria-sort="descending"><button type="button" data-sort="value">{first.short_name}</button></th>
-                  <th scope="col"><button type="button" data-sort="pop">Population</button></th>
+                  <th scope="col" class="fig c-v" aria-sort="descending"><button type="button" data-sort="value">{first.short_name}</button></th>
+                  <th scope="col" class="c-pop"><button type="button" data-sort="pop">Population</button></th>
                   <th scope="col" class="c-nchs txt">Urban–rural class</th>
                 </tr>
               </thead>
@@ -138,96 +144,157 @@ const presets = [
   ea-explorer { display: block; }
   ea-explorer [hidden] { display: none !important; }
   /* The one page that does not read without script: it says so and points to the Atlas. */
-  ea-explorer .noscript { display: none; }
+  ea-explorer .noscript { display: none; max-width: none; font-weight: 700; border-top: var(--bar) solid var(--text-primary); padding: 10px 0 4px; }
   @media (scripting: none) {
     ea-explorer .noscript { display: block; }
-    ea-explorer .ui { display: none; }
+    ea-explorer :is(.ui, .status) { display: none; }
   }
 
-  ea-explorer .controls { border: 0; padding: 0; min-width: 0; font-size: 16px; margin-bottom: var(--space-3); }
-  ea-explorer .row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-5); }
-  ea-explorer .row + .row { margin-top: var(--space-2); }
-  ea-explorer .field { display: inline-flex; align-items: baseline; gap: var(--space-2); max-width: 100%; }
+  /* The label's head: the title, and the count of what is shown where a label states its serving. */
+  ea-explorer .xhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 32px; padding-bottom: 8px; }
+  ea-explorer h1 { font: 900 clamp(34px, 5cqi, 60px)/0.95 var(--font-display); letter-spacing: -0.03em; word-spacing: 0.06em; margin: 0; padding-top: 0.06em; }
+  ea-explorer .status { max-width: none; font-size: 17px; font-weight: 700; min-height: 1lh; }
+
+  /* Under the bar: three lines of controls, ruled like a label's rows: what is mapped, where, and which kinds of county. */
+  ea-explorer .controls { border: 0; border-top: var(--bar) solid var(--text-primary); padding: 0; margin: 0; min-width: 0; font-size: 15px; }
+  ea-explorer :is(.row, .checks) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 32px; padding: 9px 0; }
+  ea-explorer :is(.row, .checks) + :is(.row, .checks) { border-top: 1px solid var(--text-primary); }
+  ea-explorer .field { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; }
+  ea-explorer .field > :is(label, span), ea-explorer .checks .lg { font-weight: 800; }
   ea-explorer select,
   ea-explorer input[type='number'] {
-    font: inherit;
+    font: 700 15px/1.2 var(--font-sans);
     color: var(--text-primary);
     background: var(--bg-canvas);
-    border: 1px solid var(--border-subtle);
+    border: 2px solid var(--text-primary);
     border-radius: 0;
-    padding: 3px 6px;
+    padding: 4px 6px;
   }
-  ea-explorer select { min-width: 0; max-width: 100%; }
+  /* The menu is drawn, so that it is square in every browser: a solid triangle, as on a sorted column. */
+  ea-explorer select {
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+    padding-right: 26px;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: calc(100% - 12px) 50%, calc(100% - 7px) 50%;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+    cursor: pointer;
+  }
   ea-explorer input[type='number'] { width: 5.5em; }
-  ea-explorer .vrange { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); }
-  ea-explorer .checks { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); border: 0; padding: 0; min-width: 0; }
-  ea-explorer .checks legend { float: left; padding: 0; }
-  ea-explorer .checks label { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; cursor: pointer; }
-  ea-explorer input[type='checkbox'] { accent-color: var(--accent-primary); width: 15px; height: 15px; margin: 0; translate: 0 2px; cursor: pointer; }
-  ea-explorer .why { font-size: 15px; font-style: italic; color: var(--text-muted); }
-  ea-explorer .range-err { font-size: 15px; font-style: italic; }
-  ea-explorer .status { font-size: 15px; color: var(--text-muted); max-width: none; min-height: 1lh; margin-bottom: var(--space-4); }
+  ea-explorer .vrange { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  /* The six classes take a line of their own. */
+  ea-explorer .checks { column-gap: 18px; }
+  ea-explorer .checks .lg { margin-right: 14px; }
+  @media (max-width: 640px) {
+    ea-explorer .checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    ea-explorer .checks .lg { grid-column: 1 / -1; }
+  }
+  ea-explorer .checks label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+  /* A drawn box: ink when ticked, with the tick cut out of it. */
+  ea-explorer input[type='checkbox'] { appearance: none; display: grid; place-content: center; flex: none; width: 18px; height: 18px; margin: 0; border: 2px solid var(--text-primary); border-radius: 0; background: var(--bg-canvas); cursor: pointer; }
+  ea-explorer input[type='checkbox']:checked { background: var(--text-primary); }
+  ea-explorer input[type='checkbox']:checked::before { content: ""; width: 12px; height: 12px; background: var(--bg-canvas); clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0, 43% 62%); }
+  ea-explorer :disabled { cursor: default; }
+  ea-explorer :is(.why, .range-err) { font-size: 13.5px; font-weight: 700; line-height: 1.15; max-width: 46ch; }
+  /* The reason takes what is left of its line and wraps there, so the choices beside it stay where they are. */
+  ea-explorer .why { flex: 1 1 14em; }
 
-  ea-explorer .grid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); column-gap: var(--space-6); align-items: start; }
+  /* With no figures there is nothing to map or list; the line in the head says so and where to go. */
+  ea-explorer[data-state='refused'] .grid { display: none; }
+  ea-explorer .grid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); column-gap: clamp(20px, 3.2cqi, 40px); align-items: start; border-top: var(--bar-m) solid var(--text-primary); padding-top: 12px; }
   @media (max-width: 860px) {
-    ea-explorer .grid { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-4); }
+    ea-explorer .grid { grid-template-columns: minmax(0, 1fr); row-gap: 18px; }
   }
 
-  ea-explorer .map { border-top: 1px solid var(--border-subtle); padding-top: var(--space-3); }
+  ea-explorer .map { margin: 0; }
   ea-explorer .map svg { display: block; width: 100%; aspect-ratio: 1015 / 593; }
   /* Strokes keep their width when a state is framed. A place is clickable across its whole shape, filled or not. */
   ea-explorer .map path { vector-effect: non-scaling-stroke; }
   /* A place takes its fill from its fill attribute, which any fill declared here would override. */
   ea-explorer .map path[data-fips] { stroke: var(--bg-canvas); stroke-width: 0.5px; pointer-events: all; cursor: pointer; }
   ea-explorer .map :is(.borders, .halo, .sel) { fill: none; pointer-events: none; }
-  ea-explorer .map path[data-fill='out'] { stroke: var(--border-subtle); }
+  /* Outlines of places not in the view are drawn lighter than a state's border, so the two do not read alike. */
+  ea-explorer .map path[data-fill='out'] { stroke: color-mix(in srgb, var(--text-primary) 45%, var(--bg-canvas)); }
+  /* Places that are not neighbours of the framed state (the insets, or the mainland beside one) are not drawn. */
+  ea-explorer .map path[data-off] { display: none; }
+  /* One state is a detail cut from the country: a hairline closes the cut. */
+  ea-explorer .map svg[data-framed] { outline: 1px solid var(--text-primary); outline-offset: -1px; }
   /* A county outside the state in scope cannot be selected, so it does not invite a click. */
   ea-explorer .map path[data-far] { cursor: default; }
   ea-explorer .map .borders { stroke: var(--text-primary); stroke-width: 1px; }
-  ea-explorer .map .halo { stroke: var(--bg-canvas); stroke-width: 5px; stroke-linejoin: round; }
-  ea-explorer .map .sel { stroke: var(--accent-primary); stroke-width: 2.5px; stroke-linejoin: round; }
-  ea-explorer .readout { font-size: 15px; min-height: 1lh; margin-top: var(--space-2); max-width: none; }
-  ea-explorer .key { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 2px var(--space-3); font-size: 15px; margin-top: var(--space-1); }
+  ea-explorer .map .halo { stroke: var(--bg-canvas); stroke-width: 6px; stroke-linejoin: round; }
+  ea-explorer .map .sel { stroke: var(--text-primary); stroke-width: 3px; stroke-linejoin: round; }
+  ea-explorer .readout { font-size: 15px; font-weight: 700; min-height: 1lh; margin-top: 8px; max-width: none; }
+  ea-explorer .key { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 14px; font-weight: 600; margin-top: 4px; }
   ea-explorer .key li { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-  ea-explorer .sw { flex: none; width: 14px; height: 14px; outline: 1px solid color-mix(in srgb, var(--border-subtle) 60%, transparent); outline-offset: -1px; }
+  ea-explorer .sw { flex: none; width: 14px; height: 14px; outline: 1px solid var(--text-primary); outline-offset: -1px; }
   ea-explorer .sw.none { background: repeating-linear-gradient(135deg, var(--hatch) 0 1px, var(--miss) 1px 5.66px); }
-  ea-explorer .sw.out { outline-color: var(--border-subtle); }
-  ea-explorer .key-src { font-size: 15px; color: var(--text-muted); max-width: none; }
-  ea-explorer figcaption { font-size: 14px; font-style: italic; margin-top: 6px; }
+  ea-explorer :is(.key-src, figcaption) { font-size: 13.5px; line-height: 1.4; max-width: none; }
+  ea-explorer figcaption { margin-top: 4px; }
   @media (min-width: 861px) and (min-height: 520px) {
     /* The map stays in view beside a long table. Its height is capped so the legend and caption fit the window too:
        a figure that scrolled on its own would be a region the keyboard cannot reach. */
-    ea-explorer .map { position: sticky; top: var(--space-3); }
+    ea-explorer .map { position: sticky; top: 12px; }
     ea-explorer .map svg { max-height: calc(100vh - 16rem); }
   }
 
-  /* The panel: a heading, then facts and figures as terms and sentences. Rules and type, no box. */
-  ea-explorer .panel { border-top: 2px solid var(--text-primary); border-bottom: 1px solid var(--text-primary); padding: var(--space-3) 0; margin-bottom: var(--space-5); font-size: 16px; }
-  ea-explorer .panel h2 { margin-bottom: var(--space-1); }
+  /* The panel: the measure in words, or the selected place set as a label's rows. */
+  ea-explorer .panel { padding-bottom: 14px; font-size: 15px; line-height: 1.45; }
+  ea-explorer .side :is(.panel h2, .lt .cap) { font-size: clamp(22px, 2.4cqi, 30px); line-height: 1.05; }
+  ea-explorer .panel h2 { margin-bottom: 8px; }
   ea-explorer .panel p { max-width: none; }
-  ea-explorer .panel > * + * { margin-top: var(--space-2); }
-  ea-explorer .panel .note { font-style: italic; }
-  ea-explorer .panel dl > div { padding: 2px 0; }
-  ea-explorer .panel :is(dt, dd) { display: inline; margin: 0; }
-  ea-explorer .panel dt { font-weight: 700; }
-  ea-explorer .panel dt::after { content: ". "; }
-  ea-explorer .panel :is(.ci, .earlier, .none) { color: var(--text-muted); }
-  ea-explorer .panel :is(.earlier, .none) { font-style: italic; }
+  ea-explorer .panel > p + p { margin-top: 6px; }
+  ea-explorer .panel .num, ea-explorer .panel .note { font-weight: 800; }
+  ea-explorer .panel .fact { border-top: 1px solid var(--text-primary); padding-top: 6px; }
+  ea-explorer .panel :not(.fact) + .fact { border-top-width: 2px; margin-top: 10px; }
+  ea-explorer .panel dl { margin: 0; }
+  ea-explorer .panel .est { margin-top: 10px; }
+  /* A row: the term floats left, its amount is set right, and the particulars take the next line, indented. */
+  ea-explorer .panel dl > div { display: flow-root; line-height: 22px; border-top: 1px solid var(--text-primary); padding: 5px 0 4px; }
+  ea-explorer .panel .est > div:first-child { border-top-width: 2px; }
+  ea-explorer .panel dt { float: left; margin-right: 1em; font-weight: 700; }
+  ea-explorer .panel dd { margin: 0; text-align: right; font-weight: 800; }
+  ea-explorer .panel .est .v { font-size: 20px; font-weight: 900; line-height: 1; }
+  ea-explorer .panel .sub { display: block; clear: both; text-align: left; padding-left: 16px; font-size: 13.5px; font-weight: 400; line-height: 1.4; }
+  ea-explorer .panel .sub .num, ea-explorer .panel .earlier { font-weight: 700; }
+  ea-explorer .panel .sub .ci { font-weight: 400; }
+  ea-explorer .panel .no { font-size: 13.5px; font-weight: 700; }
   ea-explorer .panel .badge { display: inline; white-space: nowrap; }
-  ea-explorer .panel .acts { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); margin-top: var(--space-3); }
-  ea-explorer .panel .btn { font-size: 15px; padding: 4px 10px; }
+  ea-explorer .panel .acts { display: flex; flex-wrap: wrap; gap: 8px; border-top: 2px solid var(--text-primary); padding-top: 12px; }
+  ea-explorer .acts .plate, ea-explorer .acts .btn { font-size: 15px; font-weight: 700; line-height: 1.2; padding: 5px 10px; border-width: 2px; }
 
-  ea-explorer .tbl { margin-bottom: 0; }
-  ea-explorer .tbl .txt { text-align: left; }
-  /* The class name may take two lines, so the place name keeps its width in a narrow column. */
-  ea-explorer .tbl :is(th, td).txt { white-space: normal; width: 6.4em; }
-  /* A place button is an inline block, whose baseline is its last line; top alignment keeps the figure beside the first. */
-  ea-explorer .tbl tbody :is(th, td) { vertical-align: top; }
-  ea-explorer .tbl td.none { text-align: right; } /* a missing figure sits where its column's figures do */
-  /* A place name selects the place: it reads as a link until pressed, then as the estimate switch's checked option. */
+  /* Fixed columns, so the heads keep their places whatever the rows hold; the place takes what is left. */
+  ea-explorer .lt table { table-layout: fixed; }
+  ea-explorer .lt .c-v { width: 132px; }
+  ea-explorer .lt .c-pop { width: 96px; }
+  ea-explorer .lt .c-nchs { width: 104px; }
+  /* On a phone four columns do not fit, so each county's class is a line under its name instead of a column. */
+  ea-explorer .lt .cls { display: none; font-size: 12.5px; font-weight: 500; margin-top: 2px; }
+  @media (max-width: 640px) {
+    ea-explorer .lt .cls { display: block; }
+    ea-explorer .lt :is(th, td).txt { display: none; }
+    /* Sized for the widest real texts (Mammography with its arrow, 38,965,193) with a few pixels to spare:
+       text is wider on systems that place glyphs on whole pixels. */
+    ea-explorer .lt .c-v { width: 118px; }
+    ea-explorer .lt .c-pop { width: 88px; }
+    ea-explorer .lt :is(th, td):not(:first-child) { padding-left: 8px; }
+    ea-explorer .lt thead th, ea-explorer .lt .ci { font-size: 12.5px; }
+    ea-explorer .lt tbody :is(th, td.num) { font-size: 14px; }
+    ea-explorer .lt tbody th button { overflow-wrap: anywhere; }
+    /* This table fits a phone, so its first column needs no edge (atlas.css pins it for tables that scroll). */
+    ea-explorer .lt :is(thead, tbody) th:first-child { box-shadow: none; padding-right: 0; }
+  }
+  /* A place button is an inline block, whose baseline is its last line; top alignment keeps the figure beside the first.
+     Two pixels more over the smaller type put its first line on the figure's baseline. */
+  ea-explorer .lt tbody :is(th, td) { vertical-align: top; }
+  ea-explorer .lt tbody :is(th, td:not(.fig)) { padding-top: 9px; }
+  ea-explorer .lt td.none { text-align: right; } /* a missing figure sits where its column's figures do */
+  /* A place name selects the place: it reads as a link, and prints in reverse under the pointer and once pressed. */
   ea-explorer tbody th button {
     font: inherit;
-    color: var(--accent-primary);
+    color: inherit;
     background: none;
     border: 0;
     border-radius: 0;
@@ -235,22 +302,22 @@ const presets = [
     text-align: left;
     cursor: pointer;
     text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.16em;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.18em;
   }
-  ea-explorer tbody th button:hover { text-decoration-thickness: 2px; }
-  ea-explorer tbody th button[aria-pressed='true'] { color: var(--text-primary); font-weight: 700; text-decoration: none; border-bottom: 2px solid var(--accent-primary); }
-  ea-explorer .all { margin-top: var(--space-3); }
+  ea-explorer tbody th button:is(:hover, [aria-pressed='true']) { background: var(--text-primary); color: var(--bg-canvas); text-decoration: none; }
+  ea-explorer .all { margin-top: 12px; }
 </style>
 
 <script>
+  import { getJson } from '../../lib/get-json';
   import { feature, mesh } from 'topojson-client';
   import type { GeometryCollection, Topology } from 'topojson-specification';
   import type { MultiPolygon, Polygon, Position } from 'geojson';
   import { rampFor } from '../../lib/color-scales';
   import { caption, indicatorRow, legend, mapLabel, pageTitle, readout, statusLine, tableRows, tableTitle, type Named, type Sort, type TableRow } from '../../lib/explore/text';
   import { exploreHref, parseExplore, urlContext, type ExploreState, type Range, type UrlContext } from '../../lib/explore/url';
-  import { adjKey, inScope, mapView, passes, places, type ExploreData, type Place } from '../../lib/explore/view';
+  import { adjKey, inScope, mapView, offMap, passes, places, type ExploreData, type Place } from '../../lib/explore/view';
   import { int, NCHS_NAMES, ordinal, pct } from '../../lib/format';
   import { BADGE_MARK, ESTIMATE_LABEL, modeView, NO_ESTIMATE, yearTag } from '../../lib/indicators';
   import { countyUrl, stateUrl } from '../../lib/links';
@@ -271,13 +338,6 @@ const presets = [
   const PAGE = 50;
   const SLACK = 10;
   const LOADING = 'Loading the map and its figures.';
-  const TABLE_NO = 'Table 1. ';
-
-  async function getJson<T>(url: string): Promise<T> {
-    const r = await fetch(url);
-    if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-    return r.json() as Promise<T>;
-  }
 
   function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
     const node = document.createElement(tag);
@@ -293,7 +353,16 @@ const presets = [
     p.append(...parts);
     return p;
   }
-  /** Terms and their sentences: a bold term ending in a full stop, then its sentence on the same line. */
+  /** A label row's amount: the figure or verdict in bold on the right, and its particulars on a line of their own under it. */
+  function amount(value: string | Node, ...sub: (string | Node)[]): (string | Node)[] {
+    const v = el('span', 'v');
+    v.append(value);
+    if (!sub.length) return [v];
+    const under = el('span', 'sub');
+    under.append(...sub);
+    return [v, ' ', under];
+  }
+  /** Label rows: each term on the left, its amount on the right. */
   function terms(className: string, rows: [string, (string | Node)[]][]): HTMLDListElement {
     const dl = el('dl', className);
     for (const [term, parts] of rows) {
@@ -329,13 +398,16 @@ const presets = [
     const tr = el('tr');
     const th = el('th');
     th.scope = 'row';
-    const name = el('button', undefined, r.label);
+    // The state's two letters stay with the word before them when a name takes two lines.
+    const name = el('button', undefined, r.label.replace(/, (?=\S+$)/, ',\u00a0'));
     name.type = 'button';
     name.dataset.fips = r.fips;
     name.setAttribute('aria-pressed', 'false');
     th.append(name);
+    // On a phone the class is printed here and its column is not shown (the styles pick one of the two).
+    if (county && r.nchs) th.append(el('span', 'cls', r.nchs));
     // A place with no value shows the sentence, never a number.
-    const value = r.value === null ? el('td', 'none', r.valueText) : el('td');
+    const value = r.value === null ? el('td', 'none', r.valueText) : el('td', 'fig est');
     if (r.value !== null) {
       value.append(el('span', 'v num', r.valueText));
       if (r.ciText) value.append(el('span', 'ci', r.ciText));
@@ -461,7 +533,7 @@ const presets = [
       const named: Named = { measure, places: this.#places };
       document.title = pageTitle(state, named);
       this.#one('.map svg').setAttribute('aria-label', mapLabel(state, named));
-      this.#one('.cap-name').textContent = tableTitle(state, named).slice(TABLE_NO.length);
+      this.#one('.cap').textContent = tableTitle(state, named);
       this.#one('[data-sort="value"]').textContent = measure.short_name;
     }
 
@@ -538,7 +610,14 @@ const presets = [
       const scopeKey = `${state.level} ${state.state}`;
       if (scopeKey !== this.#scopeKey) {
         this.#scopeKey = scopeKey;
-        for (const p of this.#places) this.#paths.get(p.fips)?.toggleAttribute('data-far', !inScope(p, state));
+        for (const p of this.#places) {
+          const path = this.#paths.get(p.fips);
+          path?.toggleAttribute('data-far', !inScope(p, state));
+          path?.toggleAttribute('data-off', offMap(p, state));
+        }
+        // State borders are one line for the whole country: beside a framed inset they would be the mainland's.
+        this.#one('.map .borders').toggleAttribute('hidden', offMap({ stateAbbr: '' }, state));
+        svg.toggleAttribute('data-framed', state.state !== null);
       }
       svg.removeAttribute('aria-busy');
       this.#one('.map .counties').toggleAttribute('hidden', state.level !== 'county');
@@ -614,12 +693,12 @@ const presets = [
       const out = [
         line(undefined, measure.description),
         line(undefined, measure.methodology_note),
-        line(undefined, `${ESTIMATE_LABEL.us} `, num(pct(measure.us[adj][0])), `, ${word}, ${measure.data_year} survey.`),
+        line('fact', `${ESTIMATE_LABEL.us} `, num(pct(measure.us[adj][0])), `, ${word}, ${measure.data_year} survey.`),
       ];
       const s = metric.summary[state.level]?.[adj];
       if (s) {
         const [one, many] = state.level === 'state' ? ['State', 'states'] : ['County', 'counties'];
-        out.push(line(undefined, `${one} range `, num(`${pct(s.min)}–${pct(s.max)}`), ', median ', num(pct(s.median)), ` (${word}, `, num(int(s.n_valid)), ` ${many})`));
+        out.push(line('fact', `${one} range `, num(`${pct(s.min)}–${pct(s.max)}`), ', median ', num(pct(s.median)), ` (${word}, ${int(s.n_valid)} ${many})`));
       }
       return out;
     }
@@ -642,12 +721,12 @@ const presets = [
       const estimate = (adj: Adj): [string, (string | Node)[]] => {
         const v = modeView(row, adj, ctx);
         const name = adj === 'aa' ? 'Age-adjusted' : 'Crude';
-        if (v.empty) return [name, [el('span', 'none', v.empty)]];
-        const parts: (string | Node)[] = [num(v.value!)];
-        if (v.ci) parts.push(' ', el('span', 'ci num', v.ci));
-        parts.push(`. ${ESTIMATE_LABEL[place.level]}${year ? `, ${year.year}` : ''}.`);
-        if (year?.earlier) parts.push(' ', el('span', 'earlier', `${year.earlier}.`));
-        return [name, parts];
+        if (v.empty) return [name, [el('span', 'no', v.empty)]];
+        const sub: (string | Node)[] = [];
+        if (v.ci) sub.push(el('span', 'ci num', v.ci), '. ');
+        sub.push(`${ESTIMATE_LABEL[place.level]}${year ? `, ${year.year}` : ''}.`);
+        if (year?.earlier) sub.push(' ', el('span', 'earlier', `${year.earlier}.`));
+        return [name, amount(num(v.value!), ...sub)];
       };
       const order: Adj[] = active === 'aa' ? ['aa', 'cr'] : ['cr', 'aa'];
       out.push(terms('est', order.map(estimate)));
@@ -656,22 +735,22 @@ const presets = [
       const v = modeView(row, active, ctx);
       if (!v.empty) {
         const cmp: [string, (string | Node)[]][] = [];
-        if (v.badge) cmp.push(['Compared with US', [badge(v.badge.label, v.badge.tone), `. ${ESTIMATE_LABEL.us} `, num(pct(data.measure.us[active][0])), '.']]);
+        if (v.badge) cmp.push(['Compared with US', amount(badge(v.badge.label, v.badge.tone), `${ESTIMATE_LABEL.us} `, num(pct(data.measure.us[active][0])), '.')]);
         if (county && home) {
           const stateRow = indicatorRow(data, home);
           const none = stateSentence(stateRow, active);
-          cmp.push([home.name, none ? [el('span', 'none', none)] : [num(pct(stateRow[active]!.value!)), `. ${ESTIMATE_LABEL.state}.`]]);
+          cmp.push([home.name, none ? [el('span', 'no', none)] : amount(num(pct(stateRow[active]!.value!)), `${ESTIMATE_LABEL.state}.`)]);
         }
         if (v.rank) {
           const among = place.fips === '11001' ? '' : county ? ` counties in ${home?.name ?? place.stateAbbr}` : ' states (DC included)';
-          cmp.push(['Rank', [`${v.rank}${among}.`]]);
+          cmp.push(['Rank', amount(`${v.rank}${among}`)]);
         }
-        if (v.percentile) cmp.push(['National position', [`${v.percentile}.`]]);
+        if (v.percentile) cmp.push(['National position', amount(v.percentile)]);
         out.push(terms('cmp', cmp));
       }
 
       const acts = el('p', 'acts');
-      const factbook = el('a', undefined, 'View full Factbook');
+      const factbook = el('a', 'plate', 'View full Factbook');
       factbook.href = county ? countyUrl(place.stateSlug, place.slug) : stateUrl(place.stateSlug);
       acts.append(factbook);
       if (!county) acts.append(button('Show counties', 'counties'));
@@ -695,7 +774,7 @@ const presets = [
         const shown = this.#all || rows.length <= PAGE + SLACK ? rows : rows.slice(0, PAGE);
         const year = data.metric.data_year;
         this.#one('.headnote').textContent =
-          `[${data.measure.name}, percent, ${state.adj === 'age' ? 'age-adjusted' : 'crude'}, with its 95% confidence interval under each figure. ${ESTIMATE_LABEL[state.level]}, ${year} survey.]`;
+          `${data.measure.name}, percent, ${state.adj === 'age' ? 'age-adjusted' : 'crude'}, with its 95% confidence interval under each figure. ${ESTIMATE_LABEL[state.level]}, ${year} survey.`;
         for (const b of this.#all$<HTMLButtonElement>('thead button')) {
           const th = b.closest('th')!;
           if (b.dataset.sort === this.#sort.key) th.setAttribute('aria-sort', this.#sort.dir === 'asc' ? 'ascending' : 'descending');

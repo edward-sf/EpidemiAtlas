@@ -1,0 +1,361 @@
+---
+// The Hub's label: four headline measures for one county beside the United States, set like a facts panel.
+// It is printed at build time for the county of median population; the county field reprints it for any other.
+import { loadCatalog, loadMetricRows, loadSearchIndex } from '../../lib/data';
+import { factCells, factFromRow, medianCounty } from '../../lib/facts';
+import { int, yearList } from '../../lib/format';
+import { ESTIMATE_LABEL, earlierYear } from '../../lib/indicators';
+import { buildSearcher } from '../../lib/search';
+
+const { build_id, counts, measures } = loadCatalog();
+const index = loadSearchIndex();
+const first = medianCounty(index.places);
+const at = index.places.indexOf(first);
+const hit = buildSearcher(index)(first[0]).places[0];
+const rows = measures.filter((m) => m.default_flagship).map((m) => {
+  const fact = factFromRow(loadMetricRows(m.id)[at], m.data_year);
+  const [value, lo, hi] = m.us.aa;
+  return { m, fact, county: factCells(fact), us: factCells({ value, lo, hi, earlier: null }) };
+});
+const earlier = rows.flatMap((r) => r.fact.earlier ?? []);
+---
+
+<section class="panel" aria-labelledby="facts-h">
+  <ea-facts data-build-id={build_id} data-place={hit.label}>
+    <h1 id="facts-h">County <span>Health Facts</span></h1>
+    <p class="serving"><span>{int(counts.counties)} counties · {counts.states - 1} states and DC</span> <b>{counts.measures} indicators per county</b></p>
+    <div class="field">
+      <label for="facts-county">County</label>
+      <div class="box">
+        <input id="facts-county" type="text" role="combobox" aria-autocomplete="list" aria-controls="facts-list" aria-expanded="false" aria-describedby="facts-hint" autocomplete="off" autocapitalize="off" spellcheck="false" value={hit.label} />
+        <div class="pop">
+          <p class="status" role="status"></p>
+          <ul id="facts-list" role="listbox" aria-label="Counties" hidden></ul>
+        </div>
+      </div>
+      <a class="nojs" href="/atlas">Find your county in the Atlas</a>
+    </div>
+    <p class="hint" id="facts-hint">Type any county to reprint this label, for example “clay,&nbsp;ga”.</p>
+    <p class="error" role="alert" hidden></p>
+    <table>
+      <caption class="vh">Four headline measures, age-adjusted: <span class="cap-place">{hit.label}</span> beside the United States</caption>
+      <thead>
+        <tr>
+          <th scope="col">Share of adults<sup>*</sup></th>
+          <th scope="col" class="c" style="--i:0"><span class="place">{first[2]}</span></th>
+          <th scope="col">United States</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r, i) => (
+          <>
+            <tr class="m" data-id={r.m.id} data-year={r.m.data_year}>
+              <th scope="row">{r.m.name}</th>
+              <td class:list={['c', { none: r.fact.value === null }]} rowspan={r.fact.value === null ? 2 : undefined} style={`--i:${2 * i + 1}`}>{r.county.value}{r.fact.earlier && <sup>†</sup>}</td>
+              <td>{r.us.value}</td>
+            </tr>
+            <tr class="ci">
+              <th scope="row"><span class="vh">{r.m.name}, </span>95% confidence interval</th>
+              <td class="c" hidden={r.fact.value === null} style={`--i:${2 * i + 2}`}>{r.county.interval}</td>
+              <td>{r.us.interval}</td>
+            </tr>
+          </>
+        ))}
+      </tbody>
+    </table>
+    <p class="fn">* Age-adjusted, {yearList(rows.map((r) => r.m.data_year))} survey. County figures: {ESTIMATE_LABEL.county}. United States figures: {ESTIMATE_LABEL.us}. <span class="earlier">{earlier.length > 0 && `† ${earlierYear(yearList(earlier))}. `}</span>The label opens on the county of median population. EpidemiAtlas is independent and not a government source.</p>
+    <p class="more"><a href={hit.href}><span>Open the full label for <span class="more-place">{hit.label}</span></span><svg viewBox="0 0 24 14" aria-hidden="true"><path d="M1 7h21M16 1l6 6-6 6" /></svg></a></p>
+  </ea-facts>
+</section>
+
+<style>
+  /* The title is fitted to the box's width, as a label's title is. Every other size is a multiple of one unit: a
+     hundredth of the box's width, capped by the screen's height so that on a wide screen the label closes its
+     footnote inside the first screen (the button under it may fall below). The cap is the height left once the
+     running head, the box's rules and bars (about 150px) and the title (27.9 widths) are taken, over the rest
+     of the label down to the footnote, about 65 units. The unit is resolved where it is used, against ea-facts. */
+  .panel { border: 4px solid var(--text-primary); padding: clamp(6px, 1vw, 10px) clamp(10px, 2vw, 22px) clamp(10px, 1.4vw, 16px); }
+  ea-facts { display: block; container-type: inline-size; --u: min(1cqi, (100vh - 150px - 27.9cqi) / 65); }
+  h1 { font: 900 clamp(40px, 14.7cqi, 118px)/0.88 var(--font-display); letter-spacing: -0.035em; word-spacing: 0.06em; text-wrap: initial; margin: 0; padding: 0.05em 0 0.09em; border-bottom: 2px solid var(--text-primary); }
+  h1 span { display: block; white-space: nowrap; }
+  .serving { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 1em; max-width: none; font-size: clamp(15px, calc(2.9 * var(--u)), 23px); line-height: 1.25; padding: 0.3em 0 0.25em; }
+  .serving b { font-weight: 800; }
+
+  .field { display: flex; align-items: baseline; gap: 0.6em; font-size: clamp(18px, calc(3.2 * var(--u)), 26px); font-weight: 800; padding: 0.15em 0 0.25em; }
+  .box { position: relative; flex: 1; min-width: 0; }
+  input { display: block; width: 100%; font: 500 1em/1.3 var(--font-sans); color: inherit; background: var(--bg-canvas); border: 3px solid var(--text-primary); border-radius: 0; padding: 0.24em 0.45em; text-overflow: ellipsis; }
+  input:focus-visible { outline-offset: 2px; }
+  /* While the list is open it hangs from the field with the status line as its first row, so the advice on
+     narrowing a long list is never covered or pushed off a short screen. Closed, the status line sits under the field. */
+  ea-facts[data-open] .pop { position: absolute; z-index: 2; left: 0; right: 0; top: calc(100% - 3px); background: var(--bg-canvas); border: 3px solid var(--text-primary); }
+  ea-facts[data-open] .status { padding: 0.5em 0.6em; border-bottom: 3px solid var(--text-primary); }
+  [role='listbox'] { max-height: 50vh; overflow-y: auto; list-style: none; padding: 0; }
+  /* Options are made by the script, so they carry no scope attribute. */
+  [role='listbox'] :global([role='option']) { padding: 0.3em 0.45em; font-weight: 500; line-height: 1.3; cursor: pointer; }
+  [role='listbox'] :global([role='option'] + [role='option']) { border-top: 1px solid var(--text-primary); }
+  [role='listbox'] :global([role='option']:hover), [role='listbox'] :global([role='option'][aria-selected='true']) { background: var(--text-primary); color: var(--bg-canvas); }
+  .hint, .status, .error { max-width: none; font-size: clamp(13px, calc(2 * var(--u)), 16px); font-weight: 400; line-height: 1.35; padding-bottom: 0.45em; }
+  .status, .error { font-weight: 700; }
+  .status { padding: 0.4em 0 0; }
+  .status:empty { display: none; }
+  /* Once the list is closed, a result or a refusal takes the hint's place. */
+  ea-facts:not([data-open]):has(.status:not(:empty), .error:not([hidden])) .hint { display: none; }
+  @media (scripting: enabled) {
+    .nojs { display: none; }
+  }
+  @media (scripting: none) {
+    .box, .hint { display: none; }
+    .nojs { font-weight: 500; }
+  }
+
+  /* The interval's size is named because the sentence for a missing figure is set at it and placed by it (below). */
+  table { --ci: clamp(14px, calc(2.4 * var(--u)), 19px); width: 100%; table-layout: fixed; border-collapse: collapse; border-top: var(--bar) solid var(--text-primary); border-bottom: var(--bar-m) solid var(--text-primary); }
+  th, td { padding: 0; text-align: right; vertical-align: baseline; overflow-wrap: break-word; }
+  td { padding-left: 0.4em; }
+  th:first-child { text-align: left; }
+  thead th { font-size: clamp(13px, calc(2.4 * var(--u)), 19px); font-weight: 800; line-height: 1.15; vertical-align: bottom; padding: 0.4em 0 0.3em; border-bottom: var(--bar-m) solid var(--text-primary); }
+  thead th + th { width: 21cqi; padding-left: 0.6em; hyphens: auto; }
+  .m > * { font-size: clamp(19px, calc(3.9 * var(--u)), 31px); font-weight: 800; line-height: 1.1; padding: 0.2em 0 0.14em; }
+  .m + .ci > *, .ci + .m > * { border-top: 1px solid var(--text-primary); }
+  .ci + .m > * { border-top-width: 2px; }
+  .m > td:last-child, .ci > * { font-weight: 500; }
+  .ci > * { font-size: var(--ci); line-height: 1.2; padding: 0.22em 0; }
+  .ci > th { padding-left: 1.3em; }
+  /* The sentence for a missing figure takes the interval's cell as well (rowspan), so nothing under it is left
+     blank. It sets on two lines, one in each row's place: the left padding leaves room for "No estimate" and no
+     more, and the bottom padding (the interval row's height less one line) puts the break on the rows' rule. */
+  .m > .none { font-size: var(--ci); font-weight: 700; line-height: 1.15; vertical-align: bottom; padding: 0 0 calc(0.49 * var(--ci)) max(0.4em, 21cqi - 7em); }
+  /* A phone: wider figure columns and smaller intervals, so two intervals never touch. */
+  @container (width < 480px) {
+    thead th + th { width: 26cqi; }
+    thead th:last-child { width: 21.5cqi; }
+    .m > .none { padding-left: 0; }
+    /* A long county name may run left over the empty end of the first heading instead of breaking mid-word. */
+    thead th:first-child { padding-right: 3em; }
+    .place { display: block; margin-left: -3em; }
+    table { --ci: 13px; }
+    .ci > th { padding-left: 0.4em; }
+  }
+  sup { font-size: 0.55em; vertical-align: 0.6em; }
+  .fn { max-width: none; font-size: clamp(13px, calc(1.8 * var(--u)), 14.5px); line-height: 1.35; padding-top: 0.5em; }
+  .more { max-width: none; margin-top: 0.6em; }
+  .more a { display: flex; justify-content: space-between; align-items: center; gap: 1em; font-size: clamp(16px, calc(2.8 * var(--u)), 22px); font-weight: 800; line-height: 1.15; padding: 0.36em 0.6em; background: var(--text-primary); color: var(--bg-canvas); border: 3px solid var(--text-primary); text-decoration: none; }
+  .more a:hover { background: var(--bg-canvas); color: var(--text-primary); }
+  .more svg { flex: none; width: 1.5em; height: 0.9em; fill: none; stroke: currentColor; stroke-width: 2.4; }
+
+  /* The label reprints: each county cell arrives in turn as a black block, then settles. Whole steps, no fades. */
+  @keyframes facts-wait { from { visibility: hidden; } }
+  @keyframes facts-stamp { from { background: var(--text-primary); color: var(--text-primary); } }
+  @media (prefers-reduced-motion: no-preference) {
+    ea-facts[data-print] .c {
+      animation: facts-wait 1ms steps(1, end) backwards, facts-stamp 90ms steps(1, end);
+      animation-delay: calc(var(--i) * 55ms);
+    }
+  }
+</style>
+
+<script>
+  import { factCells, factFromRow } from '../../lib/facts';
+  import { yearList } from '../../lib/format';
+  import { getJson } from '../../lib/get-json';
+  import { earlierYear } from '../../lib/indicators';
+  import { buildSearcher, type PlaceHit } from '../../lib/search';
+  import type { SearchIndex } from '../../lib/types';
+
+  interface Metrics { build_id: string; rows: (number | null)[][] }
+  interface Search { row: Map<string, number>; find(q: string): { hits: PlaceHit[]; more: boolean } }
+
+  class EaFacts extends HTMLElement {
+    #search?: Promise<Search>;
+    #metrics = new Map<string, Promise<Metrics>>();
+    #place = '';
+    #hits: PlaceHit[] = [];
+    #active = -1;
+    #seq = 0;
+    #enter = false;
+
+    get #input() { return this.querySelector<HTMLInputElement>('input')!; }
+    get #list() { return this.querySelector<HTMLElement>('[role=listbox]')!; }
+    get #status() { return this.querySelector<HTMLElement>('.status')!; }
+    get #error() { return this.querySelector<HTMLElement>('.error')!; }
+
+    connectedCallback() {
+      this.#place = this.dataset.place!;
+      const input = this.#input;
+      input.addEventListener('focus', () => input.select());
+      input.addEventListener('input', () => void this.#run());
+      input.addEventListener('blur', () => this.#reset());
+      input.addEventListener('keydown', (e) => this.#key(e));
+      // Keeps focus in the field, so the click that follows still finds the list open.
+      this.#list.addEventListener('mousedown', (e) => e.preventDefault());
+      this.#list.addEventListener('click', (e) => {
+        const i = [...this.#list.children].indexOf((e.target as Element).closest('[role=option]')!);
+        if (this.#hits[i]) void this.#choose(this.#hits[i]);
+      });
+      // Typed before this script arrived.
+      if (input.value !== input.defaultValue) void this.#run();
+    }
+
+    // Fetched once, on first use; a failed fetch is retried on the next.
+    #load(): Promise<Search> {
+      return (this.#search ??= getJson<SearchIndex>('/data/search-index.json').then((index) => {
+        if (index.build_id !== this.dataset.buildId) throw new Error('search index: data from another build');
+        const search = buildSearcher(index);
+        return {
+          row: new Map(index.places.map((p, i) => [p[0], i])),
+          find(q: string) {
+            const r = search(q);
+            return { hits: r.places.filter((p) => p.fips.length === 5), more: r.placeTotal > r.places.length };
+          },
+        };
+      }).catch((e) => { this.#search = undefined; throw e; }));
+    }
+
+    #metric(id: string): Promise<Metrics> {
+      let m = this.#metrics.get(id);
+      if (!m) this.#metrics.set(id, (m = getJson<Metrics>(`/data/metrics/${id}.json`).catch((e) => { this.#metrics.delete(id); throw e; })));
+      return m;
+    }
+
+    #setActive(i: number) {
+      this.#active = i;
+      [...this.#list.children].forEach((o, j) => o.setAttribute('aria-selected', String(j === i)));
+      const on = this.#list.children[i];
+      if (on) {
+        this.#input.setAttribute('aria-activedescendant', on.id);
+        on.scrollIntoView({ block: 'nearest' });
+      } else this.#input.removeAttribute('aria-activedescendant');
+    }
+
+    #show(hits: PlaceHit[]) {
+      this.#hits = hits;
+      this.#list.replaceChildren(...hits.map((h, i) => {
+        const li = document.createElement('li');
+        li.id = `facts-option-${i}`;
+        li.setAttribute('role', 'option');
+        li.textContent = h.label;
+        return li;
+      }));
+      this.#list.hidden = !hits.length;
+      this.toggleAttribute('data-open', !!hits.length);
+      this.#input.setAttribute('aria-expanded', String(!!hits.length));
+      this.#setActive(-1);
+    }
+
+    /** Back to the county on the label. */
+    #reset() {
+      this.#seq++;
+      this.#enter = false;
+      this.#show([]);
+      this.#input.value = this.#place;
+      if (!this.#status.textContent!.startsWith('The label now shows')) this.#status.textContent = '';
+    }
+
+    #refuse(...message: (string | Node)[]) {
+      this.#status.textContent = '';
+      this.#error.replaceChildren(...message);
+      this.#error.hidden = false;
+    }
+
+    async #run() {
+      const mine = ++this.#seq;
+      const q = this.#input.value.trim();
+      this.#error.hidden = true;
+      if (!q) {
+        this.#enter = false;
+        this.#show([]);
+        this.#status.textContent = '';
+        return;
+      }
+      if (!this.#search) this.#status.textContent = 'Loading counties…';
+      let search: Search;
+      try {
+        search = await this.#load();
+      } catch (e) {
+        if (mine !== this.#seq) return;
+        console.error(e);
+        this.#enter = false;
+        this.#show([]);
+        const atlas = Object.assign(document.createElement('a'), { href: '/atlas', textContent: 'Browse the Atlas' });
+        this.#refuse('County search is unavailable right now. ', atlas);
+        return;
+      }
+      if (mine !== this.#seq) return;
+      const { hits, more } = search.find(q);
+      this.#show(hits);
+      const n = hits.length;
+      // A county's label ends in its state's two letters; borrow them for the example. No-break spaces keep an example on one line.
+      const narrow = q.includes(',') ? 'Type more of the name to narrow the list.' : `Add a state to narrow the list, for example “${q},\u00a0${hits[0]?.label.slice(-2).toLowerCase()}”.`;
+      this.#status.textContent = !n
+        ? `No county matches “${q}”. Try a county name, or a name and a state, for example “clay,\u00a0ga”.`
+        : more ? `More counties match than the ${n} listed. ${narrow}` : `${n} ${n === 1 ? 'county' : 'counties'}`;
+      if (this.#enter) {
+        this.#enter = false;
+        if (hits[0]) void this.#choose(hits[0]);
+      }
+    }
+
+    #key(e: KeyboardEvent) {
+      const n = this.#hits.length;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (n) this.#setActive(e.key === 'ArrowDown' ? (this.#active + 1) % n : this.#active <= 0 ? n - 1 : this.#active - 1);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (n) void this.#choose(this.#hits[Math.max(this.#active, 0)]);
+        // Enter before the list has arrived takes its first county when it does.
+        else if (this.#input.value.trim() && this.#list.hidden && this.#status.textContent === 'Loading counties…') this.#enter = true;
+      } else if (e.key === 'Escape') this.#reset();
+    }
+
+    async #choose(hit: PlaceHit) {
+      const mine = ++this.#seq;
+      this.#show([]);
+      this.#error.hidden = true;
+      this.#input.value = hit.label;
+      this.#status.textContent = `Loading ${hit.label}…`;
+      const rows = [...this.querySelectorAll<HTMLElement>('tr.m')];
+      try {
+        const [search, ...files] = await Promise.all([this.#load(), ...rows.map((tr) => this.#metric(tr.dataset.id!))]);
+        if (mine !== this.#seq) return;
+        const at = search.row.get(hit.fips);
+        if (at === undefined || files.some((f) => f.build_id !== this.dataset.buildId)) throw new Error(`${hit.fips}: data from another build`);
+        const earlier: number[] = [];
+        rows.forEach((tr, i) => {
+          const fact = factFromRow(files[i].rows[at], Number(tr.dataset.year));
+          const cells = factCells(fact);
+          const td = tr.querySelector('td')!;
+          const ci = tr.nextElementSibling!.querySelector('td')!;
+          td.textContent = cells.value;
+          td.classList.toggle('none', fact.value === null);
+          // With no estimate the sentence takes the interval's cell too.
+          td.rowSpan = fact.value === null ? 2 : 1;
+          ci.hidden = fact.value === null;
+          ci.textContent = cells.interval;
+          if (fact.earlier) {
+            earlier.push(fact.earlier);
+            td.append(Object.assign(document.createElement('sup'), { textContent: '†' }));
+          }
+        });
+        this.querySelector('.place')!.textContent = hit.label.slice(0, hit.label.lastIndexOf(','));
+        this.querySelector('.cap-place')!.textContent = hit.label;
+        this.querySelector('.earlier')!.textContent = earlier.length ? `† ${earlierYear(yearList(earlier))}. ` : '';
+        this.querySelector<HTMLAnchorElement>('.more a')!.href = hit.href;
+        this.querySelector('.more-place')!.textContent = hit.label;
+        this.#place = hit.label;
+        this.#status.textContent = `The label now shows ${hit.label}.`;
+        // Restart the print.
+        this.removeAttribute('data-print');
+        void this.offsetWidth;
+        this.setAttribute('data-print', '');
+      } catch (e) {
+        if (mine !== this.#seq) return;
+        console.error(e);
+        this.#input.value = this.#place;
+        this.#refuse(`The figures for ${hit.label} could not be loaded. The label still shows ${this.#place}.`);
+      }
+    }
+  }
+
+  customElements.define('ea-facts', EaFacts);
+</script>

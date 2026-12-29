@@ -16,6 +16,13 @@ test('Virginia: header, scorecard, counties', async ({ page }) => {
   await expect(page.getByText('Survey Estimate · BRFSS').first()).toBeVisible();
   await expect(page.getByText('US · CDC PLACES').first()).toBeVisible();
   await expect(page.getByRole('table')).toHaveCount(6); // 5 domains + counties
+  // The nation's figure is a column of the label, under its own source.
+  await expect(row.getByRole('cell').nth(1).locator('[data-adj="aa"]')).toHaveText(/^\d+\.\d%\s*95% CI \d/);
+  const first = page.getByRole('table', { name: 'Chronic Conditions' });
+  await expect(first.getByRole('columnheader', { name: 'Virginia Survey Estimate · BRFSS' })).toBeVisible();
+  await expect(first.getByRole('columnheader', { name: 'United States US · CDC PLACES' })).toBeVisible();
+  await expect(page.locator('.label').getByRole('table')).toHaveCount(5);
+  await expect(page.locator('main').getByText(/\b(Table|Figure) \d/)).toHaveCount(0);
 });
 
 test('title comes before the rail in reading and focus order', async ({ page }) => {
@@ -90,15 +97,15 @@ test('DC state page explains its two pages', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Open the county-equivalent page' })).toHaveAttribute('href', '/atlas/district-of-columbia/district-of-columbia');
 });
 
-test('Virginia: US benchmark value and table notes', async ({ page }) => {
+test('Virginia: table notes and the contents list', async ({ page }) => {
   await page.goto('/atlas/virginia');
-  await expect(page.getByRole('row', { name: /Diagnosed Diabetes/ })).toContainText(/US · CDC PLACES \d+\.\d%/);
-  await expect(page.locator('.tbl').first().locator('.notes')).toContainText('Source: BRFSS, state survey estimates; CDC PLACES, US benchmark.');
+  await expect(page.locator('.lt').first().locator('.notes')).toContainText('Source: BRFSS, state survey estimates; CDC PLACES, US benchmark.');
+  await expect(page.getByRole('navigation', { name: 'On this page' }).getByRole('link')).toHaveText(['Chronic Conditions', 'Health Behaviors', 'Preventive Care', 'General Health Status', 'Disability', 'Counties', 'Sources and citation']);
 });
 
 test('headnotes name the population exception and the counties table its year', async ({ page }) => {
   await page.goto('/atlas/virginia');
-  await expect(page.locator('.tbl.ind').first().locator('.headnote')).toContainText('except where “About this measure” names another group');
+  await expect(page.locator('.lt.ind').first().locator('.headnote')).toContainText('except where “About this measure” names another group');
   await page.goto('/atlas/kentucky');
   const head = page.getByRole('table', { name: 'Counties' }).locator('.headnote');
   await expect(head).toContainText('2022');
@@ -115,3 +122,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }
   });
 }
+
+test('laptop 1280px: every column of a state\'s tables is on screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/atlas/virginia');
+  const regions = page.locator('.lt.ind .scroll');
+  expect(await regions.count()).toBe(5);
+  expect(await regions.evaluateAll((rs) => rs.filter((r) => r.scrollWidth > r.clientWidth).length)).toBe(0);
+  const box = (await page.getByRole('columnheader', { name: 'Map' }).first().boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(1280);
+  await expect(page.getByText('This table continues sideways').first()).toBeHidden();
+});

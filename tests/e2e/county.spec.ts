@@ -12,6 +12,13 @@ test('Fayette County, Kentucky: backfilled profile', async ({ page }) => {
   await expect(row.getByRole('img')).toHaveAccessibleName(/County · CDC PLACES 9\.8%.*State · BRFSS 10\.1%.*US · CDC PLACES 14\.0%/);
   await expect(row.getByRole('link', { name: 'Map Diagnosed Diabetes' })).toHaveAttribute('href', '/explore?metric=diabetes&state=KY&fips=21067');
   await expect(page.getByText('Modeled Estimate · CDC PLACES').first()).toBeVisible();
+  // The state's and the nation's figures are columns of the label, each under its own source.
+  await expect(row.getByRole('cell').nth(1)).toContainText('10.1%');
+  await expect(row.getByRole('cell').nth(2)).toContainText('14.0%');
+  const first = page.getByRole('table', { name: 'Chronic Conditions' });
+  await expect(first.getByRole('columnheader', { name: 'Fayette County Modeled Estimate · CDC PLACES' })).toBeVisible();
+  await expect(first.getByRole('columnheader', { name: 'Kentucky Survey Estimate · BRFSS' })).toBeVisible();
+  await expect(first.getByRole('columnheader', { name: 'United States US · CDC PLACES' })).toBeVisible();
 });
 
 test('title comes before the rail in reading and focus order', async ({ page }) => {
@@ -33,7 +40,7 @@ test('missing value is text, never a number', async ({ page }) => {
 test('state marker is omitted when the state row is not published', async ({ page }) => {
   await page.goto('/atlas/virginia/arlington-county');
   const row = page.getByRole('row', { name: /Short Sleep/ });
-  await expect(row).toContainText('No state survey estimate published');
+  await expect(row.getByRole('cell').nth(1).locator('[data-adj="aa"]')).toHaveText('No state survey estimate published');
   await expect(row.getByRole('img')).not.toHaveAccessibleName(/State · BRFSS/);
 });
 
@@ -101,15 +108,34 @@ test('no map library is requested', async ({ page }) => {
   expect(urls.filter((u) => /maplibre|pmtiles|react/i.test(u))).toEqual([]);
 });
 
-test('benchmark values, table notes and the rail', async ({ page }) => {
+test('table notes, the contents list and the lists under the label', async ({ page }) => {
   await page.goto('/atlas/kentucky/fayette-county');
-  const row = page.getByRole('row', { name: /Diagnosed Diabetes/ });
-  await expect(row.getByText('State · BRFSS 10.1%')).toBeVisible();
-  await expect(row.getByText('US · CDC PLACES 14.0%')).toBeVisible();
-  const notes = page.locator('.tbl').first().locator('.notes');
+  const notes = page.locator('.lt').first().locator('.notes');
   await expect(notes).toContainText('Source: CDC PLACES, county modeled estimates; BRFSS, state survey estimates.');
   await expect(notes).toContainText('Earlier survey year: the primary survey year has no published estimate');
-  await expect(page.locator('aside').getByRole('link', { name: 'Jefferson County, KY' })).toBeVisible();
+  const contents = page.getByRole('navigation', { name: 'On this page' });
+  await expect(contents.getByRole('link')).toHaveText(['Chronic Conditions', 'Health Behaviors', 'Preventive Care', 'General Health Status', 'Disability', 'Bordering counties', 'Comparable urban–rural peers', 'Sources and citation']);
+  await contents.getByRole('link', { name: 'Health Behaviors' }).click();
+  await expect(page.getByRole('table', { name: 'Health Behaviors' })).toBeInViewport();
+  await expect(page.getByRole('region', { name: 'Bordering counties' }).getByRole('link', { name: 'Jefferson County, KY' })).toBeVisible();
+});
+
+test('the whole Factbook is one boxed label, with no numbered tables or figures', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/atlas/kentucky/fayette-county');
+  const label = page.locator('.label');
+  await expect(label).toHaveCSS('border-top-width', '4px');
+  for (const inside of [page.getByRole('heading', { level: 1 }), page.getByRole('group', { name: /^Map of Kentucky counties/ }), page.getByRole('radio', { name: 'Crude' }), page.getByRole('table', { name: 'Disability' })])
+    await expect(label.locator(inside)).toHaveCount(1);
+  await expect(page.locator('main').getByText(/\b(Table|Figure) \d/)).toHaveCount(0);
+  // The first screen names the place and reaches the first figures.
+  await expect(page.getByRole('row', { name: /Diagnosed Diabetes/ })).toBeInViewport();
+});
+
+test('the label keeps its measure on a wide screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1000 });
+  await page.goto('/atlas/kentucky/fayette-county');
+  expect((await page.locator('.label').boundingBox())!.width).toBeCloseTo(1296, 0);
 });
 
 test('phone: Measure and Estimate fit at rest, and the table says it continues', async ({ page }) => {
@@ -124,7 +150,7 @@ test('phone: Measure and Estimate fit at rest, and the table says it continues',
 
 test('headnote names the population exception', async ({ page }) => {
   await page.goto('/atlas/kentucky/fayette-county');
-  await expect(page.locator('.tbl.ind').first().locator('.headnote')).toContainText('except where “About this measure” names another group');
+  await expect(page.locator('.lt.ind').first().locator('.headnote')).toContainText('except where “About this measure” names another group');
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -141,3 +167,89 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }
   });
 }
+
+// Laptop widths: a county's seven-column table must fit, because "Survey year" is a caveat and "Map" is the way to the Explorer.
+const overflowing = (page: import('@playwright/test').Page) =>
+  page.locator('.lt.ind .scroll').evaluateAll((regions) => regions.filter((r) => r.scrollWidth > r.clientWidth).length);
+// Text that pokes out of its own cell would run under the next column.
+const spilling = (page: import('@playwright/test').Page) =>
+  page.locator('.lt.ind tbody td').evaluateAll((cells) =>
+    cells.filter((td) => {
+      const edge = td.getBoundingClientRect().right + 0.5;
+      return [...td.querySelectorAll('span, a, svg')].some((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.right > edge; });
+    }).length);
+
+for (const width of [1280, 1366]) {
+  test(`laptop ${width}px: every column of a county's tables is on screen`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/atlas/kentucky/fayette-county');
+    expect(await page.locator('.lt.ind .scroll').count()).toBe(5);
+    expect(await overflowing(page)).toBe(0);
+    for (const name of ['Survey year', 'Map']) {
+      const box = (await page.getByRole('columnheader', { name }).first().boundingBox())!;
+      expect(box.x + box.width, name).toBeLessThanOrEqual(width);
+    }
+    await expect(page.getByText('This table continues sideways').first()).toBeHidden();
+    expect(await spilling(page)).toBe(0);
+    for (const adj of ['Crude', 'Age-adjusted']) {
+      await page.getByLabel(adj).check();
+      expect(await spilling(page), adj).toBe(0);
+    }
+  });
+}
+
+test('narrower than the table: the notice sits above the columns, where it is read first', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto('/atlas/kentucky/fayette-county');
+  expect(await overflowing(page)).toBe(5);
+  const first = page.locator('.lt.ind').first();
+  const notice = first.getByText('This table continues sideways: Kentucky, United States, Compared with US, Rank, National position, Survey year, Map.');
+  await expect(notice).toBeVisible();
+  const [noticeBox, headBox, capBox] = [await notice.boundingBox(), await first.getByRole('columnheader', { name: 'Measure' }).boundingBox(), await first.locator('.cap').boundingBox()];
+  expect(noticeBox!.y).toBeGreaterThan(capBox!.y);
+  expect(noticeBox!.y + noticeBox!.height).toBeLessThanOrEqual(headBox!.y);
+  // It stays put while the table scrolls sideways, as the caption does.
+  await first.locator('.scroll').evaluate((r) => { r.scrollLeft = 200; });
+  expect((await notice.boundingBox())!.x).toBeCloseTo(noticeBox!.x, 0);
+});
+
+test('the state and US intervals do not repeat "95% CI" on screen, and still carry it', async ({ page }) => {
+  await page.goto('/atlas/kentucky/fayette-county');
+  const row = page.getByRole('row', { name: /Diagnosed Diabetes/ });
+  const own = row.locator('td.fig.est [data-adj="aa"] .ci');
+  await expect(own).toHaveText(/^95% CI \d/);
+  await expect(own.locator('.vh')).toHaveCount(0);
+  for (const cell of await row.locator('td.fig:not(.est)').all()) {
+    const ci = cell.locator('[data-adj="aa"] .ci');
+    await expect(ci).toHaveText(/^95% CI \d/);
+    await expect(ci.locator('.vh')).toHaveText('95% CI ');
+    expect((await ci.locator('.vh').boundingBox())!.width).toBeLessThanOrEqual(1);
+  }
+});
+
+test('on a phone the measure stays in view while the other columns scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/atlas/kentucky/fayette-county');
+  const region = page.getByRole('region', { name: 'Chronic Conditions' });
+  const name = region.getByRole('rowheader').first();
+  const before = (await name.boundingBox())!.x;
+  await region.evaluate((r) => (r.scrollLeft = 400));
+  expect(await region.evaluate((r) => r.scrollLeft)).toBe(400);
+  expect((await name.boundingBox())!.x).toBe(before);
+  // What scrolls passes under it, not over it.
+  const canvas = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await expect(name).toHaveCSS('background-color', canvas);
+});
+
+test('the two lists under the label line up, and each ends with a footnote', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/atlas/virginia/arlington-county');
+  const [border, peers] = [page.getByRole('region', { name: 'Bordering counties' }), page.getByRole('region', { name: 'Comparable urban–rural peers' })];
+  const y = async (l: ReturnType<typeof border.locator>) => Math.round((await l.boundingBox())!.y);
+  expect(await y(peers.getByRole('heading'))).toBe(await y(border.getByRole('heading')));
+  expect(await y(peers.getByRole('list'))).toBe(await y(border.getByRole('list')));
+  await expect(border.locator('.foot')).toHaveText('Source: US Census Bureau county adjacency file, fixture.');
+  await expect(peers.locator('.foot')).toHaveText('Up to six counties in the same urban–rural class (NCHS), closest in population; from the same state where at least three exist. From the same Census division, because fewer than three comparable counties exist in Virginia.');
+  // What used to sit over the list is under it, so the two lists start level.
+  await expect(peers.locator('.note')).toHaveCount(0);
+});

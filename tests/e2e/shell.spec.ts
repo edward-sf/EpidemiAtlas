@@ -18,6 +18,25 @@ test('unknown path returns the 404 page with a 404 status', async ({ page }) => 
   const res = await page.goto('/no-such-page');
   expect(res?.status()).toBe(404);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found');
+  // A small label of its own, with every way on.
+  const label = page.locator('main .label');
+  await expect(label).toHaveCSS('border-top-width', '4px');
+  await expect(label.getByRole('link')).toHaveText(['Home', 'Jurisdiction Atlas', 'Data Explorer']);
+  await expect(label.getByRole('link', { name: 'Data Explorer' })).toHaveAttribute('href', '/explore');
+  await label.getByRole('button', { name: 'Search any county or state' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+});
+
+test('every page is set in the Facts Panel, which has no italic', async ({ page }) => {
+  for (const path of ['/', '/atlas', '/atlas/virginia', '/atlas/kentucky/fayette-county', '/explore?metric=diabetes&fips=51600', '/no-such-page']) {
+    await page.goto(path);
+    if (path.startsWith('/explore')) await expect(page.locator('ea-explorer')).toHaveAttribute('data-state', 'drawn');
+    await expect(page.getByRole('heading', { level: 1 }), path).toHaveCSS('font-family', /^Archivo/);
+    // Open what is closed, so its text is measured too.
+    await page.locator('details').evaluateAll((ds) => ds.forEach((d) => ((d as HTMLDetailsElement).open = true)));
+    const slanted = await page.locator('body *').evaluateAll((els) => [...new Set(els.filter((e) => getComputedStyle(e).fontStyle !== 'normal').map((e) => e.tagName + '.' + e.className))]);
+    expect(slanted, path).toEqual([]);
+  }
 });
 
 const { build_id: buildId } = JSON.parse(readFileSync('fixtures/mini/public/data/catalog.json', 'utf8'));

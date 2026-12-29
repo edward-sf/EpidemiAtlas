@@ -18,17 +18,16 @@ const { label } = Astro.props;
 <style>
   .filter { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); margin: 0 0 var(--space-3); max-width: none; }
   input {
-    font: inherit;
-    font-size: 16px;
+    font: 500 16px/1.3 var(--font-sans);
     color: var(--text-primary);
     background: var(--bg-canvas);
-    border: 1px solid var(--border-subtle);
+    border: 3px solid var(--text-primary);
     border-radius: 0;
-    padding: 4px 8px;
-    width: min(18rem, 100%);
+    padding: 5px 9px;
+    width: min(20rem, 100%);
   }
-  input::placeholder { color: var(--text-muted); }
-  [role='status'] { font-size: 15px; color: var(--text-muted); }
+  input::placeholder { color: var(--text-primary); opacity: 0.72; }
+  [role='status'] { font-size: 14px; font-weight: 700; }
 </style>
 
 <script>
